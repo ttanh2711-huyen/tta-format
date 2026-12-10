@@ -19,7 +19,7 @@ export interface TitleBlockInput {
   typeName?: string;
   /** Trích yếu: nội dung sau "V/v" của công văn, hoặc dòng trích yếu dưới tên loại. */
   subject: string;
-  /** Các nơi nhận của "Kính gửi" (công văn). */
+  /** Các nơi nhận của "Kính gửi": công văn (trong bảng đầu) hoặc văn bản có tên loại như báo cáo gửi cấp trên (dưới trích yếu). */
   recipients: readonly string[];
   sizes: { tenLoai: number; trichYeu: number; kinhGui: number };
   /** Độ dài đường kẻ dưới trích yếu so với độ dài dòng chữ. */
@@ -89,6 +89,16 @@ export function paragraph(text: string, style: ParagraphStyle): string {
   );
 }
 
+/** "Kính gửi" dưới trích yếu của văn bản có tên loại (báo cáo gửi cấp trên, tờ trình): một nơi nhận cùng dòng, nhiều nơi gạch đầu dòng. */
+function namedRecipients(input: TitleBlockInput): string {
+  const names = recipientsOf(input);
+  const size = input.sizes.kinhGui;
+  if (names.length === 0) return "";
+  if (names.length === 1) return paragraph(`${KINH_GUI} ${names[0]}`, { sizePt: size, beforePt: 6, afterPt: 6 });
+  const lines = names.map((name, index) => `- ${name}${index === names.length - 1 ? "." : ";"}`);
+  return paragraph(KINH_GUI, { sizePt: size, beforePt: 6 }) + lines.map((line) => paragraph(line, { sizePt: size, align: "left", leftMm: 0, hangingMm: 4 })).join("");
+}
+
 function namedBody(input: TitleBlockInput): string {
   const subject = clean(input.subject);
   const width = Math.min(textWidthMm(subject, input.sizes.trichYeu, true), input.textWidthMm);
@@ -96,6 +106,7 @@ function namedBody(input: TitleBlockInput): string {
     paragraph(clean(input.typeName ?? "").toUpperCase(), { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
     paragraph(subject, { sizePt: input.sizes.trichYeu, bold: true }),
     lineParagraph(width * input.titleLineRatio, mmToTwips(input.textWidthMm)),
+    namedRecipients(input),
   ].join("");
 }
 

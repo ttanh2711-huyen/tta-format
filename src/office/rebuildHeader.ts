@@ -1,5 +1,6 @@
 import { planHeaderRebuild, type HeaderRebuildPlan } from "../checker/headerRebuild";
 import { QUOC_HIEU } from "../ooxml/headerBlock";
+import { recipientKey } from "../rules/reportRecipients";
 import type { StandardProfile } from "../standards/types";
 import { insertHeaderBlock, type InsertResult } from "./insertHeader";
 import { readCheckDocument } from "./readDocument";
@@ -12,8 +13,9 @@ export async function previewHeaderRebuild(profile: StandardProfile): Promise<He
 /**
  * Xoá khối đầu cũ (từ đầu văn bản tới hết trích yếu, "Kính gửi"; bảng xoá cả bảng) rồi chèn khối đầu mới `bodyXml`.
  * Vùng cũ được đọc lại ngay trước khi xoá, để không xoá nhầm nếu văn bản đã đổi sau lúc xem trước.
+ * `noiNhan`: cơ quan nhận đưa xuống "Nơi nhận" của khối cuối có sẵn (báo cáo gửi ngang cấp).
  */
-export async function rebuildHeader(profile: StandardProfile, bodyXml: string): Promise<InsertResult> {
+export async function rebuildHeader(profile: StandardProfile, bodyXml: string, noiNhan: readonly string[] = []): Promise<InsertResult & { noiNhanMoved: boolean }> {
   const doc = await readCheckDocument();
   const plan = planHeaderRebuild(doc, profile);
   if ("error" in plan) throw new Error(plan.error);
@@ -34,5 +36,50 @@ export async function rebuildHeader(profile: StandardProfile, bodyXml: string): 
     for (const table of tables) table.delete();
     await context.sync();
   });
-  return insertHeaderBlock(bodyXml, profile.headerKind === "dang" ? profile.identifyingTitle : QUOC_HIEU);
+  const result = await insertHeaderBlock(bodyXml, profile.headerKind === "dang" ? profile.identifyingTitle : QUOC_HIEU);
+  return { ...result, noiNhanMoved: noiNhan.length === 0 || (await moveToNoiNhan(noiNhan)) };
+}
+
+/**
+ * Thêm cơ quan nhận vào danh sách "Nơi nhận" (bảng cuối văn bản): thay mục "Như trên" (không còn "Kính gửi") hoặc
+ * chèn lên đầu danh sách, mỗi nơi "- Tên;", bỏ nơi đã có. Không thấy "Nơi nhận" thì trả false để báo người dùng.
+ */
+async function moveToNoiNhan(names: readonly string[]): Promise<boolean> {
+  return Word.run(async (context) => {
+    const paragraphs = context.document.body.paragraphs;
+    paragraphs.load("items/text,items/tableNestingLevel");
+    await context.sync();
+    const items = paragraphs.items;
+    let labelIndex = -1;
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].tableNestingLevel > 0 && /^\s*Nơi nhận/u.test(items[i].text)) {
+        labelIndex = i;
+        break;
+      }
+    }
+    if (labelIndex < 0) return false;
+    const list: Word.Paragraph[] = [];
+    for (let i = labelIndex + 1; i < items.length && /^\s*[-–—+•]/u.test(items[i].text); i++) list.push(items[i]);
+    const lines = names.filter((name) => !list.some((p) => recipientKey(p.text) === recipientKey(name))).map((name) => `- ${name};`);
+    const nhuTren = list.find((p) => recipientKey(p.text) === "như trên");
+    if (nhuTren) {
+      if (lines.length === 0) nhuTren.delete();
+      else {
+        nhuTren.insertText(lines[0], "Replace");
+        let previous = nhuTren;
+        for (const line of lines.slice(1)) previous = previous.insertParagraph(line, "After");
+      }
+    } else if (list.length > 0) {
+      // Chèn trước mục đầu tiên để mang đúng định dạng của danh sách.
+      for (const line of lines) list[0].insertParagraph(line, "Before");
+    } else {
+      let previous = items[labelIndex];
+      for (const line of lines) {
+        previous = previous.insertParagraph(line, "After");
+        previous.font.set({ bold: false, italic: false, underline: "None" });
+      }
+    }
+    await context.sync();
+    return true;
+  });
 }

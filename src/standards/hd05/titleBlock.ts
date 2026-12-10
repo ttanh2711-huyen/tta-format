@@ -100,7 +100,8 @@ export function buildPartyTitleBody(input: PartyTitleInput): string {
   const problems = validatePartyTitle(input);
   if (problems.length > 0) throw new Error(problems.join(" "));
   const parts = input.variant === "congVan" ? [] : typeAndSubject(input);
-  if (input.variant === "toTrinh") parts.push(...recipientList(input));
+  // Tờ trình luôn có "Kính trình"; văn bản có thể loại chỉ có "Kính gửi" khi có nơi nhận (báo cáo gửi cấp trên).
+  if (input.variant === "toTrinh" || (input.variant === "coTenLoai" && recipientsOf(input).length > 0)) parts.push(...recipientList(input));
   parts.push(...basisList(input));
   return parts.join("");
 }

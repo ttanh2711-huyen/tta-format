@@ -7,6 +7,7 @@ import { placeDateText, soText } from "../rules/validators";
 import { lastNumber, nextNumber, recordNumber, yearOf } from "../settings/soVanBan";
 import { assumeHeader } from "../templates/assumptions";
 import { recipientPicker } from "./RecipientPicker";
+import { isReport, routeRecipients, type ReportLevel } from "../rules/reportRecipients";
 import { listAgencies, removeAgency, saveAgency } from "../settings/agencies";
 import type { AgencyProfile } from "../settings/profile";
 import type { FormatValues } from "../settings/formatOptions";
@@ -42,10 +43,13 @@ function button(text: string, onClick: () => void, props: Partial<HTMLButtonElem
   return element;
 }
 
-/** Form "Khối đầu văn bản" (T7): cơ quan chủ quản 0 đến 3 dòng, cơ quan ban hành, chèn bảng quốc hiệu và tiêu ngữ. */
+/**
+ * Form "Khối đầu văn bản" (T7): cơ quan chủ quản 0 đến 3 dòng, cơ quan ban hành, chèn bảng quốc hiệu và tiêu ngữ.
+ * `noiNhan`: cơ quan nhận của báo cáo gửi ngang cấp, đưa xuống "Nơi nhận" ở khối cuối.
+ */
 export type HeaderCollect =
-  | { ok: true; kind: "quocHieu"; input: HeaderBlockInput; titleInput: TitleBlockInput | undefined; assumed: string[] }
-  | { ok: true; kind: "dang"; input: PartyHeaderInput; titleInput: PartyTitleInput | undefined; assumed: string[] }
+  | { ok: true; kind: "quocHieu"; input: HeaderBlockInput; titleInput: TitleBlockInput | undefined; assumed: string[]; noiNhan: string[] }
+  | { ok: true; kind: "dang"; input: PartyHeaderInput; titleInput: PartyTitleInput | undefined; assumed: string[]; noiNhan: string[] }
   | { ok: false; error: string };
 
 /** Đặt sẵn dạng khối đầu theo loại văn bản người dùng chọn ở trình tạo (T17). */
@@ -67,6 +71,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
   let variant: "letter" | "named" = "letter";
   const title = { typeName: "", subject: "", recipients: "" };
   let partyVariant: PartyTitleVariant = "congVan";
+  let reportLevel: ReportLevel = "capTren";
   let basis = "";
   const number = { so: "", typeAbbr: "", agencyAbbrs: "", day: "", month: "", year: "" };
   const PLACE_KEY = "nd30.place";
@@ -101,6 +106,10 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       },
       options.assumeDefaults === true,
     );
+    // Văn bản có tên loại chỉ có "Kính gửi" khi là báo cáo gửi cấp trên; gửi ngang cấp thì cơ quan nhận xuống "Nơi nhận".
+    const recipientList = draft.recipients.split(/\r?\n/);
+    const named = withTitle && (party ? partyVariant === "coTenLoai" : variant === "named");
+    const route = named && isReport(draft.typeName) ? routeRecipients(draft.typeName, recipientList, reportLevel) : { kinhGui: named ? [] : recipientList, noiNhan: [] };
     let numberRow: { so: string; placeDate: string } | undefined;
     if (withNumberRow) {
       // Văn bản không có số, ký hiệu (bản kiểm điểm cá nhân): ô số để trống, chỉ còn địa danh, ngày tháng.
@@ -117,7 +126,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
           variant: partyVariant,
           typeName: draft.typeName,
           subject: draft.subject,
-          recipients: draft.recipients.split(/\r?\n/),
+          recipients: route.kinhGui,
           basis: basis.split(/\r?\n/),
         });
         const titleProblems = validatePartyTitle(partyTitle);
@@ -133,7 +142,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       const partyProblems = validatePartyHeader(partyInput);
       if (partyProblems.length > 0) return { ok: false, error: partyProblems.join(" ") };
       if (numberRow) deps.store.set(PLACE_KEY, place.trim());
-      return { ok: true, kind: "dang", input: partyInput, titleInput: partyTitle, assumed };
+      return { ok: true, kind: "dang", input: partyInput, titleInput: partyTitle, assumed, noiNhan: route.noiNhan };
     }
     let subjectRow: { text: string } | undefined;
     let recipientsRow: RecipientsRow | undefined;
@@ -143,7 +152,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
         variant,
         typeName: draft.typeName,
         subject: draft.subject,
-        recipients: draft.recipients.split(/\r?\n/),
+        recipients: route.kinhGui,
       });
       const titleProblems = validateTitleInput(titleInput);
       if (titleProblems.length > 0) return { ok: false, error: titleProblems.join(" ") };
@@ -154,7 +163,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     const problems = validateHeaderInput(input);
     if (problems.length > 0) return { ok: false, error: problems.join(" ") };
     if (numberRow) deps.store.set(PLACE_KEY, place.trim());
-    return { ok: true, kind: "quocHieu", input, titleInput, assumed };
+    return { ok: true, kind: "quocHieu", input, titleInput, assumed, noiNhan: route.noiNhan };
   }
 
   async function insert(force: boolean): Promise<void> {
@@ -176,7 +185,8 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       const result = await insertHeaderBlock(xml, expected);
       commitNumber();
       render();
-      show(result.verified ? "ok" : "warning", result.verified ? "Đã chèn khối đầu văn bản ở đầu tài liệu." : "Đã chèn nhưng đọc lại không thấy tiêu đề trong bảng đầu tiên; hãy kiểm tra tài liệu.");
+      const movedNote = collected.noiNhan.length > 0 ? ` Báo cáo gửi ngang cấp nên không có Kính gửi; hãy ghi ${collected.noiNhan.join(", ")} ở Nơi nhận (Khối cuối).` : "";
+      show(result.verified ? "ok" : "warning", (result.verified ? "Đã chèn khối đầu văn bản ở đầu tài liệu." : "Đã chèn nhưng đọc lại không thấy tiêu đề trong bảng đầu tiên; hãy kiểm tra tài liệu.") + movedNote);
     } catch (error) {
       show("error", `Không chèn được khối đầu: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -367,6 +377,35 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     return section;
   }
 
+  /** Báo cáo: cơ quan nhận và cấp của cơ quan nhận (cấp trên ghi ở Kính gửi, ngang cấp đưa xuống Nơi nhận). */
+  function reportRecipientsSection(): HTMLElement[] {
+    const area = create("textarea", { id: "hf-recipients", rows: 2, placeholder: "Cơ quan nhận báo cáo, mỗi nơi một dòng", value: title.recipients });
+    area.addEventListener("input", () => {
+      title.recipients = area.value;
+    });
+    const level = (value: ReportLevel, label: string): HTMLElement => {
+      const input = create("input", { type: "radio", name: "hf-report-level", id: `hf-level-${value}`, value, checked: reportLevel === value });
+      input.addEventListener("change", () => {
+        reportLevel = value;
+      });
+      return create("label", {}, input, ` ${label}`);
+    };
+    return [
+      create("div", { className: "hf-level" }, create("div", { className: "note", textContent: "Báo cáo gửi:" }), level("capTren", "Cấp trên (ghi ở Kính gửi)"), level("ngangCap", "Ngang cấp (đưa xuống Nơi nhận)")),
+      create("div", {}, area),
+      recipientPicker(deps.store, deps.currentStandard(), area),
+    ];
+  }
+
+  /** Ô tên loại: đổi sang hoặc khỏi "Báo cáo" thì dựng lại để hiện hoặc ẩn ô cơ quan nhận. */
+  function watchReport(input: HTMLInputElement): HTMLInputElement {
+    const wasReport = isReport(title.typeName);
+    input.addEventListener("change", () => {
+      if (isReport(input.value) !== wasReport) render();
+    });
+    return input;
+  }
+
   /** Thể loại, trích yếu, Kính gửi/Kính trình và căn cứ ban hành của chuẩn Đảng (TD3). */
   function partyTitleSection(): HTMLElement {
     const toggle = create("input", { type: "checkbox", id: "hf-with-title", checked: withTitle });
@@ -396,12 +435,12 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       return input;
     };
     section.append(radio("congVan", "Công văn (về việc, Kính gửi)"), radio("coTenLoai", "Có thể loại (báo cáo, thông báo, quyết định...)"), radio("toTrinh", "Tờ trình (Kính trình)"));
-    if (partyVariant !== "congVan") section.append(create("div", {}, text("hf-type-name", "Thể loại, ví dụ Quyết định", title.typeName, (v) => (title.typeName = v))));
+    if (partyVariant !== "congVan") section.append(create("div", {}, watchReport(text("hf-type-name", "Thể loại, ví dụ Quyết định", title.typeName, (v) => (title.typeName = v)))));
     section.append(create("div", {}, text("hf-subject", partyVariant === "congVan" ? "Trích yếu (sau \"về việc\")" : "Trích yếu nội dung", title.subject, (v) => (title.subject = v))));
     if (partyVariant !== "coTenLoai") {
       const recipientsArea = area("hf-recipients", partyVariant === "toTrinh" ? "Nơi nhận Kính trình, mỗi nơi một dòng" : "Nơi nhận Kính gửi, mỗi nơi một dòng", title.recipients, (v) => (title.recipients = v));
       section.append(create("div", {}, recipientsArea), recipientPicker(deps.store, deps.currentStandard(), recipientsArea));
-    }
+    } else if (isReport(title.typeName)) section.append(...reportRecipientsSection());
     section.append(create("div", {}, area("hf-basis", "Căn cứ ban hành (nếu có), mỗi căn cứ một dòng", basis, (v) => (basis = v))));
     return section;
   }
@@ -430,9 +469,10 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     section.append(radio("letter", "Công văn (V/v và Kính gửi)"), radio("named", "Văn bản có tên loại (quyết định, tờ trình...)"));
     if (variant === "named") {
       section.append(
-        create("div", {}, text("hf-type-name", "Tên loại, ví dụ Quyết định", title.typeName, (v) => (title.typeName = v))),
+        create("div", {}, watchReport(text("hf-type-name", "Tên loại, ví dụ Quyết định", title.typeName, (v) => (title.typeName = v)))),
         create("div", {}, text("hf-subject", "Trích yếu nội dung", title.subject, (v) => (title.subject = v))),
       );
+      if (isReport(title.typeName)) section.append(...reportRecipientsSection());
     } else {
       const recipients = create("textarea", { id: "hf-recipients", rows: 3, placeholder: "Nơi nhận Kính gửi, mỗi nơi một dòng", value: title.recipients });
       recipients.addEventListener("input", () => {

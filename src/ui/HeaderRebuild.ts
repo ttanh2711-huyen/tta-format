@@ -1,5 +1,6 @@
 import { buildRebuiltHeader, normalizeDate, normalizeSo, validateHeaderFields, type HeaderFields } from "../checker/headerRebuild";
 import { previewHeaderRebuild, rebuildHeader } from "../office/rebuildHeader";
+import { isReport, routeRecipients } from "../rules/reportRecipients";
 import { describeSnapshot, restoreSnapshot, takeSnapshot, type DocumentSnapshot } from "../office/snapshot";
 import type { FormatValues } from "../settings/formatOptions";
 import { STANDARDS } from "../standards";
@@ -57,11 +58,22 @@ export function mountHeaderRebuild(container: HTMLElement, deps: { currentStanda
     const letter = create("input", { type: "radio", name: "hr-kind", id: "hr-kind-letter", checked: fields.kind === "letter" });
     const named = create("input", { type: "radio", name: "hr-kind", id: "hr-kind-named", checked: fields.kind === "named" });
     const typeRow = field("hr-type", "Tên loại văn bản", typeName);
+    const capTren = create("input", { type: "radio", name: "hr-level", id: "hr-level-capTren", checked: fields.reportLevel !== "ngangCap" });
+    const ngangCap = create("input", { type: "radio", name: "hr-level", id: "hr-level-ngangCap", checked: fields.reportLevel === "ngangCap" });
+    const levelRow = create(
+      "div",
+      { className: "fld", id: "hr-level" },
+      create("span", { textContent: "Báo cáo gửi" }),
+      create("label", {}, capTren, " Cấp trên (ghi ở Kính gửi)"),
+      create("label", {}, ngangCap, " Ngang cấp (đưa xuống Nơi nhận)"),
+    );
     const syncKind = (): void => {
       typeRow.hidden = letter.checked;
+      levelRow.hidden = letter.checked || !isReport(typeName.value);
     };
     letter.addEventListener("change", syncKind);
     named.addEventListener("change", syncKind);
+    typeName.addEventListener("input", syncKind);
     syncKind();
 
     const apply = create("button", { type: "button", id: "hr-apply", textContent: "Dựng lại khối đầu đúng quy định", className: "btn-primary" });
@@ -77,6 +89,7 @@ export function mountHeaderRebuild(container: HTMLElement, deps: { currentStanda
           typeName: typeName.value.trim(),
           subject: subject.value.trim(),
           recipients: lines(recipients.value),
+          reportLevel: ngangCap.checked ? "ngangCap" : "capTren",
         };
         const problems = validateHeaderFields(edited);
         if (problems.length > 0) {
@@ -87,10 +100,12 @@ export function mountHeaderRebuild(container: HTMLElement, deps: { currentStanda
         const xml = buildRebuiltHeader(edited, profile, deps.values());
         show("ok", "Đang chụp bản gốc để có thể khôi phục…");
         const taken = await takeSnapshot();
-        const result = await rebuildHeader(profile, xml);
+        const moved = edited.kind === "named" ? routeRecipients(edited.typeName, edited.recipients, edited.reportLevel ?? "capTren").noiNhan : [];
+        const result = await rebuildHeader(profile, xml, moved);
         snapshot = taken;
         restore.hidden = false;
-        show(result.verified ? "ok" : "warning", result.verified ? `Đã dựng lại khối đầu đúng quy định ${profile.name}. Muốn quay lại thì bấm Khôi phục bản gốc.` : "Đã dựng lại nhưng đọc lại không thấy tiêu đề trong bảng đầu tiên; hãy kiểm tra văn bản.");
+        const movedNote = moved.length === 0 ? "" : result.noiNhanMoved ? ` Báo cáo gửi ngang cấp: đã đưa ${moved.join(", ")} xuống Nơi nhận.` : ` Không thấy "Nơi nhận" ở khối cuối; hãy thêm ${moved.join(", ")} vào Nơi nhận.`;
+        show(result.verified && result.noiNhanMoved ? "ok" : "warning", (result.verified ? `Đã dựng lại khối đầu đúng quy định ${profile.name}. Muốn quay lại thì bấm Khôi phục bản gốc.` : "Đã dựng lại nhưng đọc lại không thấy tiêu đề trong bảng đầu tiên; hãy kiểm tra văn bản.") + movedNote);
       }),
     );
     restore.addEventListener("click", () =>
@@ -114,6 +129,7 @@ export function mountHeaderRebuild(container: HTMLElement, deps: { currentStanda
       types,
       field("hr-subject", "Trích yếu nội dung", subject),
       field("hr-recipients", "Kính gửi (nếu có)", recipients),
+      levelRow,
       create("div", { className: "rp-actions" }, apply, restore),
     );
   }

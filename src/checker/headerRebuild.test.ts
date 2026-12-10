@@ -176,6 +176,30 @@ describe("dựng khối đầu mới", () => {
     expect(xml).toContain("về việc Kết quả thu ngân sách quý I");
   });
 
+  describe.each([
+    ["Chính quyền", ND30, values],
+    ["Đảng", HD05, defaultValues(buildRegistry(HD05))],
+  ] as const)("báo cáo (%s)", (_name, profile, profileValues) => {
+    const report: HeaderFields = { ...fields, recipients: ["Sở Tài chính"] };
+
+    it("gửi cấp trên: cơ quan nhận ở Kính gửi dưới trích yếu", () => {
+      const xml = buildRebuiltHeader({ ...report, reportLevel: "capTren" }, profile, profileValues);
+      expect(xml).toContain("Kính gửi:");
+      expect(xml).toContain("Sở Tài chính");
+    });
+
+    it("gửi ngang cấp: không có Kính gửi (cơ quan nhận xuống Nơi nhận)", () => {
+      const xml = buildRebuiltHeader({ ...report, reportLevel: "ngangCap" }, profile, profileValues);
+      expect(xml).toContain("BÁO CÁO");
+      expect(xml).not.toContain("Kính gửi");
+      expect(xml).not.toContain("Sở Tài chính");
+    });
+
+    it("văn bản có tên loại khác báo cáo vẫn giữ Kính gửi dù chọn ngang cấp", () => {
+      expect(buildRebuiltHeader({ ...report, typeName: "Thông báo", reportLevel: "ngangCap" }, profile, profileValues)).toContain("Sở Tài chính");
+    });
+  });
+
   it("thiếu cơ quan ban hành hoặc trích yếu thì không dựng", () => {
     expect(validateHeaderFields({ ...fields, issuerLines: [" "], subject: "" })).toEqual(["Hãy nhập tên cơ quan ban hành.", "Hãy nhập trích yếu nội dung."]);
     expect(() => buildRebuiltHeader({ ...fields, typeName: "" }, ND30, values)).toThrow("tên loại");

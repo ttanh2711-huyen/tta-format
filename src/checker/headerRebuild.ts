@@ -1,9 +1,10 @@
 import { STANDARDS } from "../standards";
 import { buildHeaderBlock, headerInputFromOptions, QUOC_HIEU, TIEU_NGU } from "../ooxml/headerBlock";
-import { buildTitleBody, paragraph, recipientsRowOf, subjectLine, titleInputFromOptions } from "../ooxml/titleBlock";
+import { buildTitleBody, recipientsRowOf, subjectLine, titleInputFromOptions } from "../ooxml/titleBlock";
+import { routeRecipients, type ReportLevel } from "../rules/reportRecipients";
 import type { FormatValues } from "../settings/formatOptions";
 import { buildPartyHeaderBlock, partyHeaderFromOptions } from "../standards/hd05/headerBlock";
-import { buildPartyTitleBody, dashList, partyRecipientsRow, partySubjectRow, partyTitleFromOptions, type PartyTitleVariant } from "../standards/hd05/titleBlock";
+import { buildPartyTitleBody, partyRecipientsRow, partySubjectRow, partyTitleFromOptions, type PartyTitleVariant } from "../standards/hd05/titleBlock";
 import type { StandardProfile } from "../standards/types";
 import { matchTitle, pad2 } from "./common";
 import type { CheckDocument, CheckParagraph } from "./types";
@@ -29,6 +30,8 @@ export interface HeaderFields {
   subject: string;
   /** Nơi nhận của "Kính gửi" ("Kính trình" với tờ trình Đảng). */
   recipients: string[];
+  /** Báo cáo gửi cấp trên (giữ "Kính gửi") hay ngang cấp (cơ quan nhận xuống "Nơi nhận"); mặc định cấp trên. */
+  reportLevel?: ReportLevel;
 }
 
 export interface HeaderRebuildPlan {
@@ -146,7 +149,8 @@ export function buildRebuiltHeader(fields: HeaderFields, profile: StandardProfil
   if (problems.length > 0) throw new Error(problems.join(" "));
   const parentLines = fields.parentLines.map(clean).filter((line) => line !== "");
   const issuerLines = fields.issuerLines.map(clean).filter((line) => line !== "");
-  const recipients = fields.recipients.map(clean).filter((line) => line !== "");
+  // Báo cáo gửi ngang cấp: cơ quan nhận không ghi ở "Kính gửi" (đưa xuống "Nơi nhận", xem `routeRecipients`).
+  const recipients = fields.kind === "letter" ? fields.recipients.map(clean).filter((line) => line !== "") : routeRecipients(fields.typeName, fields.recipients, fields.reportLevel ?? "capTren").kinhGui;
   const numberRow = fields.so !== "" || fields.placeDate !== "" ? { so: fields.so, placeDate: fields.placeDate } : undefined;
   const letter = fields.kind === "letter";
 
@@ -171,16 +175,7 @@ export function buildRebuiltHeader(fields: HeaderFields, profile: StandardProfil
     subjectRow: letter ? { text: subjectLine(fields.subject) } : undefined,
     recipientsRow: letter && recipients.length > 0 ? recipientsRowOf(title) : undefined,
   });
-  let xml = buildHeaderBlock(header) + (letter ? "" : buildTitleBody(title));
-  // Văn bản có tên loại mà có "Kính gửi" (tờ trình): dòng "Kính gửi" căn giữa dưới trích yếu.
-  if (!letter && recipients.length > 0) {
-    const size = title.sizes.kinhGui;
-    xml +=
-      recipients.length === 1
-        ? paragraph(`Kính gửi: ${recipients[0]}`, { sizePt: size, beforePt: 6, afterPt: 6 })
-        : paragraph("Kính gửi:", { sizePt: size, beforePt: 6 }) + dashList(recipients).map((line) => paragraph(line, { sizePt: size, align: "left", leftMm: 0, hangingMm: 4 })).join("");
-  }
-  return xml;
+  return buildHeaderBlock(header) + (letter ? "" : buildTitleBody(title));
 }
 
 export function planHeaderRebuild(doc: CheckDocument, profile: StandardProfile): HeaderRebuildPlan | { error: string } {

@@ -7,6 +7,7 @@ import type { StyleSpec } from "../ooxml/styleSpecs";
 import { assembleDocumentBody } from "../ooxml/documentAssembler";
 import { QUOC_HIEU } from "../ooxml/headerBlock";
 import { PLACEHOLDERS } from "../templates/assumptions";
+import { mergeNoiNhan } from "../rules/reportRecipients";
 import { findTemplate, visibleTemplates, type TemplateEntry } from "../templates/registry";
 import { multiSignFromOptions, parseSignLines, validateMultiSign } from "../ooxml/multiSignBlock";
 import { assembleMinutesBody, defaultMinutesParties, MINUTES_SIGNERS, MINUTES_VARIANTS } from "../templates/bienBan";
@@ -251,6 +252,8 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       show("error", [header.ok ? "" : `Khối đầu: ${header.error}`, footer.ok ? "" : `Khối cuối: ${footer.error}`].filter(Boolean).join(" "));
       return;
     }
+    // Báo cáo gửi ngang cấp: không có "Kính gửi", cơ quan nhận đưa xuống "Nơi nhận" (thay "Như trên").
+    if (footer.ok && header.noiNhan.length > 0) footer.input = { ...footer.input, recipients: mergeNoiNhan(footer.input.recipients, header.noiNhan) };
     let parts: DocumentParts;
     if (multiSign && header.ok && header.kind === "quocHieu") {
       if (header.titleInput?.variant !== "named") {
