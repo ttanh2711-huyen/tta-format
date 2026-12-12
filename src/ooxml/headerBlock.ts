@@ -1,6 +1,7 @@
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 import { mmToTwips } from "./flatOpc";
+import { HEADER_CELL_STYLE_ID } from "./headerCellStyle";
 import { lineShapeRun } from "./lineShape";
 import { textWidthMm } from "./textWidth";
 
@@ -41,6 +42,9 @@ export function recipientsRowXml(row: RecipientsRow, leftWidth: number, rightWid
   return `<w:tr>${cell(leftWidth, [blank(), label])}${cell(rightWidth, [blank(), ...gap, ...names])}</w:tr>`;
 }
 
+/** Khoảng (mm) giữa mép giấy và bảng khi cột trái lấn sang lề trái: đủ xa để máy in không cắt. */
+export const OVERHANG_KEEP_MM = 8;
+
 /** Tỉ lệ bề rộng cột trái của bảng đầu văn bản (theo file mẫu). */
 export const LEFT_COLUMN_RATIO = 0.45;
 const FONT = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
@@ -60,6 +64,8 @@ export interface HeaderBlockInput {
   agencyLineRatio: number;
   /** Bề rộng vùng chữ (mm) mà bảng phải vừa. */
   textWidthMm: number;
+  /** Phần tối đa (mm) cột trái được lấn sang lề trái để tên cơ quan không xuống dòng; mặc định 0 (bảng không vượt vùng chữ). */
+  overhangMm?: number;
 }
 
 function clean(text: string): string {
@@ -95,10 +101,10 @@ export function textParagraph(text: string, sizePt: number, style: TextStyle = {
   const half = sizePt * 2;
   const before = (style.beforePt ?? 0) * 20;
   const after = (style.afterPt ?? 0) * 20;
-  // Luôn ghi thụt dòng rõ ràng: style Normal của máy người dùng có thể thụt dòng đầu, làm cột hẹp bị xuống dòng.
+  // Dùng style riêng (không kế thừa Normal) và vẫn ghi thụt dòng rõ ràng: Normal của máy người dùng có thể thụt dòng đầu 1,27 cm, làm chữ trong ô lệch và cột hẹp bị xuống dòng.
   const indent = style.hangingMm ? `<w:ind w:left="${mmToTwips(style.hangingMm)}" w:hanging="${mmToTwips(style.hangingMm)}"/>` : `<w:ind w:left="0" w:right="${style.rightIndentMm ? mmToTwips(style.rightIndentMm) : 0}" w:firstLine="0"/>`;
   return (
-    `<w:p><w:pPr><w:spacing w:before="${before}" w:after="${after}" w:line="240" w:lineRule="auto"/>${indent}<w:jc w:val="${style.align ?? "center"}"/></w:pPr>` +
+    `<w:p><w:pPr><w:pStyle w:val="${HEADER_CELL_STYLE_ID}"/><w:spacing w:before="${before}" w:after="${after}" w:line="240" w:lineRule="auto"/>${indent}<w:jc w:val="${style.align ?? "center"}"/></w:pPr>` +
     `${style.shape ?? ""}<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`
   );
 }
@@ -119,10 +125,27 @@ export function cell(widthTwips: number, paragraphs: string[]): string {
 
 const NO_BORDERS = ["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="none" w:sz="0" w:space="0" w:color="auto"/>`).join("");
 
-/** Bảng 2 cột không viền, lề ô 0, bố cục cố định, rộng `total` twips; `rowsXml` là các hàng. */
-export function borderlessTable(total: number, leftWidth: number, rowsXml: string): string {
+/** Một dòng tên cơ quan trong cột trái, để tính bề rộng cột. */
+export interface AgencyLine {
+  text: string;
+  sizePt: number;
+  bold: boolean;
+}
+
+/**
+ * Cột trái đủ rộng để mỗi dòng tên cơ quan nằm trên một dòng: nới thêm sang lề trái (bảng thụt âm), tối đa `maxOverhangMm`; chữ vẫn dài
+ * hơn thì mới xuống dòng. Bề rộng chữ là ước tính (xem `textWidthMm`), cộng dư 1% và 0,5 mm.
+ */
+export function fitLeftColumn(leftWidth: number, lines: readonly AgencyLine[], maxOverhangMm = 0): { leftWidth: number; overhang: number } {
+  const needMm = Math.max(0, ...lines.map((line) => textWidthMm(line.text, line.sizePt, line.bold) * 1.01 + 0.5));
+  const overhang = Math.min(Math.max(0, mmToTwips(needMm) - leftWidth), mmToTwips(Math.max(0, maxOverhangMm)));
+  return { leftWidth: leftWidth + overhang, overhang };
+}
+
+/** Bảng 2 cột không viền, lề ô 0, bố cục cố định, rộng `total` twips, lấn `overhang` twips sang lề trái; `rowsXml` là các hàng. */
+export function borderlessTable(total: number, leftWidth: number, rowsXml: string, overhang = 0): string {
   return (
-    `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>${NO_BORDERS}</w:tblBorders>` +
+    `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblInd w:w="${-overhang}" w:type="dxa"/><w:tblBorders>${NO_BORDERS}</w:tblBorders>` +
     `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
     `<w:tblGrid><w:gridCol w:w="${leftWidth}"/><w:gridCol w:w="${total - leftWidth}"/></w:tblGrid>${rowsXml}</w:tbl>`
   );
@@ -138,10 +161,11 @@ export function buildHeaderBlock(input: HeaderBlockInput): string {
   // Cột phải phải đủ rộng để "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" nằm trên một dòng (tối đa 70% vùng chữ). Ước tính khớp Word thật (đo 95 mm); cộng dư 1,5% và 1 mm.
   const quocHieuTwips = mmToTwips(textWidthMm(QUOC_HIEU, input.sizes.quocHieu, true) * 1.015 + 1);
   const rightWidth = Math.min(Math.max(total - Math.round(total * LEFT_COLUMN_RATIO), quocHieuTwips), Math.round(total * 0.7));
-  const leftWidth = total - rightWidth;
 
   const parents = input.parentLines.map(clean).filter((line) => line !== "").map((line) => line.toUpperCase());
   const issuer = clean(input.issuer).toUpperCase();
+  const fitted = fitLeftColumn(total - rightWidth, [...parents.map((text) => ({ text, sizePt: input.sizes.parent, bold: false })), { text: issuer, sizePt: input.sizes.issuer, bold: true }], input.overhangMm);
+  const leftWidth = fitted.leftWidth;
   const issuerLine = Math.min(textWidthMm(issuer, input.sizes.issuer, true), mm(leftWidth)) * input.agencyLineRatio;
   const tieuNguLine = Math.min(textWidthMm(TIEU_NGU, input.sizes.tieuNgu, true), mm(rightWidth));
 
@@ -161,7 +185,7 @@ export function buildHeaderBlock(input: HeaderBlockInput): string {
     ? `<w:tr>${cell(leftWidth, [textParagraph(input.subjectRow.text, input.sizes.subject ?? 13, { beforePt: 6 })])}${cell(rightWidth, [textParagraph("", 12)])}</w:tr>`
     : "";
 
-  return borderlessTable(total, leftWidth, `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>${numberRow}${subjectRow}${input.recipientsRow ? recipientsRowXml(input.recipientsRow, leftWidth, rightWidth) : ""}`);
+  return borderlessTable(leftWidth + rightWidth, leftWidth, `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>${numberRow}${subjectRow}${input.recipientsRow ? recipientsRowXml(input.recipientsRow, leftWidth, rightWidth) : ""}`, fitted.overhang);
 }
 
 
@@ -187,5 +211,6 @@ export function headerInputFromOptions(
     },
     agencyLineRatio: num("agencyLineRatio", profile.agencyLineRatio?.max ?? 0.5),
     textWidthMm: widthMm - num("marginLeft", fixed.left) - num("marginRight", fixed.right),
+    overhangMm: Math.max(0, num("marginLeft", fixed.left) - OVERHANG_KEEP_MM),
   };
 }

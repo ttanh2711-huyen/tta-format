@@ -1,5 +1,5 @@
 import { mmToTwips } from "../../ooxml/flatOpc";
-import { borderlessTable, cell, LEFT_COLUMN_RATIO, recipientsRowXml, textParagraph, type RecipientsRow } from "../../ooxml/headerBlock";
+import { borderlessTable, cell, fitLeftColumn, LEFT_COLUMN_RATIO, OVERHANG_KEEP_MM, recipientsRowXml, textParagraph, type RecipientsRow } from "../../ooxml/headerBlock";
 import { lineShapeRun } from "../../ooxml/lineShape";
 import { textWidthMm } from "../../ooxml/textWidth";
 import type { FormatValues } from "../../settings/formatOptions";
@@ -29,6 +29,8 @@ export interface PartyHeaderInput {
   recipientsRow?: RecipientsRow;
   /** Bề rộng vùng chữ (mm) mà bảng phải vừa. */
   textWidthMm: number;
+  /** Phần tối đa (mm) cột trái được lấn sang lề trái để tên cơ quan không xuống dòng; mặc định 0. */
+  overhangMm?: number;
 }
 
 function clean(text: string): string {
@@ -50,12 +52,18 @@ export function buildPartyHeaderBlock(input: PartyHeaderInput): string {
   if (problems.length > 0) throw new Error(problems.join(" "));
 
   const total = mmToTwips(input.textWidthMm);
-  const leftWidth = Math.round(total * LEFT_COLUMN_RATIO);
-  const rightWidth = total - leftWidth;
+  const baseLeft = Math.round(total * LEFT_COLUMN_RATIO);
+  const rightWidth = total - baseLeft;
   const rightMm = (rightWidth * 25.4) / 1440;
   const upper = (lines: readonly string[]) => lines.map(clean).filter((line) => line !== "").map((line) => line.toUpperCase());
 
   const title = HEADER_MARKS.identifyingTitle;
+  const agencyLines = [
+    ...upper(input.parentLines).map((text) => ({ text, sizePt: input.sizes.parent, bold: false })),
+    ...upper(input.issuerLines).map((text) => ({ text, sizePt: input.sizes.issuer, bold: true })),
+  ];
+  const fitted = fitLeftColumn(baseLeft, agencyLines, input.overhangMm);
+  const leftWidth = fitted.leftWidth;
   const left = [
     ...upper(input.parentLines).map((line) => textParagraph(line, input.sizes.parent)),
     ...upper(input.issuerLines).map((line) => textParagraph(line, input.sizes.issuer, { bold: true })),
@@ -72,7 +80,7 @@ export function buildPartyHeaderBlock(input: PartyHeaderInput): string {
   const subjectRow = input.subjectRow
     ? `<w:tr>${cell(leftWidth, [textParagraph(input.subjectRow.text, input.subjectRow.sizePt, { italic: true, beforePt: 6 })])}${cell(rightWidth, [textParagraph("", input.subjectRow.sizePt)])}</w:tr>`
     : "";
-  return borderlessTable(total, leftWidth, `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>${numberRow}${subjectRow}${input.recipientsRow ? recipientsRowXml(input.recipientsRow, leftWidth, rightWidth) : ""}`);
+  return borderlessTable(leftWidth + rightWidth, leftWidth, `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>${numberRow}${subjectRow}${input.recipientsRow ? recipientsRowXml(input.recipientsRow, leftWidth, rightWidth) : ""}`, fitted.overhang);
 }
 
 /** Dựng thông số khối đầu chuẩn Đảng từ Tuỳ chọn nhanh: cỡ chữ và bề rộng vùng chữ theo lề đang chọn. */
@@ -93,5 +101,6 @@ export function partyHeaderFromOptions(
       placeDate: num("size.diaDanhNgayThang", 14),
     },
     textWidthMm: profile.page.paper.widthMm - num("marginLeft", fixed.left) - num("marginRight", fixed.right),
+    overhangMm: Math.max(0, num("marginLeft", fixed.left) - OVERHANG_KEEP_MM),
   };
 }

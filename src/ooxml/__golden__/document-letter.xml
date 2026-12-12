@@ -27,6 +27,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -42,6 +43,7 @@
 </w:p>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -57,6 +59,7 @@
 </w:p>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -125,6 +128,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -141,6 +145,7 @@
 </w:p>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -211,6 +216,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="120" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -231,6 +237,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="120" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -254,6 +261,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="120" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -274,6 +282,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -297,6 +306,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -313,6 +323,7 @@
 </w:p>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="240" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="170" w:firstLine="0"/>
 <w:jc w:val="right"/>
@@ -333,6 +344,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="center"/>
@@ -349,6 +361,7 @@
 </w:p>
 <w:p>
 <w:pPr>
+<w:pStyle w:val="TTAKhoiDau"/>
 <w:spacing w:before="0" w:after="240" w:line="240" w:lineRule="auto"/>
 <w:ind w:left="0" w:right="0" w:firstLine="0"/>
 <w:jc w:val="left"/>

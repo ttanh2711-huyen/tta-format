@@ -6,6 +6,7 @@ import { extractDocModel, type DocModel, type ParagraphModel, type TableModel } 
 import { buildRegistry, defaultValues } from "../settings/formatOptions";
 import { ND30 } from "../standards/nd30/profile";
 import { buildHeaderBlock, headerInputFromOptions, validateHeaderInput, type HeaderBlockInput } from "./headerBlock";
+import { flatOpc } from "./flatOpc";
 import { textWidthMm } from "./textWidth";
 
 const fixture = JSON.parse(readFileSync(join(__dirname, "..", "..", "fixtures", "congvan-mau.json"), "utf8")) as DocModel;
@@ -162,6 +163,7 @@ describe("headerInputFromOptions", () => {
       sizes: { parent: 13, issuer: 13, quocHieu: 13, tieuNgu: 14, so: 13, placeDate: 13, subject: 13 },
       agencyLineRatio: 1 / 2,
       textWidthMm: 160,
+      overhangMm: 22,
     });
   });
 
@@ -254,5 +256,59 @@ describe("buildHeaderBlock: quốc hiệu một dòng, đường kẻ dưới t�
       return Number(/<wp:positionV[^>]*><wp:posOffset>(\d+)<\/wp:posOffset>/.exec(xml)![1]);
     };
     expect(offset("TÊN CƠ QUAN BAN HÀNH CỦA ĐƠN VỊ RẤT DÀI ĐỂ XUỐNG DÒNG")).toBeGreaterThan(offset("Chi cục"));
+  });
+});
+
+describe("buildHeaderBlock: ô khối đầu không thụt dòng đầu, tên cơ quan nằm trên một dòng", () => {
+  const issuer = "Sở Nông nghiệp và Môi trường";
+  const cityParent = "UBND thành phố Cần Thơ";
+
+  it("mọi đoạn trong ô dùng style riêng và ghi thụt dòng đầu 0 (không nhận 1,27 cm từ Normal của tài liệu)", () => {
+    const xml = buildHeaderBlock({ ...base, numberRow: { so: "Số: 1", placeDate: "Cần Thơ, ngày 1" }, subjectRow: { text: "V/v A" } });
+    const paragraphs = xml.match(/<w:p>.*?<\/w:p>/g) ?? [];
+    expect(paragraphs.length).toBeGreaterThan(6);
+    for (const p of paragraphs) {
+      expect(p).toContain('<w:pStyle w:val="TTAKhoiDau"/>');
+      expect(p).toMatch(/w:firstLine="0"|w:hanging=/);
+    }
+  });
+
+  it("gói chèn mang định nghĩa style ô, không kế thừa Normal và thụt dòng đầu 0", () => {
+    const pkg = flatOpc({ bodyXml: buildHeaderBlock(base) });
+    expect(pkg).toContain('w:styleId="TTAKhoiDau"');
+    const style = /<w:style [^>]*w:styleId="TTAKhoiDau".*?<\/w:style>/.exec(pkg)![0];
+    expect(style).not.toContain("w:basedOn");
+    expect(style).toContain('w:firstLine="0"');
+    expect(flatOpc({ bodyXml: "<w:p/>" })).not.toContain("TTAKhoiDau");
+  });
+
+  it("SỞ NÔNG NGHIỆP VÀ MÔI TRƯỜNG và UBND THÀNH PHỐ CẦN THƠ cùng nằm trên một dòng, cột phải vẫn vừa quốc hiệu", () => {
+    const t = table({ ...base, parentLines: [cityParent], issuer, overhangMm: 22 });
+    expect(t.columnsMm[0]).toBeGreaterThan(textWidthMm(issuer.toUpperCase(), 13, true));
+    expect(t.columnsMm[0]).toBeGreaterThan(textWidthMm(cityParent.toUpperCase(), 13, false));
+    expect(t.columnsMm[1]).toBeGreaterThan(textWidthMm("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", 13, true));
+  });
+
+  it("cột trái lấn sang lề trái bằng bảng thụt âm, mép phải bảng vẫn ở mép phải vùng chữ", () => {
+    const t = table({ ...base, issuer, overhangMm: 22 });
+    expect(t.indentMm).toBeLessThan(0);
+    expect(t.indentMm!).toBeGreaterThanOrEqual(-22.1);
+    expect(t.indentMm! + t.columnsMm[0] + t.columnsMm[1]).toBeCloseTo(160, 0);
+  });
+
+  it("không cho lấn quá phần cho phép: hết chỗ thì mới xuống dòng", () => {
+    const t = table({ ...base, issuer: "Sở Nông nghiệp và Môi trường tỉnh Đồng Tháp", overhangMm: 5 });
+    expect(t.indentMm!).toBeGreaterThanOrEqual(-5.1);
+  });
+
+  it("không khai báo phần lấn thì bảng giữ nguyên trong vùng chữ", () => {
+    const t = table({ ...base, issuer });
+    expect(t.indentMm ?? 0).toBe(0);
+    expect(t.columnsMm[0] + t.columnsMm[1]).toBeCloseTo(160, 0);
+  });
+
+  it("tên ngắn thì cột trái giữ tỉ lệ cũ", () => {
+    const t = table({ ...base, parentLines: ["Sở"], issuer: "Chi cục", overhangMm: 22 });
+    expect(t.indentMm ?? 0).toBe(0);
   });
 });

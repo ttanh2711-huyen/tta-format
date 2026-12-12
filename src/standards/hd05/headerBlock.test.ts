@@ -108,7 +108,26 @@ describe("partyHeaderFromOptions", () => {
       issuerLines: ["a"],
       sizes: { title: 15, parent: 14, issuer: 14, so: 14, placeDate: 14 },
       textWidthMm: 165,
+      overhangMm: 22,
     });
+  });
+});
+
+describe("buildPartyHeaderBlock: ô khối đầu không thụt dòng đầu, tên cơ quan một dòng", () => {
+  it("mọi đoạn trong ô dùng style riêng và thụt dòng đầu 0", () => {
+    const paragraphs = buildPartyHeaderBlock(base).match(/<w:p>.*?<\/w:p>/g) ?? [];
+    expect(paragraphs.length).toBeGreaterThan(3);
+    for (const p of paragraphs) {
+      expect(p).toContain('<w:pStyle w:val="TTAKhoiDau"/>');
+      expect(p).toContain('w:firstLine="0"');
+    }
+  });
+
+  it("cơ quan ban hành dài được nới cột trái sang lề để nằm một dòng", () => {
+    const issuer = "Văn phòng Tỉnh ủy Đồng Tháp";
+    const t = tableOf({ ...base, issuerLines: [issuer], overhangMm: 22 });
+    expect(t.columnsMm[0]).toBeGreaterThan(textWidthMm(issuer.toUpperCase(), 14, true));
+    expect(t.indentMm!).toBeLessThan(0);
   });
 });
 
