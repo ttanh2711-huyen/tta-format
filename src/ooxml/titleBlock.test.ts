@@ -4,7 +4,7 @@ import { compareToFixture } from "../rules/compareToFixture";
 import { extractDocModel, type DocModel, type ParagraphModel, type TableModel } from "../rules/docModel";
 import { expectMatchesGolden } from "./__golden__/golden";
 import { buildHeaderBlock, type HeaderBlockInput } from "./headerBlock";
-import { textWidthMm } from "./textWidth";
+import { lastLineWidthMm, textWidthMm } from "./textWidth";
 import { buildTitleBody, recipientsRowOf, subjectLine, validateTitleInput, type TitleBlockInput } from "./titleBlock";
 
 const fixture = JSON.parse(readFileSync(join(__dirname, "..", "..", "fixtures", "congvan-mau.json"), "utf8")) as DocModel;
@@ -46,6 +46,18 @@ describe("buildTitleBody: có tên loại", () => {
     const xml = buildTitleBody({ ...named, subject: long });
     const ind = /<w:ind w:left="(\d+)" w:right="(\d+)"\/>/.exec(xml);
     expect(Number(ind?.[1])).toBeGreaterThanOrEqual(0);
+  });
+
+  it("trích yếu xuống dòng: đường kẻ bằng 1/2 độ dài dòng chữ cuối cùng, không phải 1/2 cả trích yếu", () => {
+    const long = `Về việc ${"thực hiện nhiệm vụ trọng tâm ".repeat(8)}`.trim();
+    const lastLine = lastLineWidthMm(long, 14, true, 160);
+    expect(lastLine).toBeGreaterThan(0);
+    expect(lastLine).toBeLessThan(160);
+    const xml = buildTitleBody({ ...named, subject: long, titleLineRatio: 1 / 2 });
+    const ind = /<w:ind w:left="(\d+)" w:right="(\d+)"\/>/.exec(xml);
+    const lineMm = ((9071 - Number(ind?.[1]) - Number(ind?.[2])) * 25.4) / 1440;
+    expect(lineMm).toBeCloseTo(lastLine / 2, 0);
+    expect(lineMm).toBeLessThan(80);
   });
 
   it("gọn khoảng trắng thừa, thoát ký tự XML", () => {

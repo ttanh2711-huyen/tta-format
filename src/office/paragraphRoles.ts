@@ -23,6 +23,8 @@ const CLAUSE = /^\d{1,2}\.\s+\p{L}/u;
 const POINT = /^[a-zđ]\)\s/u;
 const BULLET = /^[-+–•]\s/u;
 const BASIS = /^[-–—]?\s*(Căn cứ|Xét đề nghị|Theo đề nghị)(?=\s|$)/u;
+/** Dòng chốt của nghị quyết, quyết định…: căn cứ ban hành nằm ngay trên dòng này. */
+const VERDICT = /^(QUYẾT\s+(ĐỊNH|NGHỊ)|KẾT\s+LUẬN|CHỈ\s+THỊ|QUY\s+ĐỊNH)\s*:\s*$/u;
 
 /** Vai trò của một đoạn, chỉ xét chữ của chính đoạn đó (chưa biết đoạn đứng trước). */
 export function detectRole(text: string): ParagraphRole {
@@ -45,8 +47,16 @@ const isUpperLine = (text: string): boolean => {
   return letters.length > 0 && letters === letters.toUpperCase();
 };
 
+export interface AssignOptions {
+  /**
+   * Chỉ căn cứ nằm ngay trên dòng chốt ("QUYẾT ĐỊNH:"…) là căn cứ ban hành (chữ nghiêng, chuẩn Chính quyền); căn cứ ở nơi
+   * khác (báo cáo, tờ trình… dưới tên loại, trích yếu) là nội dung, chữ đứng.
+   */
+  basisOnlyBeforeVerdict?: boolean;
+}
+
 /** Vai trò cho cả dãy đoạn: dòng in hoa ngay sau "Chương"/"Phần" là tên chương, sau "Mục" là tên mục. */
-export function assignRoles(texts: readonly string[]): ParagraphRole[] {
+export function assignRoles(texts: readonly string[], options: AssignOptions = {}): ParagraphRole[] {
   const roles: ParagraphRole[] = [];
   texts.forEach((text, i) => {
     const own = detectRole(text);
@@ -58,6 +68,19 @@ export function assignRoles(texts: readonly string[]): ParagraphRole[] {
     else if (own === "noiDung" && isUpperLine(text) && previous === "muc") roles.push("tenMuc");
     else roles.push(own);
   });
+  if (options.basisOnlyBeforeVerdict) {
+    // Mỗi dãy căn cứ liền nhau phải kết thúc ngay trước dòng chốt mới giữ vai trò căn cứ.
+    for (let i = 0; i < roles.length; ) {
+      if (roles[i] !== "canCu") {
+        i += 1;
+        continue;
+      }
+      let end = i;
+      while (end < roles.length && roles[end] === "canCu") end += 1;
+      if (!(end < texts.length && VERDICT.test(texts[end].trim()))) for (let j = i; j < end; j += 1) roles[j] = "noiDung";
+      i = end;
+    }
+  }
   return roles;
 }
 

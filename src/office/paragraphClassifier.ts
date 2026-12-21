@@ -69,7 +69,7 @@ export function planFormatBody(paragraphs: readonly ParagraphInfo[], profile: St
   const targets: number[] = [];
   // Vai trò xét trên dãy đoạn ngoài bảng, không trống (để "tên chương" nhận ra dòng ngay sau "Chương").
   const flow = paragraphs.map((info, index) => ({ info, index })).filter(({ info }) => info.tableNestingLevel === 0 && info.text.trim() !== "");
-  const roleOf = new Map(assignRoles(flow.map(({ info }) => info.text)).map((role, i) => [flow[i].index, role]));
+  const roleOf = new Map(assignRoles(flow.map(({ info }) => info.text), { basisOnlyBeforeVerdict: profile.headerKind !== "dang" }).map((role, i) => [flow[i].index, role]));
   const roles: RoleTarget[] = [];
   paragraphs.forEach((info, index) => {
     const result = classifyParagraph(info, options);

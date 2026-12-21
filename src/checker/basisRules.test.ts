@@ -1,6 +1,6 @@
 import { HD05 } from "../standards/hd05/profile";
 import { ND30 } from "../standards/nd30/profile";
-import { checkBasisBlocks, findBasisBlocks } from "./basisRules";
+import { checkBasisBlocks, findBasisBlocks, findBasisBlocksWithPlacement } from "./basisRules";
 import { applyFix } from "./fixes";
 import type { CheckDocument, CheckParagraph, Issue } from "./types";
 
@@ -53,19 +53,47 @@ describe("tìm khối căn cứ", () => {
   });
 });
 
-describe("căn cứ theo Nghị định 30 (Phụ lục I, II.6)", () => {
-  const base: P[] = [...header, { text: "KẾ HOẠCH", align: "center" }, { text: "Căn cứ Luật A;", italic: true }, { text: "Căn cứ Nghị định B.", italic: true }, { text: "Nội dung." }];
+describe("căn cứ theo Nghị định 30 (Phụ lục I, II.6): nghị quyết, quyết định in nghiêng; báo cáo, tờ trình, kế hoạch… chữ đứng", () => {
+  const decision = (lines: P[]): CheckDocument => doc([...header, { text: "QUYẾT ĐỊNH", align: "center", bold: true }, { text: "Về việc A", align: "center", bold: true }, { text: "CHỦ TỊCH ỦY BAN NHÂN DÂN XÃ", align: "center", bold: true }, ...lines, { text: "QUYẾT ĐỊNH:", align: "center", bold: true }, { text: "Điều 1. Nội dung." }]);
+  const titled = (name: string, lines: P[]): CheckDocument => doc([...header, { text: name, align: "center", bold: true }, { text: "Về việc A", align: "center", bold: true }, ...lines, { text: "Nội dung." }]);
 
-  it("đúng: in nghiêng, không gạch đầu dòng, ';' và '.' cuối", () => {
-    expect(checkBasisBlocks(doc(base), ND30)).toEqual([]);
+  it("quyết định: căn cứ ban hành in nghiêng, không gạch đầu dòng, ';' và '.' cuối là đúng", () => {
+    expect(checkBasisBlocks(decision([{ text: "Căn cứ Luật A;", italic: true }, { text: "Căn cứ Nghị định B.", italic: true }]), ND30)).toEqual([]);
   });
 
-  it("gạch đầu dòng, chữ đứng, căn cứ cuối thiếu dấu chấm: báo và sửa được", () => {
-    const d = doc([...header, { text: "KẾ HOẠCH", align: "center" }, { text: "- Căn cứ Luật A;" }, { text: "Căn cứ Nghị định B;", italic: true }, { text: "Nội dung." }]);
-    expect(ids(checkBasisBlocks(d, ND30)).sort()).toEqual(["basis.dash", "basis.italic", "basis.punctuation"]);
+  it("quyết định: căn cứ chữ đứng là lỗi basis.italic, sửa được", () => {
+    const d = decision([{ text: "Căn cứ Luật A;" }, { text: "Căn cứ Nghị định B." }]);
+    expect(ids(checkBasisBlocks(d, ND30))).toEqual(["basis.italic", "basis.italic"]);
     let fixed = d;
     for (const issue of checkBasisBlocks(d, ND30)) fixed = applyFix(fixed, issue.fix!);
     expect(checkBasisBlocks(fixed, ND30)).toEqual([]);
+  });
+
+  it.each(["BÁO CÁO", "TỜ TRÌNH", "KẾ HOẠCH", "THÔNG BÁO"])("%s: căn cứ chữ đứng là đúng", (name) => {
+    expect(checkBasisBlocks(titled(name, [{ text: "Căn cứ Luật A;" }, { text: "Căn cứ Nghị định B." }]), ND30)).toEqual([]);
+  });
+
+  it.each(["BÁO CÁO", "TỜ TRÌNH"])("%s: căn cứ in nghiêng là lỗi basis.upright, sửa được", (name) => {
+    const d = titled(name, [{ text: "Căn cứ Luật A;", italic: true }, { text: "Căn cứ Nghị định B.", italic: true }]);
+    const issues = checkBasisBlocks(d, ND30);
+    expect(ids(issues)).toEqual(["basis.upright", "basis.upright"]);
+    expect(issues[0].reference).not.toMatch(/Phụ lục I, Phụ lục I/);
+    let fixed = d;
+    for (const issue of issues) fixed = applyFix(fixed, issue.fix!);
+    expect(checkBasisBlocks(fixed, ND30)).toEqual([]);
+  });
+
+  it("gạch đầu dòng, thiếu dấu chấm ở căn cứ cuối: báo và sửa được (quyết định)", () => {
+    const d = decision([{ text: "- Căn cứ Luật A;", italic: true }, { text: "Căn cứ Nghị định B;", italic: true }]);
+    expect(ids(checkBasisBlocks(d, ND30)).sort()).toEqual(["basis.dash", "basis.punctuation"]);
+    let fixed = d;
+    for (const issue of checkBasisBlocks(d, ND30)) fixed = applyFix(fixed, issue.fix!);
+    expect(checkBasisBlocks(fixed, ND30)).toEqual([]);
+  });
+
+  it("vị trí khối: trên dòng chốt là 'verdict', dưới tên loại là 'title'", () => {
+    expect(findBasisBlocksWithPlacement(decision([{ text: "Căn cứ Luật A." }])).map((b) => b.placement)).toEqual(["verdict"]);
+    expect(findBasisBlocksWithPlacement(titled("BÁO CÁO", [{ text: "Căn cứ Luật A." }])).map((b) => b.placement)).toEqual(["title"]);
   });
 });
 

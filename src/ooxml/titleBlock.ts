@@ -2,7 +2,7 @@ import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 import { lineParagraph, type RecipientsRow } from "./headerBlock";
 import { mmToTwips } from "./flatOpc";
-import { textWidthMm } from "./textWidth";
+import { lastLineWidthMm } from "./textWidth";
 
 /**
  * Phần tên loại, trích yếu và "Kính gửi" nằm dưới bảng đầu văn bản (T9). Hai biến thể:
@@ -22,7 +22,7 @@ export interface TitleBlockInput {
   /** Các nơi nhận của "Kính gửi": công văn (trong bảng đầu) hoặc văn bản có tên loại như báo cáo gửi cấp trên (dưới trích yếu). */
   recipients: readonly string[];
   sizes: { tenLoai: number; trichYeu: number; kinhGui: number };
-  /** Độ dài đường kẻ dưới trích yếu so với độ dài dòng chữ. */
+  /** Độ dài đường kẻ dưới trích yếu so với độ dài dòng chữ cuối cùng của trích yếu (trích yếu xuống dòng thì tính dòng cuối). */
   titleLineRatio: number;
   textWidthMm: number;
   /** Giãn dòng bội số của dòng "Kính gửi" (theo giãn dòng nội dung). */
@@ -101,7 +101,8 @@ function namedRecipients(input: TitleBlockInput): string {
 
 function namedBody(input: TitleBlockInput): string {
   const subject = clean(input.subject);
-  const width = Math.min(textWidthMm(subject, input.sizes.trichYeu, true), input.textWidthMm);
+  // Trích yếu dài xuống dòng: đường kẻ bằng tỉ lệ (mặc định 1/2) độ dài dòng chữ cuối cùng.
+  const width = lastLineWidthMm(subject, input.sizes.trichYeu, true, input.textWidthMm);
   return [
     paragraph(clean(input.typeName ?? "").toUpperCase(), { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
     paragraph(subject, { sizePt: input.sizes.trichYeu, bold: true }),

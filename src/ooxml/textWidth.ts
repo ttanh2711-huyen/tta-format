@@ -38,3 +38,22 @@ export function textWidthMm(text: string, sizePt: number, bold: boolean): number
   }
   return (units / 1000) * sizePt * POINT_MM;
 }
+
+/**
+ * Độ rộng (mm) của dòng cuối khi chữ được ngắt dòng trong vùng rộng `maxWidthMm` (ngắt theo từ, tham lam như Word).
+ * Chữ chưa tới một dòng thì bằng độ rộng cả chữ. Từ dài hơn vùng chữ chiếm một dòng riêng, cắt ở `maxWidthMm`.
+ * Dùng cho đường kẻ dưới trích yếu: độ dài đường kẻ tính theo dòng chữ cuối cùng, không theo cả trích yếu.
+ */
+export function lastLineWidthMm(text: string, sizePt: number, bold: boolean, maxWidthMm: number): number {
+  const words = text.split(/\s+/).filter((word) => word !== "");
+  if (words.length === 0) return 0;
+  const space = textWidthMm(" ", sizePt, bold);
+  let line = 0;
+  for (const word of words) {
+    const width = Math.min(textWidthMm(word, sizePt, bold), maxWidthMm);
+    if (line === 0) line = width;
+    else if (line + space + width <= maxWidthMm) line += space + width;
+    else line = width;
+  }
+  return line;
+}
