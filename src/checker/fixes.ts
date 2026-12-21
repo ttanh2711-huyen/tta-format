@@ -84,6 +84,8 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
           return { ...p, resolved: { ...r, lineExactPt: fix.pt, lineMultiple: undefined, lineAtLeastPt: undefined } };
         case "noBreak":
           return { ...p, resolved: { ...r, breakableSoHieu: undefined } };
+        case "keepNext":
+          return { ...p, resolved: { ...r, keepNext: true } };
       }
     }),
   };

@@ -33,6 +33,8 @@ export interface ParagraphModel extends RunProps {
   borderBottom?: boolean;
   /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
   breakableSoHieu?: string[];
+  /** "Keep with next": đoạn nằm cùng trang với đoạn liền sau (w:keepNext); chỉ ghi khi đoạn khai báo hoặc style có. */
+  keepNext?: boolean;
 }
 
 export interface TableModel {
@@ -183,6 +185,9 @@ export function readParagraph(raw: string): ParagraphModel {
     const hanging = attr(ind, "hanging");
     if (hanging !== undefined) model.hangingIndentMm = twipsToMm(Number(hanging));
   }
+
+  const keepNext = firstTag(pPrOnly, "keepNext");
+  if (keepNext) model.keepNext = attr(keepNext, "val") !== "0" && attr(keepNext, "val") !== "false";
 
   if (/<w:pBdr>[\s\S]*?<w:bottom\b(?![^>]*w:val="(?:none|nil)")[^>]*>/.test(pPrOnly)) model.borderBottom = true;
 

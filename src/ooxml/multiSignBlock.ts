@@ -119,13 +119,13 @@ export function buildMultiSignBlock(input: MultiSignInput): string {
   const recipientsRow =
     lines.length === 0
       ? ""
-      : `<w:tr>${cell(total, [leftParagraph("Nơi nhận:", sizes.noiNhanTieuDe, input.noiNhanUnderline ? { underline: true } : { bold: true, italic: true }), ...lines.map((line) => leftParagraph(line, sizes.noiNhanDanhSach, {}))], count)}</w:tr>`;
+      : `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(total, [leftParagraph("Nơi nhận:", sizes.noiNhanTieuDe, input.noiNhanUnderline ? { underline: true } : { bold: true, italic: true }), ...lines.map((line) => leftParagraph(line, sizes.noiNhanDanhSach, {}))], count)}</w:tr>`;
 
   const tail = `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:rPr>${FONT}<w:sz w:val="2"/></w:rPr></w:pPr></w:p>`;
   return (
     `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>${NO_BORDERS}</w:tblBorders>` +
     `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
     `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
-    `<w:tr>${columns.join("")}</w:tr>${recipientsRow}</w:tbl>${tail}`
+    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${columns.join("")}</w:tr>${recipientsRow}</w:tbl>${tail}`
   );
 }

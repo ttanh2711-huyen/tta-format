@@ -21,6 +21,8 @@ export type Fix =
   | { kind: "exact"; index: number; pt: number; label: string }
   /** Đổi dấu "-" trong các số hiệu của đoạn (30/2020/NĐ-CP…) thành gạch nối không ngắt (Ctrl+Shift+-); ghi lại đoạn bằng OOXML. */
   | { kind: "noBreak"; index: number; label: string }
+  /** Đặt "Keep with next" cho đoạn (đoạn cùng trang với đoạn liền sau); ghi lại đoạn bằng OOXML. */
+  | { kind: "keepNext"; index: number; label: string }
   | { kind: "insertAfter"; index: number; text: string; align?: "center" | "left"; sizePt?: number; bold?: boolean; italic?: boolean; label: string }
   | { kind: "page"; section: number; paper?: "A4"; marginsMm?: Partial<Record<"top" | "bottom" | "left" | "right", number>>; headerDistanceMm?: number; label: string };
 

@@ -1,4 +1,5 @@
 import type { Fix } from "../checker/types";
+import { rewriteKeepNext } from "../ooxml/keepNext";
 import { rewriteNoBreak } from "../ooxml/noBreak";
 import { stripBodySectPr } from "../ooxml/exactSpacing";
 import { mmToPt } from "../standards/units";
@@ -56,7 +57,7 @@ export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult>
     }
 
     const exact: Array<{ paragraph: Word.Paragraph; pt: number }> = [];
-    const noBreak: Array<{ index: number; label: string }> = [];
+    const rewrites: OoxmlRewriteItem[] = [];
     fixes.forEach((fix, i) => {
       if (fix.kind === "page") {
         // Word 2016, 2019, 2021 không có API thiết lập trang: không sửa được khổ giấy, lề bằng add-in.
@@ -95,8 +96,8 @@ export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult>
       } else if (fix.kind === "exact") {
         exact.push({ paragraph, pt: fix.pt });
         applied += 1;
-      } else if (fix.kind === "noBreak") {
-        noBreak.push({ index: fix.index, label: fix.label });
+      } else if (fix.kind === "noBreak" || fix.kind === "keepNext") {
+        rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
       } else if (fix.kind === "edits") {
         applied += 1;
       } else if (fix.kind === "insertAfter") {
@@ -138,17 +139,30 @@ export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult>
     await context.sync();
 
     for (const { paragraph, pt } of exact) await rewriteWithExact(context, [paragraph], pt);
-    applied += await rewriteNoBreakParagraphs(context, noBreak, skipped);
+    applied += await rewriteParagraphsOoxml(context, rewrites, skipped);
     return { applied, skipped };
   });
 }
 
+const NO_BREAK_UNCHANGED = 'không đổi được tự động (số hiệu bị chia qua nhiều đoạn chữ định dạng khác nhau); bôi đen dấu "-" rồi bấm Ctrl+Shift+-';
+const KEEP_NEXT_UNCHANGED = 'không đặt được tự động (đoạn đã có "Keep with next" hoặc không đọc được đoạn); đặt trong Paragraph > Line and Page Breaks';
+
+interface OoxmlRewriteItem {
+  index: number;
+  label: string;
+  /** Sửa gói OOXML của đoạn; `changed` là số chỗ đã sửa (0 nghĩa là không sửa được). */
+  rewrite: (xml: string) => { xml: string; changed: number };
+  /** Lý do ghi vào `skipped` khi không sửa được. */
+  unchangedNote: string;
+}
+
 /**
- * Đổi dấu "-" của số hiệu thành gạch nối không ngắt (`<w:noBreakHyphen/>`) bằng cách đọc OOXML của đoạn, sửa, rồi ghi lại đoạn
- * (cùng cách với giãn dòng Exactly: bình luận gắn trong đoạn đó có thể không còn). Đọc lại danh sách đoạn sau các bước trước
- * vì ghi lại đoạn có thể làm đối tượng đoạn cũ không còn dùng được. Số đoạn phải giữ nguyên; nếu đổi thì báo.
+ * Sửa đoạn bằng cách đọc OOXML của đoạn, sửa, rồi ghi lại đoạn (cùng cách với giãn dòng Exactly: bình luận gắn trong đoạn
+ * đó có thể không còn). Dùng cho thay thế gạch nối không ngắt và "Keep with next", những thứ API Word không đặt được cho
+ * một đoạn. Đọc lại danh sách đoạn sau các bước trước vì ghi lại đoạn có thể làm đối tượng đoạn cũ không còn dùng được.
+ * Số đoạn phải giữ nguyên; nếu đổi thì báo. Trả về số đoạn đã sửa.
  */
-async function rewriteNoBreakParagraphs(context: Word.RequestContext, items: ReadonlyArray<{ index: number; label: string }>, skipped: string[]): Promise<number> {
+async function rewriteParagraphsOoxml(context: Word.RequestContext, items: readonly OoxmlRewriteItem[], skipped: string[]): Promise<number> {
   if (items.length === 0) return 0;
   const fresh = context.document.body.paragraphs;
   fresh.load("items/text");
@@ -160,20 +174,20 @@ async function rewriteNoBreakParagraphs(context: Word.RequestContext, items: Rea
   });
   const ooxmls = targets.map(({ paragraph }) => paragraph.getOoxml());
   await context.sync();
-  const rewrites = targets.map(({ item }, i) => ({ item, ...rewriteNoBreak(stripBodySectPr(ooxmls[i].value)) }));
+  const results = targets.map(({ item }, i) => item.rewrite(stripBodySectPr(ooxmls[i].value)));
   let done = 0;
   targets.forEach(({ item, paragraph }, i) => {
-    if (rewrites[i].changed === 0) {
-      skipped.push(`${item.label}: không đổi được tự động (số hiệu bị chia qua nhiều đoạn chữ định dạng khác nhau); bôi đen dấu "-" rồi bấm Ctrl+Shift+-`);
+    if (results[i].changed === 0) {
+      skipped.push(`${item.label}: ${item.unchangedNote}`);
       return;
     }
-    paragraph.getRange("Whole").insertOoxml(rewrites[i].xml, "Replace");
+    paragraph.getRange("Whole").insertOoxml(results[i].xml, "Replace");
     done += 1;
   });
   await context.sync();
   const after = context.document.body.paragraphs;
   after.load("items");
   await context.sync();
-  if (after.items.length !== countBefore) skipped.push(`Giữ số hiệu liền một khối: số đoạn đổi từ ${countBefore} thành ${after.items.length} sau khi ghi lại; kiểm tra lại văn bản (Ctrl+Z hoàn tác được)`);
+  if (after.items.length !== countBefore) skipped.push(`Ghi lại đoạn bằng OOXML: số đoạn đổi từ ${countBefore} thành ${after.items.length}; kiểm tra lại văn bản (Ctrl+Z hoàn tác được)`);
   return done;
 }
