@@ -93,5 +93,5 @@ export function resolveParagraph(paragraph: ParagraphModel, table: StyleTable): 
   let effective: ParagraphModel = table.defaults;
   for (const entry of chainOf(paragraph.styleId, table)) effective = merge(effective, entry.props);
   effective = merge(effective, paragraph);
-  return { ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom } as ParagraphModel;
+  return { ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom, breakableSoHieu: paragraph.breakableSoHieu } as ParagraphModel;
 }

@@ -60,6 +60,11 @@ describe("buildTitleBody: có tên loại", () => {
     expect(lineMm).toBeLessThan(80);
   });
 
+  it("số hiệu trong trích yếu dùng gạch nối không ngắt", () => {
+    const xml = buildTitleBody({ ...named, subject: "Về việc thực hiện Quyết định số 12/QĐ-UBND" });
+    expect(xml).toContain('Về việc thực hiện Quyết định số 12/QĐ</w:t><w:noBreakHyphen/><w:t xml:space="preserve">UBND</w:t>');
+  });
+
   it("gọn khoảng trắng thừa, thoát ký tự XML", () => {
     const blocks = paragraphs({ ...named, typeName: " nghị  quyết ", subject: "A & B <x>" });
     expect(blocks[0].text).toBe("NGHỊ QUYẾT");

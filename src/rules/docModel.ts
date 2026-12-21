@@ -3,6 +3,8 @@
  * Chỉ đọc định dạng trực tiếp (không giải style) và chỉ các phần tử cấp thân (bảng và đoạn); khối `w:sdt` bị bỏ qua.
  */
 
+import { breakableSoHieu, foldNoBreak, NO_BREAK_HYPHEN } from "../ooxml/noBreak";
+
 export interface RunProps {
   fontName?: string;
   sizePt?: number;
@@ -29,6 +31,8 @@ export interface ParagraphModel extends RunProps {
   /** Độ dài (mm) của các đường thẳng nổi neo trong đoạn. */
   floatingLinesMm?: number[];
   borderBottom?: boolean;
+  /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
+  breakableSoHieu?: string[];
 }
 
 export interface TableModel {
@@ -191,11 +195,16 @@ export function readParagraph(raw: string): ParagraphModel {
   let text = "";
   let runProps: string | undefined;
   for (const run of runs) {
-    const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>/g)].map((m) => (m[1] === undefined ? "\t" : decode(m[1]))).join("");
+    const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
+      .map((m) => (m[1] !== undefined ? decode(m[1]) : m[0].startsWith("<w:tab") ? "\t" : NO_BREAK_HYPHEN))
+      .join("");
     if (piece !== "" && runProps === undefined) runProps = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? "";
     text += piece;
   }
-  model.text = text;
+  // Gạch nối không ngắt đọc thành U+2011 để biết số hiệu nào còn gạch nối thường; các quy tắc khác đọc "-" như cũ.
+  const breakable = breakableSoHieu(text);
+  if (breakable.length > 0) model.breakableSoHieu = breakable;
+  model.text = foldNoBreak(text);
   Object.assign(model, readRunProps(runProps ?? markRPr));
   return model;
 }
@@ -269,7 +278,8 @@ function anonymizeText(text: string): string {
 }
 
 function anonymizeParagraph(p: ParagraphModel): ParagraphModel {
-  return { ...p, text: anonymizeText(p.text) };
+  // Số hiệu là nội dung của người dùng: chỉ giữ số lượng, không giữ chữ.
+  return { ...p, text: anonymizeText(p.text), ...(p.breakableSoHieu ? { breakableSoHieu: p.breakableSoHieu.map(() => "[…]") } : {}) };
 }
 
 /** Bản sao đã ẩn danh: giữ nguyên toàn bộ định dạng, chỉ chữ thể thức công khai và nhãn đầu dòng còn lại. */

@@ -4,6 +4,7 @@ import { mmToTwips } from "./flatOpc";
 import { HEADER_CELL_STYLE_ID } from "./headerCellStyle";
 import { lineShapeRun } from "./lineShape";
 import { textWidthMm } from "./textWidth";
+import { wText } from "./noBreak";
 
 /**
  * Khối đầu văn bản chuẩn Chính quyền (T7): bảng 2 cột không viền, trái là cơ quan chủ quản và cơ quan ban
@@ -105,7 +106,7 @@ export function textParagraph(text: string, sizePt: number, style: TextStyle = {
   const indent = style.hangingMm ? `<w:ind w:left="${mmToTwips(style.hangingMm)}" w:hanging="${mmToTwips(style.hangingMm)}"/>` : `<w:ind w:left="0" w:right="${style.rightIndentMm ? mmToTwips(style.rightIndentMm) : 0}" w:firstLine="0"/>`;
   return (
     `<w:p><w:pPr><w:pStyle w:val="${HEADER_CELL_STYLE_ID}"/><w:spacing w:before="${before}" w:after="${after}" w:line="240" w:lineRule="auto"/>${indent}<w:jc w:val="${style.align ?? "center"}"/></w:pPr>` +
-    `${style.shape ?? ""}<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`
+    `${style.shape ?? ""}<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>${wText(text)}</w:r></w:p>`
   );
 }
 

@@ -58,6 +58,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "cap.documentName": "Viết hoa tên văn bản khi viện dẫn",
   "cap.reference": "Viết hoa Phần, Chương, Mục, Điều khi viện dẫn",
   "cap.referenceLower": "Viết thường khoản, điểm khi viện dẫn",
+  "text.sohieu.nobreak": "Số hiệu bị ngắt dòng ở dấu gạch nối",
   "basis.dash": "Gạch đầu dòng của căn cứ",
   "basis.upright": "Căn cứ: chữ đứng",
   "basis.punctuation": "Dấu cuối mỗi căn cứ",

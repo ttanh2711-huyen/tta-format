@@ -99,6 +99,8 @@
 <w:sz w:val="28"/>
 <w:szCs w:val="28"/>
 </w:rPr>
-<w:t xml:space="preserve">- Căn cứ Quy định 399-QĐ/TW.</w:t>
+<w:t xml:space="preserve">- Căn cứ Quy định 399</w:t>
+<w:noBreakHyphen/>
+<w:t xml:space="preserve">QĐ/TW.</w:t>
 </w:r>
 </w:p>

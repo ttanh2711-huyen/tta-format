@@ -37,6 +37,17 @@ describe("căn cứ", () => {
   });
 });
 
+describe("số hiệu trong căn cứ không bị Word bẻ dòng", () => {
+  it("dấu '-' trong 'Nghị định số 30/2020/NĐ-CP' là gạch nối không ngắt; đọc lại vẫn là chữ '30/2020/NĐ-CP'", () => {
+    const xml = buildDecisionBody(base);
+    expect(xml).toContain('Căn cứ Nghị định số 30/2020/NĐ</w:t><w:noBreakHyphen/><w:t xml:space="preserve">CP;</w:t>');
+    const lines = paragraphsOf(xml).map((p) => p.text);
+    expect(lines).toContain("Căn cứ Nghị định số 30/2020/NĐ-CP;");
+    // Số hiệu đã dùng gạch nối không ngắt thì mô hình kiểm tra không còn ghi là có thể bị ngắt dòng.
+    expect(paragraphsOf(xml).filter((p) => p.breakableSoHieu !== undefined)).toEqual([]);
+  });
+});
+
 describe("kiểm tra đầu vào", () => {
   it("hợp lệ thì không lỗi", () => {
     expect(validateDecision(base)).toEqual([]);

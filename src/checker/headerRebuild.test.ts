@@ -155,7 +155,7 @@ describe("dựng khối đầu mới", () => {
 
   it("Chính quyền, có tên loại: quốc hiệu, tên cơ quan in hoa, tên loại in hoa, trích yếu", () => {
     const xml = buildRebuiltHeader(fields, ND30, values);
-    for (const piece of ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc", "UBND HUYỆN PHONG ĐIỀN", "PHÒNG TÀI CHÍNH - KẾ HOẠCH", "Số: 05/PTC-KH", "BÁO CÁO", "Kết quả thu ngân sách quý I"]) expect(xml).toContain(piece);
+    for (const piece of ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc", "UBND HUYỆN PHONG ĐIỀN", "PHÒNG TÀI CHÍNH - KẾ HOẠCH", 'Số: 05/PTC</w:t><w:noBreakHyphen/><w:t xml:space="preserve">KH', "BÁO CÁO", "Kết quả thu ngân sách quý I"]) expect(xml).toContain(piece);
   });
 
   it("Chính quyền, công văn: dòng V/v và Kính gửi trong bảng khối đầu", () => {
