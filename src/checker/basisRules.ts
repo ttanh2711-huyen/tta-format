@@ -4,8 +4,11 @@ import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 
 /**
  * Căn cứ ban hành văn bản, cho mọi loại văn bản có phần căn cứ, cả hai chuẩn:
- * - Nghị định 30 (Phụ lục I, II.6): chữ in thường, nghiêng, cỡ 13 đến 14, dưới tên loại và trích yếu; mỗi căn cứ một
- *   dòng, cuối dòng ";", dòng cuối "."; không có gạch đầu dòng.
+ * - Nghị định 30 (Phụ lục I, II.6): chữ in thường, cỡ 13 đến 14; mỗi căn cứ một dòng, cuối dòng ";", dòng cuối ".";
+ *   không có gạch đầu dòng. Kiểu chữ tách theo vị trí của khối căn cứ:
+ *     · căn cứ ban hành của nghị quyết, quyết định (nằm trên dòng chốt "QUYẾT ĐỊNH:", "QUYẾT NGHỊ:"…): chữ nghiêng;
+ *     · căn cứ ở văn bản có tên loại và trích yếu khác như báo cáo, tờ trình, kế hoạch (nằm ngay dưới tên loại, trích yếu):
+ *       chữ đứng như nội dung. Công văn không có phần căn cứ.
  * - Hướng dẫn 05 (6.2.3 và 6.2.2): dưới tên loại và trích yếu; trước mỗi căn cứ một dấu gạch ngang "-", sau mỗi căn cứ
  *   ";", căn cứ cuối "."; chữ đứng như phần nội dung.
  * Khối căn cứ là các dòng "Căn cứ…", "Xét đề nghị…", "Theo đề nghị…" liền nhau, nằm ngay trên dòng chốt ("QUYẾT ĐỊNH:",
@@ -27,17 +30,29 @@ const isUpper = (s: string): boolean => {
   return letters.length > 0 && letters === letters.toUpperCase();
 };
 
-/** Các khối căn cứ của văn bản (mỗi khối là các đoạn liền nhau), không trùng nhau. */
-export function findBasisBlocks(doc: CheckDocument): CheckParagraph[][] {
+/**
+ * Vị trí của khối căn cứ:
+ * - "verdict": ngay trên dòng chốt ("QUYẾT ĐỊNH:"…), tức căn cứ ban hành của nghị quyết, quyết định;
+ * - "title": ngay dưới tên loại, trích yếu của văn bản khác (báo cáo, tờ trình, kế hoạch…).
+ */
+export type BasisPlacement = "verdict" | "title";
+
+export interface BasisBlock {
+  placement: BasisPlacement;
+  paragraphs: CheckParagraph[];
+}
+
+/** Các khối căn cứ của văn bản (mỗi khối là các đoạn liền nhau), không trùng nhau, kèm vị trí của khối. */
+export function findBasisBlocksWithPlacement(doc: CheckDocument): BasisBlock[] {
   const body = doc.paragraphs.filter((p) => !p.inTable && text(p) !== "");
-  const blocks: CheckParagraph[][] = [];
+  const blocks: BasisBlock[] = [];
   const taken = new Set<number>();
-  const push = (block: CheckParagraph[]): void => {
+  const push = (block: CheckParagraph[], placement: BasisPlacement): void => {
     // Dòng dẫn kết thúc bằng ":" ("Căn cứ tình hình thực tế, ... như sau:") là câu văn thân bài, không phải căn cứ.
     const trimmed = text(block[block.length - 1]).endsWith(":") ? block.slice(0, -1) : block;
     if (trimmed.length === 0 || trimmed.some((p) => taken.has(p.index))) return;
     trimmed.forEach((p) => taken.add(p.index));
-    blocks.push(trimmed);
+    blocks.push({ placement, paragraphs: trimmed });
   };
 
   // 1. Ngay trên dòng chốt của nghị quyết, quyết định.
@@ -45,7 +60,7 @@ export function findBasisBlocks(doc: CheckDocument): CheckParagraph[][] {
     if (!VERDICT.test(text(p))) return;
     const block: CheckParagraph[] = [];
     for (let i = at - 1; i >= 0 && BASIS_LINE.test(text(body[i])); i -= 1) block.unshift(body[i]);
-    if (block.length > 0) push(block);
+    if (block.length > 0) push(block, "verdict");
   });
 
   // 2. Ngay dưới tên loại, trích yếu (và Kính gửi, Kính trình nếu có): trước khối chỉ có đoạn căn giữa và dòng Kính gửi.
@@ -57,7 +72,7 @@ export function findBasisBlocks(doc: CheckDocument): CheckParagraph[][] {
       if (!sawTitle) break;
       const block: CheckParagraph[] = [];
       for (let j = i; j < body.length && BASIS_LINE.test(text(body[j])); j += 1) block.push(body[j]);
-      push(block);
+      push(block, "title");
       break;
     }
     const centered = p.resolved.align === "center";
@@ -65,6 +80,11 @@ export function findBasisBlocks(doc: CheckDocument): CheckParagraph[][] {
     if (!centered && !KINH.test(t)) break;
   }
   return blocks;
+}
+
+/** Các khối căn cứ của văn bản (mỗi khối là các đoạn liền nhau), không trùng nhau. */
+export function findBasisBlocks(doc: CheckDocument): CheckParagraph[][] {
+  return findBasisBlocksWithPlacement(doc).map((block) => block.paragraphs);
 }
 
 export interface BasisRule {
@@ -75,12 +95,18 @@ export interface BasisRule {
   source: string;
 }
 
-/** Quy tắc căn cứ theo chuẩn. */
-export function basisRuleOf(profile: StandardProfile): BasisRule {
+/**
+ * Quy tắc căn cứ theo chuẩn và vị trí khối căn cứ. Chuẩn Chính quyền: chỉ căn cứ ban hành của nghị quyết, quyết định
+ * (khối "verdict") in nghiêng; căn cứ dưới tên loại, trích yếu của báo cáo, tờ trình… ("title") chữ đứng.
+ */
+export function basisRuleOf(profile: StandardProfile, placement: BasisPlacement = "verdict"): BasisRule {
   if (profile.headerKind === "dang") {
     return { dash: true, italic: false, sizePt: profile.elements.noiDung.sizePt, source: "Hướng dẫn 05-HD/VPTW, mục 6.2.3 (căn cứ ban hành) và 6.2.2 (nội dung)" };
   }
   const canCu = profile.elements.canCu;
+  if (placement === "title") {
+    return { dash: false, italic: false, sizePt: canCu.sizePt, source: `${profile.elements.noiDung.source} (căn cứ ở văn bản không phải nghị quyết, quyết định trình bày như nội dung)` };
+  }
   return { dash: false, italic: true, sizePt: canCu.sizePt, source: `Phụ lục I, ${canCu.source}` };
 }
 
@@ -97,9 +123,9 @@ function dashFix(p: CheckParagraph, dash: boolean): Fix {
 
 /** Kiểm tra từng khối căn cứ: gạch đầu dòng, kiểu chữ, cỡ chữ, dấu cuối mỗi căn cứ. */
 export function checkBasisBlocks(doc: CheckDocument, profile: StandardProfile): Issue[] {
-  const rule = basisRuleOf(profile);
   const issues: Issue[] = [];
-  for (const block of findBasisBlocks(doc)) {
+  for (const { placement, paragraphs: block } of findBasisBlocksWithPlacement(doc)) {
+    const rule = basisRuleOf(profile, placement);
     block.forEach((p, i) => {
       const t = text(p);
       const last = i === block.length - 1;
@@ -107,10 +133,10 @@ export function checkBasisBlocks(doc: CheckDocument, profile: StandardProfile): 
         issues.push(paragraphIssue(p, { ruleId: "basis.dash", severity: "error", message: rule.dash ? "Trước mỗi căn cứ có một dấu gạch ngang (-)." : "Căn cứ ban hành không có gạch đầu dòng.", reference: rule.source, fix: dashFix(p, rule.dash) }));
       }
       if (rule.italic && p.resolved.italic !== true) {
-        issues.push(paragraphIssue(p, { ruleId: "basis.italic", severity: "error", message: "Căn cứ ban hành phải in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: true, label: "In nghiêng căn cứ" } }));
+        issues.push(paragraphIssue(p, { ruleId: "basis.italic", severity: "error", message: "Căn cứ ban hành của nghị quyết, quyết định phải in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: true, label: "In nghiêng căn cứ" } }));
       }
       if (!rule.italic && p.resolved.italic === true) {
-        issues.push(paragraphIssue(p, { ruleId: "basis.upright", severity: "error", message: "Căn cứ ban hành trình bày chữ đứng như nội dung văn bản, không in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: false, label: "Bỏ in nghiêng căn cứ" } }));
+        issues.push(paragraphIssue(p, { ruleId: "basis.upright", severity: "error", message: profile.headerKind === "dang" ? "Căn cứ ban hành trình bày chữ đứng như nội dung văn bản, không in nghiêng." : "Căn cứ dưới tên loại và trích yếu (báo cáo, tờ trình, kế hoạch…) trình bày chữ đứng như nội dung, không in nghiêng; chỉ căn cứ ban hành của nghị quyết, quyết định in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: false, label: "Bỏ in nghiêng căn cứ" } }));
       }
       const size = p.resolved.sizePt;
       if (size !== undefined && (size < rule.sizePt.min || size > rule.sizePt.max)) {

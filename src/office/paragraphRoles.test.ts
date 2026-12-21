@@ -52,6 +52,14 @@ describe("nhận diện vai trò đoạn theo ký hiệu đầu đoạn (issue #
     expect(assignRoles(["- Căn cứ Điều lệ Đảng;", "- Căn cứ Quy định số 399-QĐ/TW."])).toEqual(["canCu", "canCu"]);
     expect(assignRoles(["Căn cứ Kế hoạch số 12/KH-UBND, Phòng báo cáo như sau:"])).toEqual(["noiDung"]);
   });
+
+  it("chuẩn Chính quyền: chỉ căn cứ ngay trên dòng chốt là căn cứ ban hành (nghiêng); căn cứ ở báo cáo, tờ trình là nội dung (đứng)", () => {
+    const only = { basisOnlyBeforeVerdict: true };
+    expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "QUYẾT ĐỊNH:", "Điều 1. Nội dung."], only)).toEqual(["canCu", "canCu", "noiDung", "dieu"]);
+    expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "QUYẾT NGHỊ:"], only)).toEqual(["canCu", "canCu", "noiDung"]);
+    expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "Ủy ban nhân dân xã báo cáo như sau:"], only)).toEqual(["noiDung", "noiDung", "noiDung"]);
+    expect(assignRoles(["Căn cứ Luật A.", "Nội dung.", "Căn cứ Luật B;", "QUYẾT ĐỊNH:"], only)).toEqual(["noiDung", "noiDung", "canCu", "noiDung"]);
+  });
 });
 
 describe("style theo vai trò cho từng chuẩn", () => {

@@ -1,4 +1,4 @@
-import { textWidthMm } from "./textWidth";
+import { lastLineWidthMm, textWidthMm } from "./textWidth";
 
 describe("textWidthMm: ước lượng độ rộng chữ Times New Roman", () => {
   it("chuỗi rỗng rộng 0", () => {
@@ -28,5 +28,27 @@ describe("textWidthMm: ước lượng độ rộng chữ Times New Roman", () =
     const width = textWidthMm("CHI CỤC THỦY LỢI", 13, true);
     expect(17.5 / width).toBeGreaterThanOrEqual(1 / 3 - 0.02);
     expect(17.5 / width).toBeLessThanOrEqual(1 / 2 + 0.02);
+  });
+});
+
+describe("lastLineWidthMm: độ rộng dòng cuối khi chữ xuống dòng", () => {
+  it("chữ vừa một dòng: bằng độ rộng cả chữ", () => {
+    expect(lastLineWidthMm("Về việc A", 14, true, 160)).toBeCloseTo(textWidthMm("Về việc A", 14, true), 5);
+  });
+
+  it("chữ rỗng: 0", () => {
+    expect(lastLineWidthMm("   ", 14, true, 160)).toBe(0);
+  });
+
+  it("chữ dài xuống dòng: dòng cuối ngắn hơn vùng chữ và ngắn hơn cả chữ", () => {
+    const text = "Về việc thực hiện nhiệm vụ trọng tâm ".repeat(8).trim();
+    const last = lastLineWidthMm(text, 14, true, 160);
+    expect(last).toBeGreaterThan(0);
+    expect(last).toBeLessThanOrEqual(160);
+    expect(last).toBeLessThan(textWidthMm(text, 14, true));
+  });
+
+  it("một từ dài hơn vùng chữ bị cắt ở bề rộng vùng chữ", () => {
+    expect(lastLineWidthMm("A".repeat(100), 14, true, 50)).toBeCloseTo(50, 5);
   });
 });
