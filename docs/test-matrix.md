@@ -51,6 +51,7 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Kiểm tra sửa khối đầu, khối cuối (thêm dấu *, 5 gạch nối, gạch đầu dòng, họ tên, học hàm) | Có (giả lập) | [ ] | [ ] | `insertAfter` chèn đoạn đúng chỗ trong ô bảng? |
 | Bản sao y, trích sao, sao lục; sổ số; danh bạ nơi nhận; Khoản/Điểm dựng sẵn; điền giả định | Có (golden, logic) | [ ] | [ ] | Tạo từng loại, xem bố cục |
 | Cảnh báo trộn dấu hiệu hai chuẩn | Có | [ ] | [ ] | |
+| Số hiệu liền một khối (gạch nối không ngắt): cảnh báo `text.sohieu.nobreak`, Sửa nhanh, khối đầu và căn cứ tạo mới | Có (OOXML, mô hình, golden) | [ ] | [ ] | Chưa chạy trong Word: ghi lại đoạn bằng OOXML có giữ số đoạn, định dạng, và hiển thị "NĐ-CP" liền một khối khi hẹp dòng không? Đoạn trong bảng chỉ báo, không sửa tự động |
 
 ## 4. Thành phần bổ sung và cấu hình
 

@@ -227,7 +227,9 @@
 <w:sz w:val="26"/>
 <w:szCs w:val="26"/>
 </w:rPr>
-<w:t xml:space="preserve">Số:        /CCTL-ĐĐPCTT</w:t>
+<w:t xml:space="preserve">Số:        /CCTL</w:t>
+<w:noBreakHyphen/>
+<w:t xml:space="preserve">ĐĐPCTT</w:t>
 </w:r>
 </w:p>
 </w:tc>

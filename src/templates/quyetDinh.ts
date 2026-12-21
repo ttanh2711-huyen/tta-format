@@ -2,8 +2,9 @@ import type { AssembleInput } from "../ooxml/documentAssembler";
 import { BODY_MARKER } from "../ooxml/documentAssembler";
 import { buildFooterBlock } from "../ooxml/footerBlock";
 import { mmToTwips } from "../ooxml/flatOpc";
-import { buildHeaderBlock, escapeXml } from "../ooxml/headerBlock";
+import { buildHeaderBlock } from "../ooxml/headerBlock";
 import { buildTitleBody } from "../ooxml/titleBlock";
+import { wText } from "../ooxml/noBreak";
 import { diemParagraph, legalNumberingXml, legalParagraph, validateSubItems } from "../ooxml/numbering";
 import { styleIdFromName } from "../ooxml/styleXml";
 import type { FormatValues } from "../settings/formatOptions";
@@ -90,7 +91,7 @@ function plain(text: string, sizePt: number, options: { bold?: boolean; italic?:
   const keep = options.keepNext ? "<w:keepNext/>" : "";
   const spacing = options.beforePt === undefined && options.afterPt === undefined ? "" : `<w:spacing w:before="${(options.beforePt ?? 0) * 20}" w:after="${(options.afterPt ?? 0) * 20}"/>`;
   const rpr = `${options.bold ? "<w:b/>" : ""}${options.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  return `<w:p><w:pPr>${style}${keep}${spacing}<w:jc w:val="${options.align}"/></w:pPr><w:r><w:rPr>${rpr}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`;
+  return `<w:p><w:pPr>${style}${keep}${spacing}<w:jc w:val="${options.align}"/></w:pPr><w:r><w:rPr>${rpr}</w:rPr>${wText(text)}</w:r></w:p>`;
 }
 
 const MARKER_RUN = `<w:r><w:t>${BODY_MARKER}</w:t></w:r>`;

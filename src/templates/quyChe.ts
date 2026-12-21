@@ -2,8 +2,9 @@ import type { AssembleInput } from "../ooxml/documentAssembler";
 import { BODY_MARKER } from "../ooxml/documentAssembler";
 import { buildFooterBlock } from "../ooxml/footerBlock";
 import { mmToTwips } from "../ooxml/flatOpc";
-import { buildHeaderBlock, escapeXml } from "../ooxml/headerBlock";
+import { buildHeaderBlock } from "../ooxml/headerBlock";
 import { diemParagraph, multilevelNumberingXml, numberedParagraph, regulationLevels, validateSubItems, type LevelSpec } from "../ooxml/numbering";
+import { wText } from "../ooxml/noBreak";
 import { styleIdFromName } from "../ooxml/styleXml";
 import { buildTitleBody } from "../ooxml/titleBlock";
 import type { FormatValues } from "../settings/formatOptions";
@@ -64,7 +65,7 @@ export function regulationNumberingXml(input: Pick<RegulationInput, "firstLineIn
 
 function attachedParagraph(text: string, sizePt: number): string {
   const half = sizePt * 2;
-  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="120"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`;
+  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="120"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>${wText(text)}</w:r></w:p>`;
 }
 
 /** Tên style của từng thành phần cấu trúc (mỗi chuẩn một bộ). */

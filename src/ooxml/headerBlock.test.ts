@@ -194,7 +194,8 @@ describe("buildHeaderBlock: hàng số và địa danh (T8)", () => {
   });
 
   it("giữ nguyên khoảng trắng trong chỗ trống chờ điền", () => {
-    expect(buildHeaderBlock(withRow)).toContain('xml:space="preserve">Số:        /CCTL-ĐĐPCTT<');
+    // Dấu "-" trong ký hiệu là gạch nối không ngắt để số hiệu không bị Word bẻ ở cuối dòng.
+    expect(buildHeaderBlock(withRow)).toContain('xml:space="preserve">Số:        /CCTL</w:t><w:noBreakHyphen/><w:t xml:space="preserve">ĐĐPCTT</w:t>');
   });
 });
 

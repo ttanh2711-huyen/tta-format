@@ -227,7 +227,9 @@
 <w:sz w:val="26"/>
 <w:szCs w:val="26"/>
 </w:rPr>
-<w:t xml:space="preserve">Số: 05/UBND-VP</w:t>
+<w:t xml:space="preserve">Số: 05/UBND</w:t>
+<w:noBreakHyphen/>
+<w:t xml:space="preserve">VP</w:t>
 </w:r>
 </w:p>
 </w:tc>

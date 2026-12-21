@@ -163,7 +163,9 @@
 <w:sz w:val="28"/>
 <w:szCs w:val="28"/>
 </w:rPr>
-<w:t xml:space="preserve">Số 05-CV/BTCTU</w:t>
+<w:t xml:space="preserve">Số 05</w:t>
+<w:noBreakHyphen/>
+<w:t xml:space="preserve">CV/BTCTU</w:t>
 </w:r>
 </w:p>
 </w:tc>

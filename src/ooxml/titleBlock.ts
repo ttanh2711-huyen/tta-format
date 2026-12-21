@@ -3,6 +3,7 @@ import type { StandardProfile } from "../standards/types";
 import { lineParagraph, type RecipientsRow } from "./headerBlock";
 import { mmToTwips } from "./flatOpc";
 import { lastLineWidthMm } from "./textWidth";
+import { wText } from "./noBreak";
 
 /**
  * Phần tên loại, trích yếu và "Kính gửi" nằm dưới bảng đầu văn bản (T9). Hai biến thể:
@@ -31,10 +32,6 @@ export interface TitleBlockInput {
 
 function clean(text: string): string {
   return text.replace(/\s+/g, " ").trim();
-}
-
-function escapeXml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** Dòng "V/v ..." của công văn; không thêm tiền tố nếu người dùng đã gõ. */
@@ -85,7 +82,7 @@ export function paragraph(text: string, style: ParagraphStyle): string {
       : `<w:ind w:left="${mmToTwips(style.leftMm + (style.hangingMm ?? 0))}"${style.hangingMm ? ` w:hanging="${mmToTwips(style.hangingMm)}"` : ""}/>`;
   return (
     `<w:p><w:pPr><w:spacing w:before="${(style.beforePt ?? 0) * 20}" w:after="${(style.afterPt ?? 0) * 20}" w:line="${line}" w:lineRule="${rule}"/>${indent}<w:jc w:val="${style.align ?? "center"}"/></w:pPr>` +
-    `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`
+    `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>${wText(text)}</w:r></w:p>`
   );
 }
 
