@@ -101,7 +101,7 @@ export function buildPartyFooterBlock(input: PartyFooterInput): string {
   ];
 
   const tail = `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:rPr>${FONT}<w:sz w:val="2"/></w:rPr></w:pPr></w:p>`;
-  return borderlessTable(total, leftWidth, `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>`) + tail;
+  return borderlessTable(total, leftWidth, `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr>`) + tail;
 }
 
 /** Dựng thông số khối cuối chuẩn Đảng từ Tuỳ chọn nhanh: cỡ chữ, số dòng trống chỗ ký, bề rộng vùng chữ. */

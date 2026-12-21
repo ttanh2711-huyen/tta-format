@@ -43,6 +43,13 @@ describe("kiểm tra đầu vào", () => {
   });
 });
 
+describe("chữ ký không bị chia đôi qua hai trang", () => {
+  it("mọi hàng của bảng chữ ký không cho ngắt qua trang", () => {
+    const xml = buildMultiSignBlock(base([A, B]));
+    expect(xml.match(/<w:tr>/g)?.length).toBe(xml.match(/<w:tr><w:trPr><w:cantSplit\/><\/w:trPr>/g)?.length);
+  });
+});
+
 describe("bố cục", () => {
   it.each([2, 3, 4])("%i bên: bảng một hàng, các cột bằng nhau, tổng bằng vùng chữ", (count) => {
     const t = table(buildMultiSignBlock(base([A, B, C, D].slice(0, count))));

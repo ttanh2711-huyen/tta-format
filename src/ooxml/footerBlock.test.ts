@@ -60,6 +60,12 @@ describe("findAcademicTitle: học hàm, học vị trong họ tên", () => {
   });
 });
 
+describe("buildFooterBlock: chữ ký không bị chia đôi qua hai trang", () => {
+  it("hàng chữ ký không cho ngắt qua trang (Allow row to break across pages bỏ chọn)", () => {
+    expect(buildFooterBlock(base)).toContain("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+  });
+});
+
 describe("buildFooterBlock: cấu trúc và khớp fixture", () => {
   const table = tableOf(base);
   const [left, right] = table.rows[0];

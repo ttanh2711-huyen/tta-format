@@ -139,7 +139,7 @@ export function buildFooterBlock(input: FooterBlockInput): string {
     `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>${NO_BORDERS}</w:tblBorders>` +
     `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
     `<w:tblGrid><w:gridCol w:w="${leftWidth}"/><w:gridCol w:w="${rightWidth}"/></w:tblGrid>` +
-    `<w:tr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr></w:tbl>${tail}`
+    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(leftWidth, left)}${cell(rightWidth, right)}</w:tr></w:tbl>${tail}`
   );
 }
 

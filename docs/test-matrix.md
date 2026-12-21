@@ -52,6 +52,9 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Bản sao y, trích sao, sao lục; sổ số; danh bạ nơi nhận; Khoản/Điểm dựng sẵn; điền giả định | Có (golden, logic) | [ ] | [ ] | Tạo từng loại, xem bố cục |
 | Cảnh báo trộn dấu hiệu hai chuẩn | Có | [ ] | [ ] | |
 | Số hiệu liền một khối (gạch nối không ngắt): cảnh báo `text.sohieu.nobreak`, Sửa nhanh, khối đầu và căn cứ tạo mới | Có (OOXML, mô hình, golden) | [ ] | [ ] | Chưa chạy trong Word: ghi lại đoạn bằng OOXML có giữ số đoạn, định dạng, và hiển thị "NĐ-CP" liền một khối khi hẹp dòng không? Đoạn trong bảng chỉ báo, không sửa tự động |
+| Viện dẫn lại văn bản vẫn ghi đầy đủ (`cite.repeat.full`): báo và Sửa nhanh cắt cụm "ngày … của …" | Có (mô hình, giả lập) | [ ] | [ ] | Dùng báo cáo có ba mục cùng viện dẫn "Nghị định số 30/2020/NĐ-CP ngày … của Chính phủ…"; sửa xong còn đúng chữ, định dạng? |
+| Thứ tự căn cứ (`basis.order.*`): Theo đề nghị ở cuối, văn bản cấp cao trước | Có (mô hình) | [ ] | Không áp dụng | Chỉ cảnh báo, không tự sửa; dời dòng bằng Alt + Shift + mũi tên |
+| Chữ ký không rơi một mình sang trang (`footer.keepWithBody`) và hàng chữ ký không bị chia qua hai trang | Có (OOXML, mô hình) | [ ] | [ ] | Chưa chạy trong Word: tạo văn bản có khối chữ ký nằm sát cuối trang, chạy Sửa nhanh, xem đoạn cuối có kéo sang trang sau cùng chữ ký; ghi lại đoạn giữ số đoạn, định dạng? |
 
 ## 4. Thành phần bổ sung và cấu hình
 

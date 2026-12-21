@@ -21,6 +21,9 @@
 <w:gridCol w:w="4677"/>
 </w:tblGrid>
 <w:tr>
+<w:trPr>
+<w:cantSplit/>
+</w:trPr>
 <w:tc>
 <w:tcPr>
 <w:tcW w:w="4677" w:type="dxa"/>

@@ -62,6 +62,12 @@ describe("buildPartyFooterBlock: nơi nhận", () => {
   });
 });
 
+describe("buildPartyFooterBlock: chữ ký không bị chia đôi qua hai trang", () => {
+  it("hàng chữ ký không cho ngắt qua trang", () => {
+    expect(buildPartyFooterBlock(base)).toContain("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+  });
+});
+
 describe("buildPartyFooterBlock: chữ ký", () => {
   it("quyền hạn đậm cùng dòng với chức vụ in hoa không đậm; dòng chức vụ thứ hai không đậm", () => {
     const xml = xmlOf(base);

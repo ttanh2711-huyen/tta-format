@@ -25,6 +25,11 @@ const DASH = "[-\u2011]";
  */
 const SO_HIEU = new RegExp(`(?<![\\p{L}\\d/\u2011-])(?:\\d+/\\d+|\\d+-${ABBR}|\\d*)/${ABBR}(?:${DASH}${ABBR})*(?![\\p{L}\\d])`, "gu");
 
+/** Vị trí các số hiệu trong chữ (chỉ số của ký tự đầu), kể cả số hiệu đã dùng gạch nối không ngắt. */
+export function findSoHieu(text: string): Array<{ token: string; index: number }> {
+  return [...text.matchAll(SO_HIEU)].map((m) => ({ token: m[0], index: m.index ?? 0 }));
+}
+
 /** Mọi số hiệu trong chữ, kể cả số hiệu đã dùng gạch nối không ngắt. */
 export function soHieuTokens(text: string): string[] {
   return [...text.matchAll(SO_HIEU)].map((m) => m[0]);
