@@ -9,6 +9,8 @@ import { checkBasisBlocks } from "./basisRules";
 import { checkCapitalization } from "./capitalization";
 import { checkMixedStandards } from "./mixedStandards";
 import { checkNoBreakSoHieu } from "./noBreakRules";
+import { checkCongVanEnding, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
+import { checkTableWidth } from "./tableRules";
 import { checkBasisOrder } from "./basisOrderRules";
 import { checkRepeatedCitations } from "./citationRules";
 import { checkSignatureKeepWithBody } from "./layoutRules";
@@ -17,7 +19,7 @@ import { checkUrgencyMarks } from "./urgencyRules";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
 export function headerFooterRules(profile: StandardProfile): Rule[] {
-  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkNd30Basis, checkNd30Structure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkBasisBlocks, checkPartyStructure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
+  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkKinhGuiList, checkNd30Basis, checkNd30Structure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkBasisBlocks, checkPartyStructure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
 }
 
 /**
@@ -26,7 +28,8 @@ export function headerFooterRules(profile: StandardProfile): Rule[] {
  * quyền). Tất cả là cảnh báo, không phải lỗi thể thức của chuẩn nên tách khỏi `headerFooterRules`.
  */
 export function advisoryRules(profile: StandardProfile): Rule[] {
-  return profile.headerKind === "quocHieu" ? [checkNoBreakSoHieu, checkRepeatedCitations, checkSignatureKeepWithBody, checkBasisOrder] : [checkNoBreakSoHieu, checkRepeatedCitations, checkSignatureKeepWithBody];
+  const common = [checkNoBreakSoHieu, checkRepeatedCitations, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth];
+  return profile.headerKind === "quocHieu" ? [...common, checkBasisOrder, checkCongVanEnding] : common;
 }
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối cùng các quy tắc gợi ý. */

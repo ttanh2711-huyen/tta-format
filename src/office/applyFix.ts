@@ -96,6 +96,10 @@ export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult>
       } else if (fix.kind === "exact") {
         exact.push({ paragraph, pt: fix.pt });
         applied += 1;
+      } else if (fix.kind === "fitTable") {
+        // Layout > AutoFit > AutoFit Window; cần WordApi 1.3.
+        paragraph.parentTable.autoFitWindow();
+        applied += 1;
       } else if (fix.kind === "noBreak" || fix.kind === "keepNext") {
         rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
       } else if (fix.kind === "edits") {

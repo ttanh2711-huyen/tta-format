@@ -1,6 +1,6 @@
 import { resolveParagraph, styleNameOf, type StyleTable } from "../ooxml/styleResolver";
 import type { DocModel, ParagraphModel } from "../rules/docModel";
-import type { CheckDocument, CheckParagraph, PageInfo } from "./types";
+import type { CheckDocument, CheckParagraph, PageInfo, TableInfo } from "./types";
 
 /**
  * Dựng tài liệu cho bộ kiểm tra từ mô hình OOXML: trải phẳng các khối theo thứ tự đọc (đoạn ngoài bảng, rồi
@@ -19,12 +19,15 @@ export function buildCheckDocument(model: DocModel, styles: StyleTable, pages: P
       resolved,
     });
   };
+  const tables: TableInfo[] = [];
   let tableIndex = -1;
   for (const block of model.blocks) {
     if (block.kind === "paragraph") {
       add(block, false);
     } else {
       tableIndex += 1;
+      const sum = block.columnsMm.reduce((total, mm) => total + mm, 0);
+      tables.push({ index: tableIndex, firstParagraph: paragraphs.length, widthMm: block.widthMm ?? (sum > 0 ? sum : undefined), indentMm: block.indentMm ?? 0, bordersNone: block.bordersNone });
       block.rows.forEach((row, rowIndex) =>
         row.forEach((cell, colIndex) => {
           for (const paragraph of cell) add(paragraph, true, { index: tableIndex, row: rowIndex, col: colIndex });
@@ -32,5 +35,5 @@ export function buildCheckDocument(model: DocModel, styles: StyleTable, pages: P
       );
     }
   }
-  return { pages, paragraphs };
+  return { pages, paragraphs, tables };
 }

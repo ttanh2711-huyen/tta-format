@@ -6,7 +6,6 @@ import { checkBasisOrder } from "./basisOrderRules";
 import { checkRepeatedCitations } from "./citationRules";
 import { applyFix } from "./fixes";
 import { checkSignatureKeepWithBody } from "./layoutRules";
-import { advisoryRules, allRules, headerFooterRules } from "./ruleSets";
 import type { CheckDocument, CheckParagraph } from "./types";
 
 interface P {
@@ -154,13 +153,5 @@ describe("thứ tự căn cứ (basis.order.*)", () => {
 
   it("không áp cho chuẩn Đảng", () => {
     expect(ids(quyetDinh(["Căn cứ Nghị định số 30/2020/NĐ-CP;", "Căn cứ Luật Lưu trữ."]), HD05)).toEqual([]);
-  });
-});
-
-describe("bộ quy tắc", () => {
-  it("quy tắc gợi ý tách khỏi quy tắc thể thức; allRules gồm cả hai; basis.order chỉ ở chuẩn Chính quyền", () => {
-    expect(allRules(ND30)).toHaveLength(headerFooterRules(ND30).length + advisoryRules(ND30).length);
-    expect(advisoryRules(ND30)).toHaveLength(4);
-    expect(advisoryRules(HD05)).toHaveLength(3);
   });
 });

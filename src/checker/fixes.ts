@@ -2,7 +2,7 @@ import type { CheckDocument, Fix } from "./types";
 
 /** Sửa chỉ định dạng, không đổi chữ: được phép chạy tự động trong "Chỉnh toàn bộ". */
 export function isFormatOnly(fix: Fix): boolean {
-  return fix.kind === "font";
+  return fix.kind === "font" || fix.kind === "fitTable";
 }
 
 /** Chỉ số đoạn mà cách sửa tác động; không có với cách sửa trang. */
@@ -31,6 +31,11 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
       }
     }
     return { ...doc, paragraphs };
+  }
+  if (fix.kind === "fitTable") {
+    const page = doc.pages[0];
+    const textWidth = page ? page.widthMm - page.marginsMm.left - page.marginsMm.right : undefined;
+    return { ...doc, tables: doc.tables?.map((table) => (table.firstParagraph === fix.index && textWidth !== undefined ? { ...table, widthMm: textWidth, indentMm: 0 } : table)) };
   }
   if (fix.kind === "page") {
     return {
