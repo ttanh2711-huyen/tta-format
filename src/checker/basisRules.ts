@@ -97,7 +97,8 @@ export interface BasisRule {
 
 /**
  * Quy tắc căn cứ theo chuẩn và vị trí khối căn cứ. Chuẩn Chính quyền: chỉ căn cứ ban hành của nghị quyết, quyết định
- * (khối "verdict") in nghiêng; căn cứ dưới tên loại, trích yếu của báo cáo, tờ trình… ("title") chữ đứng.
+ * (khối "verdict") in nghiêng; căn cứ dưới tên loại, trích yếu của báo cáo, tờ trình… ("title") chữ đứng. Vế sau là quy ước theo
+ * yêu cầu người dùng: Mục II.6.a ghi căn cứ ban hành in nghiêng, không phân biệt loại văn bản, nên chỉ là cảnh báo.
  */
 export function basisRuleOf(profile: StandardProfile, placement: BasisPlacement = "verdict"): BasisRule {
   if (profile.headerKind === "dang") {
@@ -105,9 +106,9 @@ export function basisRuleOf(profile: StandardProfile, placement: BasisPlacement 
   }
   const canCu = profile.elements.canCu;
   if (placement === "title") {
-    return { dash: false, italic: false, sizePt: canCu.sizePt, source: `${profile.elements.noiDung.source} (căn cứ ở văn bản không phải nghị quyết, quyết định trình bày như nội dung)` };
+    return { dash: false, italic: false, sizePt: canCu.sizePt, source: `Quy ước của add-in theo yêu cầu người dùng; ${canCu.source} ghi căn cứ ban hành in nghiêng, không phân biệt loại văn bản` };
   }
-  return { dash: false, italic: true, sizePt: canCu.sizePt, source: `Phụ lục I, ${canCu.source}` };
+  return { dash: false, italic: true, sizePt: canCu.sizePt, source: canCu.source };
 }
 
 function endingFix(p: CheckParagraph, ending: string, label: string): Fix {
@@ -136,7 +137,7 @@ export function checkBasisBlocks(doc: CheckDocument, profile: StandardProfile): 
         issues.push(paragraphIssue(p, { ruleId: "basis.italic", severity: "error", message: "Căn cứ ban hành của nghị quyết, quyết định phải in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: true, label: "In nghiêng căn cứ" } }));
       }
       if (!rule.italic && p.resolved.italic === true) {
-        issues.push(paragraphIssue(p, { ruleId: "basis.upright", severity: "error", message: profile.headerKind === "dang" ? "Căn cứ ban hành trình bày chữ đứng như nội dung văn bản, không in nghiêng." : "Căn cứ dưới tên loại và trích yếu (báo cáo, tờ trình, kế hoạch…) trình bày chữ đứng như nội dung, không in nghiêng; chỉ căn cứ ban hành của nghị quyết, quyết định in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: false, label: "Bỏ in nghiêng căn cứ" } }));
+        issues.push(paragraphIssue(p, { ruleId: "basis.upright", severity: profile.headerKind === "dang" ? "error" : "warning", message: profile.headerKind === "dang" ? "Căn cứ ban hành trình bày chữ đứng như nội dung văn bản, không in nghiêng." : "Căn cứ dưới tên loại và trích yếu (báo cáo, tờ trình, kế hoạch…) trình bày chữ đứng như nội dung, không in nghiêng; chỉ căn cứ ban hành của nghị quyết, quyết định in nghiêng.", reference: rule.source, fix: { kind: "font", index: p.index, italic: false, label: "Bỏ in nghiêng căn cứ" } }));
       }
       const size = p.resolved.sizePt;
       if (size !== undefined && (size < rule.sizePt.min || size > rule.sizePt.max)) {

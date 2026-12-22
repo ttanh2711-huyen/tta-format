@@ -2,7 +2,7 @@ import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 import { lineParagraph, type RecipientsRow } from "./headerBlock";
 import { mmToTwips } from "./flatOpc";
-import { lastLineWidthMm } from "./textWidth";
+import { lastLineWidthMm, textWidthMm } from "./textWidth";
 import { wText } from "./noBreak";
 
 /**
@@ -93,7 +93,9 @@ function namedRecipients(input: TitleBlockInput): string {
   if (names.length === 0) return "";
   if (names.length === 1) return paragraph(`${KINH_GUI} ${names[0]}`, { sizePt: size, beforePt: 6, afterPt: 6 });
   const lines = names.map((name, index) => `- ${name}${index === names.length - 1 ? "." : ";"}`);
-  return paragraph(KINH_GUI, { sizePt: size, beforePt: 6 }) + lines.map((line) => paragraph(line, { sizePt: size, align: "left", leftMm: 0, hangingMm: 4 })).join("");
+  // Mục II.9.d: các gạch đầu dòng thẳng hàng với nhau dưới dấu hai chấm; nhãn "Kính gửi:" canh giữa vùng chữ.
+  const colonMm = input.textWidthMm / 2 + textWidthMm(KINH_GUI, size, false) / 2 - textWidthMm(":", size, false);
+  return paragraph(KINH_GUI, { sizePt: size, beforePt: 6 }) + lines.map((line) => paragraph(line, { sizePt: size, align: "left", leftMm: colonMm, hangingMm: 4 })).join("");
 }
 
 function namedBody(input: TitleBlockInput): string {

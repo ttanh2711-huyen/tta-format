@@ -1,19 +1,21 @@
 import { BODY_MARKER } from "../ooxml/documentAssembler";
 import type { StandardProfile } from "../standards/types";
-import { paragraphIssue, replaceFix } from "./common";
+import { paragraphIssue } from "./common";
 import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 
 /**
- * Dấu câu ở các danh sách và câu kết:
+ * Dấu câu ở các danh sách và câu kết (đã đối chiếu bản gốc Nghị định 30):
  *
- * 1. "Kính gửi" từ hai nơi trở lên (chuẩn Chính quyền, Phụ lục I, Mục II.9, điểm d): mỗi nơi một dòng, đầu dòng có gạch đầu
- *    dòng (-), cuối dòng có dấu chấm phẩy (;), dòng cuối cùng có dấu chấm (.).
- * 2. Danh sách người kèm chức vụ ("ông An, Giám đốc; bà Bình, Trưởng phòng"): dấu phẩy ở trong mỗi người, dấu chấm phẩy giữa
- *    hai người. Quy tắc dấu câu thông thường (theo video), không phải điều khoản của Nghị định 30; chỉ cảnh báo.
- * 3. Công văn kết thúc phần nội dung bằng "./." (Mẫu 1.5, Phụ lục III; theo video, chưa đối chiếu bản gốc); chỉ cảnh báo.
+ * 1. "Kính gửi" từ hai nơi trở lên (Phụ lục I, Phần I, Mục II.9.d): "xuống dòng, tên mỗi cơ quan… được trình bày trên một dòng
+ *    riêng, đầu dòng có gạch đầu dòng (-), cuối dòng có dấu chấm phẩy (;), cuối dòng cuối cùng có dấu chấm (.)".
+ * 2. Danh sách người kèm chức vụ: phẩy ở trong mỗi người, chấm phẩy giữa hai người. Nghị định 30 không quy định; đây là dấu câu
+ *    thông thường nên chỉ cảnh báo.
+ * 3. Nội dung kết thúc bằng "./.": phần lời của Nghị định không nêu, nhưng mọi mẫu văn bản hành chính ở Phụ lục III (Mẫu 1.1 đến
+ *    1.10) đều kết thúc nội dung bằng dấu này, không riêng công văn. Chỉ cảnh báo.
  */
 
 const KINH_GUI = /^Kính\s+gửi\s*:\s*$/u;
+const DASH = /^[-–—]/u;
 const NOI_NHAN = /^nơi nhận\s*:$/i;
 
 /** Các dòng của danh sách "Kính gửi": ở ô bên cạnh nhãn (công văn, khối đầu) hoặc các đoạn gạch đầu dòng liền sau nhãn. */
@@ -27,7 +29,7 @@ function recipientLines(doc: CheckDocument, label: CheckParagraph): CheckParagra
   for (const p of doc.paragraphs) {
     if (p.index <= label.index || p.inTable) continue;
     if (!filled(p)) continue;
-    if (!/^[-–—]/u.test(p.resolved.text.trim())) break;
+    if (!DASH.test(p.resolved.text.trim())) break;
     lines.push(p);
   }
   return lines;
@@ -40,13 +42,16 @@ export function checkKinhGuiList(doc: CheckDocument, profile: StandardProfile): 
   for (const label of doc.paragraphs.filter((p) => KINH_GUI.test(p.resolved.text.trim()))) {
     const lines = recipientLines(doc, label);
     // Một nơi nhận thì ghi cùng dòng, không có danh sách.
-    if (lines.length < 2 || !lines.every((p) => /^[-–—]/u.test(p.resolved.text.trim()))) continue;
+    // Không dòng nào có gạch đầu dòng: có thể là một tên dài gõ thành hai đoạn, nên không xét.
+    if (lines.length < 2 || !lines.some((p) => DASH.test(p.resolved.text.trim()))) continue;
     lines.forEach((p, i) => {
       const text = p.resolved.text.trim();
+      if (!DASH.test(text)) {
+        issues.push(paragraphIssue(p, { ruleId: "header.kinhGui.dash", severity: "error", message: 'Mỗi nơi nhận của "Kính gửi" (từ hai nơi trở lên) có gạch đầu dòng (-).', reference, fix: { kind: "edits", index: p.index, edits: [{ find: text.slice(0, 30), replacement: `- ${text.slice(0, 30)}` }], label: "Thêm gạch đầu dòng trước nơi nhận" } }));
+      }
       const last = i === lines.length - 1;
       const wanted = last ? "." : ";";
       if (text.endsWith(wanted) && !/[;.,:]{2,}$/u.test(text)) return;
-      const expected = `${text.replace(/[;.,:]+$/u, "")}${wanted}`;
       issues.push(
         paragraphIssue(p, {
           ruleId: "header.kinhGui.punctuation",
@@ -55,7 +60,7 @@ export function checkKinhGuiList(doc: CheckDocument, profile: StandardProfile): 
           reference,
           actual: text.slice(-1),
           expected: wanted,
-          fix: replaceFix(p, expected, last ? "Kết thúc nơi nhận cuối bằng dấu chấm" : "Kết thúc nơi nhận bằng dấu chấm phẩy"),
+          fix: { kind: "edits", index: p.index, edits: [{ find: text.slice(-30), replacement: `${text.slice(-30).replace(/[;.,:]+$/u, "")}${wanted}` }], label: last ? "Kết thúc nơi nhận cuối bằng dấu chấm" : "Kết thúc nơi nhận bằng dấu chấm phẩy" },
         }),
       );
     });
@@ -78,7 +83,7 @@ export function checkPersonLists(doc: CheckDocument): Issue[] {
         ruleId: "punct.list.person",
         severity: "warning",
         message: `Danh sách người kèm chức vụ: dấu phẩy (,) ở trong mỗi người, dấu chấm phẩy (;) giữa hai người. Đổi dấu sau chức vụ: ${edits.map((e) => `"${e.replacement}"`).join(", ")}.`,
-        reference: "Quy tắc dấu câu thông thường (theo video; không phải điều khoản của Nghị định 30)",
+        reference: "Dấu câu thông thường (Nghị định 30 không quy định)",
         actual: edits[0].find,
         expected: edits[0].replacement,
         fix,
@@ -88,25 +93,34 @@ export function checkPersonLists(doc: CheckDocument): Issue[] {
   return issues;
 }
 
-/** Công văn (có dòng "V/v" ở khối đầu) kết thúc phần nội dung bằng "./." (Mẫu 1.5, Phụ lục III). */
-export function checkCongVanEnding(doc: CheckDocument): Issue[] {
-  const isCongVan = doc.paragraphs.some((p) => p.inTable && /^V\/v\b/i.test(p.resolved.text.trim()));
-  if (!isCongVan) return [];
-  const footer = doc.paragraphs.find((p) => p.inTable && NOI_NHAN.test(p.resolved.text.trim()));
-  if (!footer?.table) return [];
+/**
+ * Đoạn cuối của nội dung, liền trên bảng khối cuối (bảng có "Nơi nhận:"); undefined nếu không có khối cuối, hoặc liền trên khối
+ * cuối là một bảng khác (bảng số liệu) nên không có đoạn văn nào khép lại nội dung.
+ */
+export function lastBodyParagraph(doc: CheckDocument): CheckParagraph | undefined {
+  const footer = doc.paragraphs.find((p) => p.table !== undefined && NOI_NHAN.test(p.resolved.text.trim()));
+  if (!footer?.table) return undefined;
   const first = Math.min(...doc.paragraphs.filter((p) => p.table?.index === footer.table?.index).map((p) => p.index));
-  const last = [...doc.paragraphs].reverse().find((p) => p.index < first && !p.inTable && p.resolved.text.trim() !== "");
+  const last = [...doc.paragraphs].reverse().find((p) => p.index < first && (p.inTable || p.resolved.text.trim() !== ""));
+  // Chữ đánh dấu chỗ nội dung: văn bản vừa tạo, chưa gõ nội dung.
+  return !last || last.inTable || last.resolved.text.includes(BODY_MARKER) ? undefined : last;
+}
+
+/** Nội dung văn bản kết thúc bằng "./." như mọi mẫu ở Phụ lục III. */
+export function checkEndMark(doc: CheckDocument, profile: StandardProfile): Issue[] {
+  if (profile.headerKind !== "quocHieu") return [];
+  const last = lastBodyParagraph(doc);
   if (!last) return [];
   const text = last.resolved.text.trim();
-  if (text.includes(BODY_MARKER) || text.endsWith("./.")) return [];
+  if (text.endsWith("/.")) return [];
   const tail = text.slice(-30);
-  const fix: Fix | undefined = /[^.]\.$/u.test(text) ? { kind: "edits", index: last.index, edits: [{ find: tail, replacement: `${tail}/.` }], label: 'Kết thúc công văn bằng "./."' } : undefined;
+  const fix: Fix | undefined = /[^.]\.$/u.test(text) ? { kind: "edits", index: last.index, edits: [{ find: tail, replacement: `${tail}/.` }], label: 'Kết thúc nội dung bằng "./."' } : undefined;
   return [
     paragraphIssue(last, {
-      ruleId: "body.congVan.endMark",
+      ruleId: "body.endMark",
       severity: "warning",
-      message: `Công văn kết thúc phần nội dung bằng "./." để báo hết nội dung${fix ? "" : '; đoạn cuối không kết thúc bằng dấu chấm nên hãy tự thêm "./." vào cuối'}.`,
-      reference: "Phụ lục III, Mẫu 1.5 (công văn), Nghị định 30/2020/NĐ-CP (theo video); cần đối chiếu bản gốc",
+      message: `Các mẫu văn bản ở Phụ lục III kết thúc nội dung bằng "./."${fix ? "" : '; đoạn cuối không kết thúc bằng một dấu chấm nên hãy tự thêm'}.`,
+      reference: "Phụ lục III, Mẫu 1.1 đến Mẫu 1.10",
       actual: text.slice(-10),
       expected: `${text.replace(/\.$/u, "").slice(-10)}./.`,
       fix,

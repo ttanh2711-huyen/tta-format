@@ -76,6 +76,17 @@ describe("buildTitleBody: có tên loại", () => {
   });
 });
 
+describe("tờ trình, báo cáo gửi từ hai nơi (Phụ lục I, II.9.d)", () => {
+  it("các gạch đầu dòng thẳng hàng với nhau, dưới dấu hai chấm của nhãn canh giữa", () => {
+    const xml = buildTitleBody({ ...named, recipients: ["Sở Nội vụ", "Sở Tài chính"] });
+    const dashes = [...xml.matchAll(/<w:ind w:left="(\d+)" w:hanging="(\d+)"\/>/g)].map((m) => ((Number(m[1]) - Number(m[2])) * 25.4) / 1440);
+    expect(dashes).toHaveLength(2);
+    expect(dashes[0]).toBe(dashes[1]);
+    const colon = 160 / 2 + textWidthMm("Kính gửi:", 14, false) / 2 - textWidthMm(":", 14, false);
+    expect(dashes[0]).toBeCloseTo(colon, 1);
+  });
+});
+
 describe("công văn: Kính gửi nằm trong hàng của bảng đầu văn bản", () => {
   it("phần thân sau bảng không còn dòng Kính gửi", () => {
     expect(buildTitleBody(letter)).toBe("");
