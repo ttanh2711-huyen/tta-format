@@ -23,8 +23,8 @@ const CLAUSE = /^\d{1,2}\.\s+\p{L}/u;
 const POINT = /^[a-zđ]\)\s/u;
 const BULLET = /^[-+–•]\s/u;
 const BASIS = /^[-–—]?\s*(Căn cứ|Xét đề nghị|Theo đề nghị)(?=\s|$)/u;
-/** Dòng chốt của nghị quyết, quyết định…: căn cứ ban hành nằm ngay trên dòng này. */
-const VERDICT = /^(QUYẾT\s+(ĐỊNH|NGHỊ)|KẾT\s+LUẬN|CHỈ\s+THỊ|QUY\s+ĐỊNH)\s*:\s*$/u;
+/** Dòng chốt của nghị quyết, quyết định: căn cứ nằm ngay trên dòng này in nghiêng (chuẩn Chính quyền). */
+const VERDICT = /^QUYẾT\s+(ĐỊNH|NGHỊ)\s*:\s*$/u;
 
 /** Vai trò của một đoạn, chỉ xét chữ của chính đoạn đó (chưa biết đoạn đứng trước). */
 export function detectRole(text: string): ParagraphRole {

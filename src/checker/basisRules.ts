@@ -19,6 +19,8 @@ import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 export const BASIS_LINE = /^[-–—]?\s*(Căn cứ|Xét đề nghị|Theo đề nghị|Xét|Theo)(?=\s|$)/u;
 const BASIS_FIRST = /^[-–—]?\s*Căn cứ(?=\s|$)/u;
 const VERDICT = /^(QUYẾT\s+(ĐỊNH|NGHỊ)|KẾT\s+LUẬN|CHỈ\s+THỊ|QUY\s+ĐỊNH)\s*:\s*$/u;
+/** Chỉ nghị quyết, quyết định có căn cứ in nghiêng (người dùng chốt 22/12/2026); dòng chốt khác thì căn cứ chữ đứng. */
+const ITALIC_VERDICT = /^QUYẾT\s+(ĐỊNH|NGHỊ)\s*:\s*$/u;
 const KINH = /^(Kính\s+(gửi|trình)|[-–—+•]\s)/u;
 const DASH = /^[-–—]\s*/u;
 /** Chữ đầu, cuối đoạn dùng để thay mà không phải tìm cả đoạn dài (Word chỉ tìm được tối đa 255 ký tự). */
@@ -32,8 +34,8 @@ const isUpper = (s: string): boolean => {
 
 /**
  * Vị trí của khối căn cứ:
- * - "verdict": ngay trên dòng chốt ("QUYẾT ĐỊNH:"…), tức căn cứ ban hành của nghị quyết, quyết định;
- * - "title": ngay dưới tên loại, trích yếu của văn bản khác (báo cáo, tờ trình, kế hoạch…).
+ * - "verdict": ngay trên dòng "QUYẾT ĐỊNH:" hoặc "QUYẾT NGHỊ:", tức căn cứ ban hành của nghị quyết, quyết định;
+ * - "title": ngay dưới tên loại, trích yếu, hoặc trên dòng chốt khác ("CHỈ THỊ:", "KẾT LUẬN:"…), của văn bản khác (báo cáo, tờ trình, kế hoạch…).
  */
 export type BasisPlacement = "verdict" | "title";
 
@@ -60,7 +62,7 @@ export function findBasisBlocksWithPlacement(doc: CheckDocument): BasisBlock[] {
     if (!VERDICT.test(text(p))) return;
     const block: CheckParagraph[] = [];
     for (let i = at - 1; i >= 0 && BASIS_LINE.test(text(body[i])); i -= 1) block.unshift(body[i]);
-    if (block.length > 0) push(block, "verdict");
+    if (block.length > 0) push(block, ITALIC_VERDICT.test(text(p)) ? "verdict" : "title");
   });
 
   // 2. Ngay dưới tên loại, trích yếu (và Kính gửi, Kính trình nếu có): trước khối chỉ có đoạn căn giữa và dòng Kính gửi.

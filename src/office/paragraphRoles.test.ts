@@ -57,6 +57,7 @@ describe("nhận diện vai trò đoạn theo ký hiệu đầu đoạn (issue #
     const only = { basisOnlyBeforeVerdict: true };
     expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "QUYẾT ĐỊNH:", "Điều 1. Nội dung."], only)).toEqual(["canCu", "canCu", "noiDung", "dieu"]);
     expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "QUYẾT NGHỊ:"], only)).toEqual(["canCu", "canCu", "noiDung"]);
+    expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "CHỈ THỊ:"], only)).toEqual(["noiDung", "noiDung", "noiDung"]);
     expect(assignRoles(["Căn cứ Luật A;", "Căn cứ Nghị định B.", "Ủy ban nhân dân xã báo cáo như sau:"], only)).toEqual(["noiDung", "noiDung", "noiDung"]);
     expect(assignRoles(["Căn cứ Luật A.", "Nội dung.", "Căn cứ Luật B;", "QUYẾT ĐỊNH:"], only)).toEqual(["noiDung", "noiDung", "canCu", "noiDung"]);
   });
