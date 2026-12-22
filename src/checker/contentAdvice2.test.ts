@@ -6,7 +6,7 @@ import { extractDocModel } from "../rules/docModel";
 import { checkCapitalization } from "./capitalization";
 import { buildCheckDocument } from "./documentModel";
 import { applyFix } from "./fixes";
-import { checkCongVanEnding, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
+import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
 import { advisoryRules, allRules, headerFooterRules } from "./ruleSets";
 import { checkTableWidth } from "./tableRules";
 import type { CheckDocument, CheckParagraph, Fix, PageInfo } from "./types";
@@ -90,6 +90,14 @@ describe("Kính gửi từ hai nơi trở lên (header.kinhGui.punctuation)", ()
     expect(issues[0].expected).toBe(".");
   });
 
+  it("một dòng thiếu gạch đầu dòng: thêm gạch và sửa dấu cuối trong cùng lượt", () => {
+    const cell = (col: number) => ({ index: 0, row: 2, col });
+    const d = doc([{ text: "Kính gửi:", table: cell(0) }, { text: "- Sở Nội vụ;", table: cell(1) }, { text: "Sở Tài chính", table: cell(1) }]);
+    const issues = checkKinhGuiList(d, ND30);
+    expect(issues.map((i) => i.ruleId)).toEqual(["header.kinhGui.dash", "header.kinhGui.punctuation"]);
+    expect(apply(d, issues.map((i) => i.fix!)).paragraphs[2].resolved.text).toBe("- Sở Tài chính.");
+  });
+
   it("một nơi nhận (cùng dòng), danh sách không gạch đầu dòng, chuẩn Đảng: không xét", () => {
     expect(checkKinhGuiList(doc([{ text: "Kính gửi:" }, { text: "- Sở Nội vụ" }]), ND30)).toEqual([]);
     expect(checkKinhGuiList(doc([{ text: "Kính gửi:" }, { text: "Sở Nội vụ" }, { text: "Sở Tài chính" }]), ND30)).toEqual([]);
@@ -118,31 +126,29 @@ describe("danh sách người kèm chức vụ (punct.list.person)", () => {
   });
 });
 
-describe("công văn kết thúc nội dung bằng ./. (body.congVan.endMark)", () => {
-  const congVan = (last: string): CheckDocument =>
-    doc([
-      { text: "V/v hướng dẫn lập hồ sơ công việc", table: { index: 0, row: 1, col: 0 } },
-      { text: "Đề nghị các đơn vị thực hiện." },
-      { text: last },
-      { text: "Nơi nhận:", table: { index: 1, row: 0, col: 0 } },
-    ]);
+describe("kết thúc nội dung bằng ./. (body.endMark, Phụ lục III, Mẫu 1.1 đến 1.10)", () => {
+  const withFooter = (...body: P[]): CheckDocument => doc([...body, { text: "Nơi nhận:", table: { index: 1, row: 0, col: 0 } }]);
 
-  it("đoạn cuối kết thúc bằng dấu chấm: báo và sửa thành ./.", () => {
-    const d = congVan("Trong quá trình thực hiện, nếu có vướng mắc, đề nghị phản ánh về Sở B để được hướng dẫn.");
-    const issues = checkCongVanEnding(d);
+  it("đoạn cuối kết thúc bằng một dấu chấm: báo và sửa thành ./. (mọi loại văn bản, không riêng công văn)", () => {
+    const d = withFooter({ text: "BÁO CÁO", align: "center" }, { text: "Trên đây là báo cáo kết quả thực hiện nhiệm vụ quý I năm 2026 của đơn vị." });
+    const issues = checkEndMark(d, ND30);
     expect(issues).toHaveLength(1);
-    expect(issues[0]).toMatchObject({ ruleId: "body.congVan.endMark", severity: "warning" });
+    expect(issues[0]).toMatchObject({ ruleId: "body.endMark", severity: "warning" });
     const fixed = apply(d, issues.map((i) => i.fix!));
-    expect(fixed.paragraphs[2].resolved.text.endsWith("để được hướng dẫn./.")).toBe(true);
-    expect(checkCongVanEnding(fixed)).toEqual([]);
+    expect(fixed.paragraphs[1].resolved.text.endsWith("của đơn vị./.")).toBe(true);
+    expect(checkEndMark(fixed, ND30)).toEqual([]);
   });
 
-  it("không có dấu chấm cuối: chỉ báo, không tự sửa; đã ./. hoặc chữ đánh dấu chỗ nội dung hoặc không phải công văn: không báo", () => {
-    expect(checkCongVanEnding(congVan("Trân trọng"))[0].fix).toBeUndefined();
-    expect(checkCongVanEnding(congVan("Trân trọng./."))).toEqual([]);
-    expect(checkCongVanEnding(congVan(BODY_MARKER))).toEqual([]);
-    const noVv = doc([{ text: "Nội dung." }, { text: "Nơi nhận:", table: { index: 1, row: 0, col: 0 } }]);
-    expect(checkCongVanEnding(noVv)).toEqual([]);
+  it("không kết thúc bằng dấu chấm: chỉ báo", () => {
+    expect(checkEndMark(withFooter({ text: "Trân trọng" }), ND30)[0].fix).toBeUndefined();
+  });
+
+  it("đã có ./., chưa gõ nội dung, không có khối cuối, liền trên khối cuối là bảng số liệu, chuẩn Đảng: không báo", () => {
+    expect(checkEndMark(withFooter({ text: "Trân trọng./." }), ND30)).toEqual([]);
+    expect(checkEndMark(withFooter({ text: BODY_MARKER }), ND30)).toEqual([]);
+    expect(checkEndMark(doc([{ text: "Nội dung." }]), ND30)).toEqual([]);
+    expect(checkEndMark(withFooter({ text: "Số liệu:" }, { text: "1", table: { index: 0, row: 0, col: 0 } }), ND30)).toEqual([]);
+    expect(checkEndMark(withFooter({ text: "Nội dung." }), HD05)).toEqual([]);
   });
 });
 
@@ -153,24 +159,24 @@ describe("bảng rộng hơn vùng chữ (table.width)", () => {
 
   it("bảng 224 mm trong vùng chữ 160 mm: cảnh báo kèm cách sửa; sau sửa hết báo", () => {
     const d = withTable({});
-    const issues = checkTableWidth(d);
+    const issues = checkTableWidth(d, ND30);
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatchObject({ ruleId: "table.width", severity: "warning", fix: { kind: "fitTable", index: 1 } });
     expect(issues[0].message).toContain("224,0");
     expect(issues[0].message).toContain("160,0");
-    expect(checkTableWidth(applyFix(d, issues[0].fix!))).toEqual([]);
+    expect(checkTableWidth(applyFix(d, issues[0].fix!), ND30)).toEqual([]);
   });
 
   it("bảng thụt ra ngoài lề trái cũng bị báo; bảng vừa vùng chữ (sai số 1,5 mm) thì không", () => {
-    expect(checkTableWidth(withTable({ widthMm: 160, indentMm: -10 }))).toHaveLength(1);
-    expect(checkTableWidth(withTable({ widthMm: 161, indentMm: 0 }))).toEqual([]);
-    expect(checkTableWidth(withTable({ widthMm: 160 }))).toEqual([]);
+    expect(checkTableWidth(withTable({ widthMm: 160, indentMm: -10 }), ND30)).toHaveLength(1);
+    expect(checkTableWidth(withTable({ widthMm: 161, indentMm: 0 }), ND30)).toEqual([]);
+    expect(checkTableWidth(withTable({ widthMm: 160 }), ND30)).toEqual([]);
   });
 
   it("bảng không viền (khối đầu, khối cuối), tài liệu nhiều phần, không biết bề rộng: không xét", () => {
-    expect(checkTableWidth(withTable({ bordersNone: true }))).toEqual([]);
-    expect(checkTableWidth({ ...withTable({}), pages: [page, page] })).toEqual([]);
-    expect(checkTableWidth(withTable({ widthMm: undefined }))).toEqual([]);
+    expect(checkTableWidth(withTable({ bordersNone: true }), ND30)).toEqual([]);
+    expect(checkTableWidth({ ...withTable({}), pages: [page, page] }, ND30)).toEqual([]);
+    expect(checkTableWidth(withTable({ widthMm: undefined }), ND30)).toEqual([]);
   });
 
   it("buildCheckDocument ghi lại bề rộng bảng: tổng các cột khi không khai báo, bề rộng khai báo khi có", () => {
@@ -189,7 +195,7 @@ describe("bảng rộng hơn vùng chữ (table.width)", () => {
 describe("bộ quy tắc", () => {
   it("quy tắc gợi ý tách khỏi quy tắc thể thức; allRules gồm cả hai", () => {
     expect(allRules(ND30)).toHaveLength(headerFooterRules(ND30).length + advisoryRules(ND30).length);
-    expect(advisoryRules(ND30)).toHaveLength(7);
-    expect(advisoryRules(HD05)).toHaveLength(5);
+    expect(advisoryRules(ND30)).toHaveLength(8);
+    expect(advisoryRules(HD05)).toHaveLength(4);
   });
 });

@@ -9,10 +9,10 @@ import { checkBasisBlocks } from "./basisRules";
 import { checkCapitalization } from "./capitalization";
 import { checkMixedStandards } from "./mixedStandards";
 import { checkNoBreakSoHieu } from "./noBreakRules";
-import { checkCongVanEnding, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
+import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
 import { checkTableWidth } from "./tableRules";
 import { checkBasisOrder } from "./basisOrderRules";
-import { checkRepeatedCitations } from "./citationRules";
+import { checkFirstCitations, checkRepeatedCitations } from "./citationRules";
 import { checkSignatureKeepWithBody } from "./layoutRules";
 import { checkPointLabels } from "./pointLabels";
 import { checkUrgencyMarks } from "./urgencyRules";
@@ -28,8 +28,8 @@ export function headerFooterRules(profile: StandardProfile): Rule[] {
  * quyền). Tất cả là cảnh báo, không phải lỗi thể thức của chuẩn nên tách khỏi `headerFooterRules`.
  */
 export function advisoryRules(profile: StandardProfile): Rule[] {
-  const common = [checkNoBreakSoHieu, checkRepeatedCitations, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth];
-  return profile.headerKind === "quocHieu" ? [...common, checkBasisOrder, checkCongVanEnding] : common;
+  const common = [checkNoBreakSoHieu, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth];
+  return profile.headerKind === "quocHieu" ? [...common, checkFirstCitations, checkRepeatedCitations, checkBasisOrder, checkEndMark] : common;
 }
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối cùng các quy tắc gợi ý. */

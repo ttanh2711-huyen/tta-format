@@ -53,7 +53,7 @@ describe("giấy tờ và mẫu nhỏ", () => {
     expect(paragraphs.slice(0, form.fields.length).map((p) => p.text.replace(BODY_MARKER, "").trim())).toEqual([...form.fields]);
     expect(paragraphs[0].text).toBe(`${form.fields[0]} ${BODY_MARKER}`);
     expect(paragraphs.every((p) => p.styleId === "ND30NoiDung")).toBe(true);
-    if (form.closing !== "") expect(paragraphs[paragraphs.length - 1].text).toBe(form.closing);
+    if (form.closing !== "") expect(paragraphs[paragraphs.length - 1].text).toBe(form.closing.replace(/\.$/, "./."));
     expect(buildSmallFormBody(form, "ND30_").split(BODY_MARKER)).toHaveLength(2);
   });
 

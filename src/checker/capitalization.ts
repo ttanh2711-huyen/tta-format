@@ -139,13 +139,13 @@ function references(text: string): Finding[] {
 }
 
 /**
- * Tên các ngày lễ, ngày kỷ niệm (Phụ lục II, Mục V; khoản 5 theo video, cần đối chiếu): "ngày" viết thường, chữ cái đầu của tên
- * viết hoa; ví dụ của Phụ lục II: ngày Quốc khánh 2-9, ngày Tổng tuyển cử đầu tiên, ngày Quốc tế Lao động 1-5, ngày Phụ nữ
- * Việt Nam 20-10. Ngày, tháng của ngày lễ ghi bằng dấu gạch nối ("2-9"), không ghi "2/9". Chỉ xét bốn tên có trong các ví dụ
- * đó: tên khác không có ví dụ nên không đoán cách viết. Đầu câu thì "Ngày" viết hoa như mọi chữ đầu câu.
+ * Tên các ngày lễ, ngày kỷ niệm (Phụ lục II, Mục V.5, đã đối chiếu bản gốc): "Viết hoa chữ cái đầu của âm tiết tạo thành tên
+ * gọi ngày lễ, ngày kỷ niệm. Ví dụ: ngày Quốc khánh 2-9, ngày Tổng tuyển cử đầu tiên, ngày Quốc tế Lao động 1-5, ngày Phụ nữ
+ * Việt Nam 20-10,...". Câu chữ của quy định không nói rõ âm tiết nào ("Quốc khánh" nhưng "Quốc tế Lao động") nên chỉ xét đúng
+ * bốn tên có trong ví dụ, không đoán cách viết tên khác. Cách ghi "2-9" chỉ có ở ví dụ, quy định không cấm "2/9".
  */
 const HOLIDAYS = ["Quốc khánh", "Tổng tuyển cử đầu tiên", "Quốc tế Lao động", "Phụ nữ Việt Nam"];
-const HOLIDAY_REFERENCE = "Phụ lục II, Mục V (tên các ngày lễ, ngày kỷ niệm; khoản 5 theo video), Nghị định 30/2020/NĐ-CP; cần đối chiếu điểm cụ thể";
+const HOLIDAY_REFERENCE = "Phụ lục II, Mục V.5";
 
 function holidays(text: string): Finding[] {
   const out: Finding[] = [];
@@ -162,7 +162,7 @@ function holidays(text: string): Finding[] {
       const wrongDate = space !== undefined;
       if (!wrongName && !wrongDate) continue;
       const replacement = `${holiday}${wrongDate ? `${space}${day}-${month}` : ""}`;
-      const parts = [...(wrongName ? [`"ngày" viết thường, chữ cái đầu của tên viết hoa: "${holiday}" (đang viết "${actualHoliday}")`] : []), ...(wrongDate ? [`ghi ngày, tháng bằng dấu gạch nối: "${day}-${month}", không ghi "${day}/${month}"`] : [])];
+      const parts = [...(wrongName ? [`"ngày" viết thường, chữ cái đầu của tên viết hoa: "${holiday}" (đang viết "${actualHoliday}")`] : []), ...(wrongDate ? [`ví dụ của Phụ lục II ghi ngày, tháng bằng dấu gạch nối: "${day}-${month}" thay cho "${day}/${month}"`] : [])];
       out.push({ ruleId: wrongName ? "cap.holiday" : "cap.holidayDate", message: `Tên ngày lễ: ${parts.join("; ")}.`, find: whole, replacement, reference: HOLIDAY_REFERENCE });
     }
   }

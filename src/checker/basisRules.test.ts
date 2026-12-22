@@ -83,6 +83,13 @@ describe("căn cứ theo Nghị định 30 (Phụ lục I, II.6): nghị quyết
     expect(checkBasisBlocks(fixed, ND30)).toEqual([]);
   });
 
+  it.each(["CHỈ THỊ:", "KẾT LUẬN:", "QUY ĐỊNH:"])("căn cứ trên dòng %s chữ đứng: chỉ nghị quyết, quyết định in nghiêng", (verdict) => {
+    const upright = doc([...header, { text: "Căn cứ Luật A;" }, { text: "Căn cứ Nghị định B." }, { text: verdict, align: "center", bold: true }]);
+    expect(checkBasisBlocks(upright, ND30)).toEqual([]);
+    const italic = doc([...header, { text: "Căn cứ Luật A.", italic: true }, { text: verdict, align: "center", bold: true }]);
+    expect(checkBasisBlocks(italic, ND30).map((i) => [i.ruleId, i.severity])).toEqual([["basis.upright", "warning"]]);
+  });
+
   it("gạch đầu dòng, thiếu dấu chấm ở căn cứ cuối: báo và sửa được (quyết định)", () => {
     const d = decision([{ text: "- Căn cứ Luật A;", italic: true }, { text: "Căn cứ Nghị định B;", italic: true }]);
     expect(ids(checkBasisBlocks(d, ND30)).sort()).toEqual(["basis.dash", "basis.punctuation"]);

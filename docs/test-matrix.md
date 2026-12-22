@@ -52,12 +52,12 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Bản sao y, trích sao, sao lục; sổ số; danh bạ nơi nhận; Khoản/Điểm dựng sẵn; điền giả định | Có (golden, logic) | [ ] | [ ] | Tạo từng loại, xem bố cục |
 | Cảnh báo trộn dấu hiệu hai chuẩn | Có | [ ] | [ ] | |
 | Số hiệu liền một khối (gạch nối không ngắt): cảnh báo `text.sohieu.nobreak`, Sửa nhanh, khối đầu và căn cứ tạo mới | Có (OOXML, mô hình, golden) | [ ] | [ ] | Chưa chạy trong Word: ghi lại đoạn bằng OOXML có giữ số đoạn, định dạng, và hiển thị "NĐ-CP" liền một khối khi hẹp dòng không? Đoạn trong bảng chỉ báo, không sửa tự động |
-| Viện dẫn lại văn bản vẫn ghi đầy đủ (`cite.repeat.full`): báo và Sửa nhanh cắt cụm "ngày … của …" | Có (mô hình, giả lập) | [ ] | [ ] | Dùng báo cáo có ba mục cùng viện dẫn "Nghị định số 30/2020/NĐ-CP ngày … của Chính phủ…"; sửa xong còn đúng chữ, định dạng? |
+| Viện dẫn lần đầu chưa đầy đủ (`cite.first.short`, chỉ báo); viện dẫn lại vẫn ghi đầy đủ (`cite.repeat.full`): báo và Sửa nhanh cắt cụm "ngày … của …" | Có (mô hình, giả lập) | [ ] | [ ] | Dùng báo cáo có ba mục cùng viện dẫn "Nghị định số 30/2020/NĐ-CP ngày … của Chính phủ…"; sửa xong còn đúng chữ, định dạng? |
 | Thứ tự căn cứ (`basis.order.*`): Theo đề nghị ở cuối, văn bản cấp cao trước | Có (mô hình) | [ ] | Không áp dụng | Chỉ cảnh báo, không tự sửa; dời dòng bằng Alt + Shift + mũi tên |
 | Chữ ký không rơi một mình sang trang (`footer.keepWithBody`) và hàng chữ ký không bị chia qua hai trang | Có (OOXML, mô hình) | [ ] | [ ] | Chưa chạy trong Word: tạo văn bản có khối chữ ký nằm sát cuối trang, chạy Sửa nhanh, xem đoạn cuối có kéo sang trang sau cùng chữ ký; ghi lại đoạn giữ số đoạn, định dạng? |
 | Tên ngày lễ (`cap.holiday`, `cap.holidayDate`): "ngày Quốc khánh 2-9", Sửa nhanh | Có (mô hình, giả lập) | [ ] | [ ] | Gõ "Ngày Quốc Khánh 2/9" giữa câu, chạy Sửa nhanh; "Ngày" đầu câu giữ hoa? |
-| Kính gửi từ hai nơi: dấu cuối `;` và `.` (`header.kinhGui.punctuation`) | Có (mô hình) | [ ] | Không áp dụng | Công văn có hai nơi nhận ở khối đầu: nhận diện đúng ô bên cạnh nhãn? |
-| Danh sách người kèm chức vụ (`punct.list.person`); công văn kết thúc `./.` (`body.congVan.endMark`) | Có (mô hình, giả lập) | [ ] | [ ] | Sửa nhanh cắt đúng chỗ, giữ định dạng chữ? |
+| Kính gửi từ hai nơi: gạch đầu dòng, dấu cuối `;` và `.` (`header.kinhGui.dash`, `header.kinhGui.punctuation`); tờ trình, báo cáo tạo mới có gạch đầu dòng dưới dấu hai chấm | Có (mô hình) | [ ] | Không áp dụng | Công văn có hai nơi nhận ở khối đầu: nhận diện đúng ô bên cạnh nhãn? |
+| Danh sách người kèm chức vụ (`punct.list.person`); nội dung kết thúc `./.` (`body.endMark`, mọi loại văn bản) | Có (mô hình, giả lập) | [ ] | [ ] | Sửa nhanh cắt đúng chỗ, giữ định dạng chữ? |
 | Bảng rộng hơn vùng chữ (`table.width`), Sửa nhanh AutoFit Window | Có (mô hình); `autoFitWindow` chưa chạy trong Word | [ ] | [ ] | Bảng 224 mm trong vùng chữ 160 mm: sau sửa còn đúng số cột, cột ghi chú nằm trong lề? |
 
 ## 4. Thành phần bổ sung và cấu hình

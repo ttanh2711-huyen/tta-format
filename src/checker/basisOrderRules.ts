@@ -4,16 +4,12 @@ import { paragraphIssue } from "./common";
 import type { CheckParagraph, CheckDocument, Issue } from "./types";
 
 /**
- * Thứ tự các căn cứ trong khối căn cứ ban hành (chuẩn Chính quyền):
- * - dòng "Theo đề nghị…", "Xét đề nghị…" nằm cuối khối, sau mọi dòng "Căn cứ…";
- * - văn bản cấp cao đứng trước văn bản cấp thấp trong thứ bậc hiệu lực (Hiến pháp, Bộ luật và Luật, Pháp lệnh, Nghị định,
- *   Quyết định của Thủ tướng, Thông tư, Quyết định cấp dưới).
- *
- * Căn cứ ban hành gồm hai nhóm: văn bản quy định thẩm quyền, chức năng, nhiệm vụ của cơ quan ban hành, rồi văn bản quy
- * định nội dung, cơ sở ban hành (Phụ lục I, II.6.a). Thứ tự giữa hai nhóm có thể đảo cấp bậc (ví dụ Luật Tổ chức chính
- * quyền địa phương ở nhóm thẩm quyền đứng trên Nghị định ở nhóm nội dung, nhưng Quyết định giao nhiệm vụ cho Sở ở nhóm
- * thẩm quyền có thể đứng trên Luật chuyên ngành). Add-in không phân biệt được nhóm nên chỉ cảnh báo để người soạn xem lại,
- * không tự sửa. Cách dời dòng: đặt con trỏ vào dòng rồi giữ Alt + Shift và bấm mũi tên lên hoặc xuống.
+ * Thứ tự các căn cứ trong khối căn cứ ban hành (chuẩn Chính quyền). Đã đối chiếu bản gốc Nghị định 30:
+ * - Dòng "Theo đề nghị của…" nằm cuối khối, sau mọi dòng "Căn cứ…": đúng bố cục Mẫu 1.2 và Mẫu 1.3, Phụ lục III.
+ * - Thứ tự giữa các dòng "Căn cứ…": Nghị định 30 KHÔNG quy định. Mục II.6.a chỉ nêu căn cứ "bao gồm văn bản quy định thẩm
+ *   quyền, chức năng, nhiệm vụ của cơ quan, tổ chức ban hành văn bản và các văn bản quy định nội dung, cơ sở để ban hành văn
+ *   bản". Xếp văn bản cấp cao trước là thông lệ soạn thảo, nên chỉ nhắc, không tự sửa: hai nhóm trên có thể đảo cấp bậc mà
+ *   vẫn hợp lý. Cách dời dòng: đặt con trỏ vào dòng rồi giữ Alt + Shift và bấm mũi tên lên hoặc xuống.
  */
 
 const BASIS_FIRST = /^[-–—]?\s*Căn cứ(?=\s|$)/u;
@@ -51,7 +47,7 @@ export function checkBasisOrder(doc: CheckDocument, profile: StandardProfile): I
             ruleId: "basis.order.proposal",
             severity: "warning",
             message: 'Dòng "Theo đề nghị…" hoặc "Xét đề nghị…" nằm cuối khối căn cứ, sau mọi dòng "Căn cứ…". Dời dòng này lên trước (Alt + Shift + mũi tên lên).',
-            reference: "Thực hành soạn căn cứ ban hành; Phụ lục I, II.6.a (nội dung căn cứ ban hành)",
+            reference: "Phụ lục III, Mẫu 1.2 và Mẫu 1.3",
           }),
         );
       }
@@ -68,7 +64,7 @@ export function checkBasisOrder(doc: CheckDocument, profile: StandardProfile): I
             ruleId: "basis.order.rank",
             severity: "warning",
             message: `${item.name} đứng sau ${highest.name} trong khối căn cứ, trong khi văn bản cấp cao thường đứng trước. Nếu hai căn cứ thuộc hai nhóm khác nhau (thẩm quyền trước, nội dung sau) thì giữ nguyên; nếu cùng nhóm thì dời lên trước (Alt + Shift + mũi tên lên).`,
-            reference: "Phụ lục I, II.6.a (nhóm căn cứ thẩm quyền rồi nhóm căn cứ nội dung); thứ bậc hiệu lực theo Luật Ban hành văn bản quy phạm pháp luật (cần đối chiếu)",
+            reference: "Thông lệ soạn thảo (Nghị định 30 không quy định thứ tự căn cứ)",
           }),
         );
       }

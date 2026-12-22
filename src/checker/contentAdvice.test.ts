@@ -3,7 +3,7 @@ import { ND30 } from "../standards/nd30/profile";
 import { BODY_MARKER } from "../ooxml/documentAssembler";
 import { readParagraph } from "../rules/docModel";
 import { checkBasisOrder } from "./basisOrderRules";
-import { checkRepeatedCitations } from "./citationRules";
+import { checkFirstCitations, checkRepeatedCitations } from "./citationRules";
 import { applyFix } from "./fixes";
 import { checkSignatureKeepWithBody } from "./layoutRules";
 import type { CheckDocument, CheckParagraph } from "./types";
@@ -36,29 +36,29 @@ describe("viện dẫn lại văn bản vẫn ghi đầy đủ (cite.repeat.full
   ]);
 
   it("lần đầu ghi đầy đủ không bị báo; các lần sau bị báo kèm cách sửa cắt đúng cụm ngày, cơ quan", () => {
-    const issues = checkRepeatedCitations(video);
+    const issues = checkRepeatedCitations(video, ND30);
     expect(issues.map((i) => (i.location.kind === "paragraph" ? i.location.index : -1))).toEqual([1, 2, 3]);
     expect(issues[0]).toMatchObject({ ruleId: "cite.repeat.full", severity: "warning", fix: { kind: "edits", index: 1, edits: [{ find: ` ${FULL}`, replacement: "" }] } });
   });
 
   it("sửa xong còn đúng số, ký hiệu; kiểm tra lại không còn bị báo", () => {
     let fixed = video;
-    for (const issue of checkRepeatedCitations(video)) fixed = applyFix(fixed, issue.fix!);
+    for (const issue of checkRepeatedCitations(video, ND30)) fixed = applyFix(fixed, issue.fix!);
     expect(fixed.paragraphs[1].resolved.text).toBe("1. Đăng ký văn bản đi, đến theo Nghị định số 30/2020/NĐ-CP.");
     expect(fixed.paragraphs[0].resolved.text).toContain(FULL);
-    expect(checkRepeatedCitations(fixed)).toEqual([]);
+    expect(checkRepeatedCitations(fixed, ND30)).toEqual([]);
   });
 
   it("cụm ngày, cơ quan khác lần đầu: chỉ báo, không tự cắt", () => {
     const d = doc([{ text: `Theo Nghị định số 30/2020/NĐ-CP ${FULL};` }, { text: "Theo Nghị định số 30/2020/NĐ-CP ngày 05 tháng 3 năm 2020 của Chính phủ về văn thư lưu trữ." }]);
-    const issues = checkRepeatedCitations(d);
+    const issues = checkRepeatedCitations(d, ND30);
     expect(issues).toHaveLength(1);
     expect(issues[0].fix).toBeUndefined();
   });
 
   it("lần lặp nằm cùng đoạn với lần đầu: chỉ báo, không tự cắt (không biết cắt chỗ nào)", () => {
     const d = doc([{ text: `Nghị định số 30/2020/NĐ-CP ${FULL}; theo Nghị định số 30/2020/NĐ-CP ${FULL}.` }]);
-    const issues = checkRepeatedCitations(d);
+    const issues = checkRepeatedCitations(d, ND30);
     expect(issues).toHaveLength(1);
     expect(issues[0].fix).toBeUndefined();
   });
@@ -74,7 +74,7 @@ describe("viện dẫn lại văn bản vẫn ghi đầy đủ (cite.repeat.full
       { text: "Điều 3. Thực hiện Nghị định số 01/2021/NĐ-CP ngày 04 tháng 01 năm 2021 của Chính phủ về đăng ký doanh nghiệp." },
       { text: `Số ${FULL} Nghị định số 30/2020/NĐ-CP ${FULL}`, table: 0 },
     ]);
-    expect(checkRepeatedCitations(d)).toEqual([]);
+    expect(checkRepeatedCitations(d, ND30)).toEqual([]);
   });
 
   it("dạng ngày 05/3/2020; Luật, Pháp lệnh (không có số, ký hiệu) không xét", () => {
@@ -84,9 +84,36 @@ describe("viện dẫn lại văn bản vẫn ghi đầy đủ (cite.repeat.full
       { text: "Theo Luật Lưu trữ ngày 11 tháng 11 năm 2011." },
       { text: "Theo Luật Lưu trữ ngày 11 tháng 11 năm 2011." },
     ]);
-    const issues = checkRepeatedCitations(d);
+    const issues = checkRepeatedCitations(d, ND30);
     expect(issues).toHaveLength(1);
     expect(issues[0].fix).toMatchObject({ kind: "edits", index: 1 });
+  });
+});
+
+describe("viện dẫn lần đầu phải ghi đầy đủ (cite.first.short, Phụ lục I, II.6.b)", () => {
+  const ids = (d: CheckDocument) => checkFirstCitations(d, ND30).map((i) => (i.location.kind === "paragraph" ? i.location.index : -1));
+
+  it("lần đầu chỉ ghi số, ký hiệu: báo một lần, ở đoạn đầu tiên nhắc tới; không tự sửa", () => {
+    const d = doc([{ text: "Thực hiện Nghị định số 30/2020/NĐ-CP, Sở báo cáo như sau:" }, { text: "Theo Nghị định số 30/2020/NĐ-CP." }]);
+    const issues = checkFirstCitations(d, ND30);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ ruleId: "cite.first.short", severity: "warning", reference: "Phụ lục I, Phần I, Mục II.6.b" });
+    expect(issues[0].fix).toBeUndefined();
+    expect(ids(d)).toEqual([0]);
+  });
+
+  it("đã ghi đầy đủ lần đầu, hoặc đã ghi đầy đủ ở khối căn cứ: các lần ghi gọn không bị báo", () => {
+    expect(ids(doc([{ text: `Theo Nghị định số 30/2020/NĐ-CP ${FULL}.` }, { text: "Theo Nghị định số 30/2020/NĐ-CP." }]))).toEqual([]);
+    expect(ids(doc([{ text: `Căn cứ Nghị định số 30/2020/NĐ-CP ${FULL}.` }, { text: "QUYẾT ĐỊNH:", align: "center" }, { text: "Điều 1. Thực hiện Nghị định số 30/2020/NĐ-CP." }]))).toEqual([]);
+  });
+
+  it("ghi cơ quan trước, ngày sau vẫn là đầy đủ", () => {
+    expect(ids(doc([{ text: "Phúc đáp Công văn số 12/UBND-VX của Ủy ban nhân dân xã A ngày 01/3/2026 về việc góp ý dự thảo." }]))).toEqual([]);
+  });
+
+  it("dòng căn giữa, đoạn trong bảng, chuẩn Đảng: không xét", () => {
+    expect(ids(doc([{ text: "Triển khai Quyết định số 12/QĐ-UBND", align: "center" }, { text: "Quyết định số 12/QĐ-UBND", table: 0 }]))).toEqual([]);
+    expect(checkFirstCitations(doc([{ text: "Theo Nghị định số 30/2020/NĐ-CP." }]), HD05)).toEqual([]);
   });
 });
 
@@ -111,6 +138,10 @@ describe("chữ ký rơi một mình sang trang sau (footer.keepWithBody)", () =
   it("đoạn trống giữa nội dung và chữ ký không làm lỡ đoạn cuối", () => {
     const d = doc([...header, { text: "Đoạn cuối." }, { text: "   " }, ...footer]);
     expect(checkSignatureKeepWithBody(d)[0].fix).toMatchObject({ index: 2 });
+  });
+
+  it("liền trên khối chữ ký là bảng số liệu: không có đoạn cuối để giữ, không báo", () => {
+    expect(checkSignatureKeepWithBody(doc([...header, { text: "Số liệu như sau:" }, { text: "STT", table: 5 }, ...footer]))).toEqual([]);
   });
 
   it("docModel đọc w:keepNext của đoạn", () => {

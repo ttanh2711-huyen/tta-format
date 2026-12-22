@@ -1,19 +1,21 @@
 import { findSoHieu } from "../ooxml/noBreak";
+import type { StandardProfile } from "../standards/types";
 import { findBasisBlocksWithPlacement } from "./basisRules";
 import { paragraphIssue } from "./common";
 import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 
 /**
- * Viện dẫn văn bản trong phần nội dung (Nghị định 30, Phụ lục I, Mục II.6; chưa đối chiếu được điểm cụ thể, xem
- * `docs/nd30-ambiguities.md`):
- * - lần viện dẫn đầu: ghi đầy đủ tên loại, số, ký hiệu, thời gian ban hành, tên cơ quan ban hành và trích yếu
- *   (Luật, Pháp lệnh chỉ ghi tên loại và tên);
- * - các lần viện dẫn tiếp theo: chỉ ghi tên loại và số, ký hiệu.
+ * Viện dẫn văn bản (Nghị định 30, Phụ lục I, Phần I, Mục II.6.b, đã đối chiếu bản gốc): "Khi viện dẫn lần đầu văn bản có
+ * liên quan, phải ghi đầy đủ tên loại, số, ký hiệu của văn bản, thời gian ban hành văn bản, tên cơ quan, tổ chức ban hành văn
+ * bản và trích yếu nội dung văn bản (đối với Luật và Pháp lệnh chỉ ghi tên loại và tên của Luật, Pháp lệnh); trong các lần
+ * viện dẫn tiếp theo, chỉ ghi tên loại và số, ký hiệu của văn bản đó."
  *
- * Quy tắc này chỉ báo khi một văn bản đã được viện dẫn đầy đủ ở phần nội dung rồi mà lần sau lại chép nguyên cụm ngày, cơ
- * quan ban hành. Căn cứ ban hành (khối "Căn cứ…") luôn ghi đầy đủ nên không xét. Cụm "ngày … của …" của lần sau chỉ được tự
- * cắt khi trùng từng chữ với cụm ở lần đầu (chép nguyên): cụm khác đi thì chỉ báo, vì không biết đâu là hết tên cơ quan,
- * trích yếu.
+ * - `cite.first.short`: lần đầu nhắc tới một văn bản mà không ghi ngày ban hành và cơ quan ban hành. Chỉ báo, không sửa: add-in
+ *   không biết ngày, cơ quan, trích yếu. Văn bản đã ghi đầy đủ ở khối căn cứ (II.6.a) thì coi như đã nhắc tới.
+ * - `cite.repeat.full`: lần sau vẫn ghi đầy đủ. Khối căn cứ luôn ghi đầy đủ (II.6.a) nên không bị báo. Cụm "ngày … của …" chỉ
+ *   được tự cắt khi trùng từng chữ với cụm ở lần đầu; khác đi thì chỉ báo, vì không biết đâu là hết tên cơ quan, trích yếu.
+ *
+ * Chỉ áp cho chuẩn Chính quyền: Hướng dẫn 05 chưa có căn cứ tương ứng trong repo.
  */
 
 const LOAI = "Nghị định|Nghị quyết|Quyết định|Thông tư liên tịch|Thông tư|Chỉ thị|Kế hoạch|Công văn|Hướng dẫn|Quy chế|Quy định|Thông báo|Kết luận|Chương trình|Đề án|Báo cáo|Tờ trình";
@@ -27,6 +29,8 @@ interface Citation {
   key: string;
   label: string;
   tail?: string;
+  /** Có cả ngày ban hành và "của" cơ quan ban hành trong cùng vế câu, theo thứ tự nào cũng được. */
+  dated: boolean;
 }
 
 function citationsIn(text: string): Citation[] {
@@ -34,15 +38,50 @@ function citationsIn(text: string): Citation[] {
   for (const { token, index } of findSoHieu(text)) {
     const before = BEFORE.exec(text.slice(0, index));
     if (!before) continue;
-    const tail = TAIL.exec(text.slice(index + token.length))?.[0].replace(/\s+$/u, "");
-    out.push({ key: `${before[1].toLowerCase()} ${token}`, label: `${before[1]} số ${token}`, tail });
+    const rest = text.slice(index + token.length);
+    const tail = TAIL.exec(rest)?.[0].replace(/\s+$/u, "");
+    const clause = rest.split(/[;:]|\.(?:\s|$)/u)[0];
+    out.push({ key: `${before[1].toLowerCase()} ${token}`, label: `${before[1]} số ${token}`, tail, dated: /ngày\s+\d/u.test(clause) && /\scủa\s/u.test(clause) });
   }
   return out;
 }
 
-export function checkRepeatedCitations(doc: CheckDocument): Issue[] {
+const REFERENCE = "Phụ lục I, Phần I, Mục II.6.b";
+
+const isText = (p: CheckParagraph): boolean => !p.inTable && p.resolved.text.trim() !== "";
+
+/** Lần viện dẫn đầu phải ghi đầy đủ. Dòng căn giữa (trích yếu, "Kèm theo Quyết định số…") có quy cách riêng nên không xét. */
+export function checkFirstCitations(doc: CheckDocument, profile: StandardProfile): Issue[] {
+  if (profile.headerKind !== "quocHieu") return [];
+  const mentioned = new Set<string>();
+  const issues: Issue[] = [];
+  for (const p of doc.paragraphs) {
+    if (!isText(p) || p.resolved.align === "center") continue;
+    const short: string[] = [];
+    for (const c of citationsIn(p.resolved.text)) {
+      if (mentioned.has(c.key)) continue;
+      mentioned.add(c.key);
+      if (!c.dated) short.push(c.label);
+    }
+    if (short.length === 0) continue;
+    issues.push(
+      paragraphIssue(p, {
+        ruleId: "cite.first.short",
+        severity: "warning",
+        message: `Lần viện dẫn đầu phải ghi đầy đủ tên loại, số, ký hiệu, thời gian ban hành, cơ quan ban hành và trích yếu: ${short.map((label) => `"${label}"`).join(", ")} chưa có "ngày … của …".`,
+        reference: REFERENCE,
+        actual: short[0],
+        expected: `${short[0]} ngày … tháng … năm … của … về …`,
+      }),
+    );
+  }
+  return issues;
+}
+
+export function checkRepeatedCitations(doc: CheckDocument, profile: StandardProfile): Issue[] {
+  if (profile.headerKind !== "quocHieu") return [];
   const basis = new Set(findBasisBlocksWithPlacement(doc).flatMap((block) => block.paragraphs.map((p) => p.index)));
-  const body: CheckParagraph[] = doc.paragraphs.filter((p) => !p.inTable && !basis.has(p.index) && p.resolved.text.trim() !== "");
+  const body: CheckParagraph[] = doc.paragraphs.filter((p) => isText(p) && !basis.has(p.index));
   const first = new Map<string, { index: number; tail: string }>();
   const issues: Issue[] = [];
   for (const p of body) {
@@ -65,7 +104,7 @@ export function checkRepeatedCitations(doc: CheckDocument): Issue[] {
         ruleId: "cite.repeat.full",
         severity: "warning",
         message: `${names} đã được viện dẫn đầy đủ ở trên; các lần viện dẫn tiếp theo chỉ ghi tên loại và số, ký hiệu${fix ? "" : " (cụm ngày, cơ quan ban hành ở đây khác lần đầu hoặc nằm cùng đoạn với lần đầu nên không tự cắt được; hãy bỏ tay)"}.`,
-        reference: "Phụ lục I, Mục II.6, Nghị định 30/2020/NĐ-CP (viện dẫn lần đầu ghi đầy đủ; các lần tiếp theo chỉ ghi tên loại và số, ký hiệu); cần đối chiếu điểm cụ thể",
+        reference: REFERENCE,
         actual: repeats[0].tail.replace(/^\s+/u, ""),
         fix,
       }),

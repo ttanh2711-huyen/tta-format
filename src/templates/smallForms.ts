@@ -117,10 +117,16 @@ function field(label: string, styleId: string, marker: boolean): string {
   return `<w:p><w:pPr><w:pStyle w:val="${styleId}"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r>${mark}</w:p>`;
 }
 
+/** Câu kết của mẫu; chuẩn Chính quyền kết thúc nội dung bằng "./." như các mẫu ở Phụ lục III. */
+export function closingText(form: SmallForm, stylePrefix: string): string {
+  return stylePrefix === "ND30_" ? form.closing.replace(/\.$/u, "./.") : form.closing;
+}
+
 /** XML các mục của mẫu bằng style nội dung; chữ đánh dấu chỗ nội dung nằm sau nhãn đầu. */
 export function buildSmallFormBody(form: SmallForm, stylePrefix: string): string {
   const style = styleIdFromName(`${stylePrefix}NoiDung`);
-  const closing = form.closing === "" ? "" : `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(form.closing)}</w:t></w:r></w:p>`;
+  const ending = closingText(form, stylePrefix);
+  const closing = ending === "" ? "" : `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(ending)}</w:t></w:r></w:p>`;
   return form.fields.map((label, index) => field(label, style, index === 0)).join("") + closing;
 }
 
