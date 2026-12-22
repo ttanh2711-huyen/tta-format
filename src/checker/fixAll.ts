@@ -30,7 +30,7 @@ export interface FixPlan {
   manual: Issue[];
 }
 
-const KIND_ORDER: Record<Fix["kind"], number> = { page: 0, font: 1, paragraph: 2, replace: 3, edits: 3, exact: 4, noBreak: 4, keepNext: 4, insertAfter: 5 };
+const KIND_ORDER: Record<Fix["kind"], number> = { page: 0, font: 1, paragraph: 2, replace: 3, edits: 3, exact: 4, noBreak: 4, keepNext: 4, fitTable: 2, insertAfter: 5 };
 
 function targetOf(fix: Fix): string {
   return fix.kind === "page" ? `page:${fix.section}` : `para:${fix.index}`;
@@ -46,6 +46,7 @@ function merge(a: Fix, b: Fix): Fix | undefined {
   if (a.kind === "exact" && b.kind === "exact") return { ...b, label };
   if (a.kind === "noBreak" && b.kind === "noBreak") return { ...a, label };
   if (a.kind === "keepNext" && b.kind === "keepNext") return { ...a, label };
+  if (a.kind === "fitTable" && b.kind === "fitTable") return { ...a, label };
   // Các chỗ thay chữ không chồng nhau trên một đoạn áp được nối tiếp nhau.
   if (a.kind === "edits" && b.kind === "edits") return { ...a, edits: [...a.edits, ...b.edits], label };
   return undefined;

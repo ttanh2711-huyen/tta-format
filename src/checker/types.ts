@@ -23,6 +23,8 @@ export type Fix =
   | { kind: "noBreak"; index: number; label: string }
   /** Đặt "Keep with next" cho đoạn (đoạn cùng trang với đoạn liền sau); ghi lại đoạn bằng OOXML. */
   | { kind: "keepNext"; index: number; label: string }
+  /** Co bảng chứa đoạn `index` vừa vùng chữ (AutoFit Window). */
+  | { kind: "fitTable"; index: number; label: string }
   | { kind: "insertAfter"; index: number; text: string; align?: "center" | "left"; sizePt?: number; bold?: boolean; italic?: boolean; label: string }
   | { kind: "page"; section: number; paper?: "A4"; marginsMm?: Partial<Record<"top" | "bottom" | "left" | "right", number>>; headerDistanceMm?: number; label: string };
 
@@ -63,7 +65,21 @@ export interface CheckParagraph {
   resolved: ParagraphModel;
 }
 
+/** Bảng của tài liệu: kích thước để kiểm tra bảng có nằm trong vùng chữ không. */
+export interface TableInfo {
+  index: number;
+  /** Chỉ số của đoạn đầu tiên trong bảng (đoạn dùng để định vị lỗi và sửa). */
+  firstParagraph: number;
+  /** Bề rộng bảng (mm): bề rộng khai báo, hoặc tổng bề rộng các cột; không có nếu không đọc được. */
+  widthMm?: number;
+  indentMm: number;
+  /** Bảng không viền (khối đầu, khối cuối, bảng bố cục). */
+  bordersNone: boolean;
+}
+
 export interface CheckDocument {
   pages: PageInfo[];
   paragraphs: CheckParagraph[];
+  /** Các bảng theo thứ tự trong tài liệu (chỉ số khớp `CheckParagraph.table.index`). */
+  tables?: TableInfo[];
 }

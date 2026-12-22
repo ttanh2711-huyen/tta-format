@@ -60,6 +60,8 @@ interface Finding {
   message: string;
   find: string;
   replacement: string;
+  /** Tham chiếu riêng của quy tắc; không có thì dùng tham chiếu chung của chuẩn. */
+  reference?: string;
 }
 
 function referenceOf(profile: StandardProfile): string {
@@ -136,6 +138,37 @@ function references(text: string): Finding[] {
   return out;
 }
 
+/**
+ * Tên các ngày lễ, ngày kỷ niệm (Phụ lục II, Mục V; khoản 5 theo video, cần đối chiếu): "ngày" viết thường, chữ cái đầu của tên
+ * viết hoa; ví dụ của Phụ lục II: ngày Quốc khánh 2-9, ngày Tổng tuyển cử đầu tiên, ngày Quốc tế Lao động 1-5, ngày Phụ nữ
+ * Việt Nam 20-10. Ngày, tháng của ngày lễ ghi bằng dấu gạch nối ("2-9"), không ghi "2/9". Chỉ xét bốn tên có trong các ví dụ
+ * đó: tên khác không có ví dụ nên không đoán cách viết. Đầu câu thì "Ngày" viết hoa như mọi chữ đầu câu.
+ */
+const HOLIDAYS = ["Quốc khánh", "Tổng tuyển cử đầu tiên", "Quốc tế Lao động", "Phụ nữ Việt Nam"];
+const HOLIDAY_REFERENCE = "Phụ lục II, Mục V (tên các ngày lễ, ngày kỷ niệm; khoản 5 theo video), Nghị định 30/2020/NĐ-CP; cần đối chiếu điểm cụ thể";
+
+function holidays(text: string): Finding[] {
+  const out: Finding[] = [];
+  for (const name of HOLIDAYS) {
+    const pattern = new RegExp(`(?<![\\p{L}])[Nn]gày\\s+${name.replace(/ /g, "\\s+")}(?![\\p{L}])(?:(\\s+)(\\d{1,2})\\/(\\d{1,2})(?![\\d/]))?`, "giu");
+    for (const m of text.matchAll(pattern)) {
+      const start = m.index ?? 0;
+      const before = text.slice(0, start);
+      const atStart = LEADING_LABEL.exec(before)?.[0] === before || /[.!?:]\s*$/.test(before);
+      const holiday = `${atStart ? "Ngày" : "ngày"} ${name}`;
+      const [whole, space, day, month] = m;
+      const actualHoliday = whole.slice(0, whole.length - (space === undefined ? 0 : space.length + day.length + 1 + month.length));
+      const wrongName = actualHoliday !== holiday;
+      const wrongDate = space !== undefined;
+      if (!wrongName && !wrongDate) continue;
+      const replacement = `${holiday}${wrongDate ? `${space}${day}-${month}` : ""}`;
+      const parts = [...(wrongName ? [`"ngày" viết thường, chữ cái đầu của tên viết hoa: "${holiday}" (đang viết "${actualHoliday}")`] : []), ...(wrongDate ? [`ghi ngày, tháng bằng dấu gạch nối: "${day}-${month}", không ghi "${day}/${month}"`] : [])];
+      out.push({ ruleId: wrongName ? "cap.holiday" : "cap.holidayDate", message: `Tên ngày lễ: ${parts.join("; ")}.`, find: whole, replacement, reference: HOLIDAY_REFERENCE });
+    }
+  }
+  return out;
+}
+
 function checkable(p: CheckParagraph): boolean {
   const text = p.resolved.text;
   if (p.inTable || text.trim() === "") return false;
@@ -157,10 +190,11 @@ export function checkCapitalization(doc: CheckDocument, profile: StandardProfile
       ...afterPeriod(text),
       ...fixedNames(text),
       ...documentKinds(text),
+      ...holidays(text),
       ...(profile.headerKind === "quocHieu" ? references(text) : []),
     ];
     for (const f of findings) {
-      issues.push(paragraphIssue(p, { ruleId: f.ruleId, severity: "warning", message: f.message, reference, actual: f.find.trim(), expected: f.replacement.trim(), fix: { kind: "edits", index: p.index, edits: [{ find: f.find, replacement: f.replacement }], label: `${f.ruleId === "cap.referenceLower" ? "Viết thường" : "Viết hoa"}: ${f.replacement.trim()}` } }));
+      issues.push(paragraphIssue(p, { ruleId: f.ruleId, severity: "warning", message: f.message, reference: f.reference ?? reference, actual: f.find.trim(), expected: f.replacement.trim(), fix: { kind: "edits", index: p.index, edits: [{ find: f.find, replacement: f.replacement }], label: `${f.ruleId === "cap.referenceLower" ? "Viết thường" : f.ruleId === "cap.holidayDate" ? "Ghi ngày lễ" : "Viết hoa"}: ${f.replacement.trim()}` } }));
     }
   }
   return issues;
