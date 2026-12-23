@@ -1,4 +1,5 @@
 import { flatOpc } from "../ooxml/flatOpc";
+import { readDocDefaults } from "./docDefaults";
 
 /** Chèn dấu khẩn và phụ lục cần WordApi 1.3 (đọc lại kết quả để kiểm tra). */
 export function isInsertExtrasSupported(): boolean {
@@ -83,6 +84,26 @@ export async function insertTextAtSelection(bodyXml: string, expectedText: strin
     await context.sync();
     const ok = context.document.body.text.includes(expectedText);
     return { verified: ok, note: ok ? "Đã chèn tại con trỏ." : "Đã chèn nhưng đọc lại không thấy chữ; hãy kiểm tra tài liệu." };
+  });
+}
+
+/**
+ * Chèn khung nội dung hoặc bảng tại con trỏ, kèm định nghĩa style nếu tài liệu chưa có. Đang bôi đen chữ thì không chèn, để không
+ * thay mất phần đang chọn.
+ */
+export async function insertStyledAtCursor(bodyXml: string, stylesXml: string, expectedText: string): Promise<ExtrasResult> {
+  return Word.run(async (context) => {
+    const selection = context.document.getSelection();
+    selection.load("isEmpty");
+    const docDefaultsXml = await readDocDefaults(context);
+    await context.sync();
+    if (!selection.isEmpty) return { verified: false, note: "Đang bôi đen chữ nên chưa chèn; hãy đặt con trỏ ở một dòng trống rồi bấm lại." };
+    selection.insertOoxml(flatOpc({ bodyXml, stylesXml, docDefaultsXml }), "Replace");
+    await context.sync();
+    context.document.body.load("text");
+    await context.sync();
+    const ok = context.document.body.text.includes(expectedText);
+    return { verified: ok, note: ok ? "Đã chèn tại con trỏ. Điền các chỗ ghi […]." : "Đã chèn nhưng đọc lại không thấy; hãy kiểm tra tài liệu." };
   });
 }
 

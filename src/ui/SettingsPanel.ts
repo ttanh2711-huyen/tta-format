@@ -1,6 +1,8 @@
 import { exportConfig, importConfig } from "../settings/exportImport";
 import { defaultProfile, deleteProfile, listProfiles, saveProfile, setDefaultProfile, type AgencyProfile } from "../settings/profile";
 import { listCounters, removeCounter, setLastNumber } from "../settings/soVanBan";
+import { isoDay } from "../settings/ngay";
+import { markBackup } from "../settings/saoLuu";
 import type { KeyValueStore } from "../settings/storage";
 import type { StandardProfile } from "../standards/types";
 
@@ -11,6 +13,8 @@ export interface SettingsPanelDeps {
   useProfile: (profile: AgencyProfile) => void;
   /** Gọi sau khi nhập cấu hình để các bảng khác đọc lại. */
   onImported: () => void;
+  /** Gọi khi người dùng tải bản sao lưu về. */
+  onBackup?: () => void;
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Array<Node | string>): HTMLElementTagNameMap[K] {
@@ -156,6 +160,17 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
       show("ok", "Đã xuất cấu hình; nội dung nằm trong ô bên dưới và đã được chép vào bộ nhớ tạm nếu trình duyệt cho phép.");
     }, { id: "sp-export" });
     const link = create("a", { id: "sp-download", textContent: "Tải về .json", hidden: true, download: "nd30-addin-cau-hinh.json" });
+    link.addEventListener("click", () => {
+      markBackup(deps.store, isoDay(new Date()));
+      deps.onBackup?.();
+    });
+    const file = create("input", { type: "file", id: "sp-file", accept: ".json", hidden: true });
+    file.addEventListener("change", () => {
+      void file.files?.[0]?.text().then((text) => {
+        area.value = text;
+        show("ok", "Đã đọc tệp. Bấm Nhập cấu hình để gộp vào máy này.");
+      });
+    });
     const importButton = button("Nhập cấu hình", () => {
       const report = importConfig(deps.store, area.value);
       if (!report.ok) {
@@ -165,9 +180,9 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
       deps.onImported();
       render();
       const skipped = report.skipped.length > 0 ? ` Bỏ qua ${report.skipped.length} mục: ${report.skipped.join(" ")}` : "";
-      show(report.skipped.length > 0 ? "warning" : "ok", `Đã nhập ${report.profiles} hồ sơ, ${report.presets} preset, ${report.defaults} mặc định, ${report.agencyEntries} cơ quan, ${report.counters} bộ đếm sổ số, ${report.registerEntries} dòng sổ văn bản đi, ${report.incomingEntries} dòng sổ văn bản đến, ${report.bases} căn cứ, ${report.oldNames} tên cũ.${skipped}`);
+      show(report.skipped.length > 0 ? "warning" : "ok", `Đã nhập ${report.profiles} hồ sơ, ${report.presets} preset, ${report.defaults} mặc định, ${report.agencyEntries} cơ quan, ${report.counters} bộ đếm sổ số, ${report.registerEntries} dòng sổ văn bản đi, ${report.incomingEntries} dòng sổ văn bản đến, ${report.bases} căn cứ, ${report.oldNames} tên cũ, ${report.dossiers} hồ sơ trình, ${report.specialDays} ngày nghỉ, ${report.rounds} đợt tổng hợp.${skipped}`);
     }, { id: "sp-import" });
-    return create("div", {}, create("p", { className: "note", textContent: "Xuất để chuyển hồ sơ cơ quan, preset và danh sách cơ quan sang máy khác; nhập sẽ gộp vào cấu hình hiện có (hồ sơ trùng mã được thay)." }), exportButton, " ", link, area, importButton);
+    return create("div", {}, create("p", { className: "note", textContent: "Tệp xuất ra gồm hồ sơ cơ quan, preset, kho căn cứ, các sổ văn bản, hồ sơ trình, ngày nghỉ và đợt tổng hợp; dùng để sao lưu hoặc chuyển sang máy khác. Nhập thì gộp vào dữ liệu hiện có: hồ sơ cơ quan trùng mã được thay, dòng sổ đã có trên máy giữ nguyên." }), exportButton, " ", link, area, file, button("Chọn tệp sao lưu", () => file.click(), { id: "sp-choose" }), " ", importButton);
   }
 
   function render(): void {

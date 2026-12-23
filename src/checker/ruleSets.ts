@@ -19,6 +19,11 @@ import { checkUrgencyMarks } from "./urgencyRules";
 import { checkMissingComponents, checkPageNumber } from "./componentRules";
 import { checkImpossibleDates, checkMissingAppendix, checkNumberSequence, checkSpaces, checkToneStyle, oldNamesRule, type OldName } from "./contentRules";
 import { checkPlaceholders } from "./placeholderRules";
+import { basisLibraryRule } from "./basisLibraryRules";
+import { checkCutoff, checkProseTotals, checkTotals, checkUnits } from "./numberRules";
+import { checkTaskTables } from "./taskRules";
+import type { LegalBasis } from "../settings/canCu";
+import { isoDay } from "../settings/ngay";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
 export function headerFooterRules(profile: StandardProfile): Rule[] {
@@ -39,11 +44,13 @@ export function advisoryRules(profile: StandardProfile): Rule[] {
 export interface RuleOptions {
   /** Tên cơ quan, địa danh cũ cần nhắc. */
   oldNames?: readonly OldName[];
+  /** Kho căn cứ để đối chiếu căn cứ trong văn bản. */
+  bases?: readonly LegalBasis[];
 }
 
 /** Thành phần còn thiếu và soát nội dung trước khi trình, dùng cho cả hai chuẩn. */
 export function reviewRules(options: RuleOptions = {}): Rule[] {
-  return [checkMissingComponents, checkPageNumber, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? [])];
+  return [checkMissingComponents, checkPageNumber, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
 }
 
 /**

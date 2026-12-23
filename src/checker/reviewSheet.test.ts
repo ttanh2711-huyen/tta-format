@@ -29,6 +29,16 @@ describe("phiếu kiểm trước khi trình", () => {
     expect(sheetSummary(sheet)).toEqual({ open: 7, failed: 3 });
   });
 
+  it("mục 1, 4, 6 chỉ ghi khi thấy chỗ chưa đạt, không đè kết quả người trình đã chọn", () => {
+    const issues = ["a", "b", "c", "d"].map((key) => issue(`number.${key}`, { severity: "warning" })).concat(issue("basis.library.replaced"), issue("table.tasks.blank"));
+    const start = emptySheet();
+    start[5] = { result: "dat", note: "đã xem" };
+    const sheet = fillFromCheck(start, issues, doc("Nội dung."));
+    expect(sheet[0]).toEqual({ result: "chua", note: "Lỗi basis.library.replaced." });
+    expect(sheet[3]).toEqual({ result: "chua", note: "Lỗi number.a. Lỗi number.b. Lỗi number.c. Còn 1 chỗ khác, xem ở mục Kiểm lỗi." });
+    expect(sheet[5]).toEqual({ result: "dat", note: "đã xem" });
+  });
+
   it("chỉ tính từ đứng riêng", () => {
     expect(subjectiveWords(doc("Trình bày rấtt, xuất sắcx"))).toEqual([]);
     expect(subjectiveWords(doc("Hoàn thành Xuất sắc."))).toEqual([{ word: "xuất sắc", count: 1 }]);

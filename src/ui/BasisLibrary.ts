@@ -16,6 +16,7 @@ const today = (): string => isoDay(new Date());
 
 function stateText(basis: LegalBasis): { text: string; className: string } {
   const state = basisState(basis, today());
+  if (state === "replaced") return { text: `Không còn dùng: ${basis.replacedBy}`, className: "error" };
   if (state === "unchecked") return { text: "Chưa ghi ngày kiểm tra hiệu lực", className: "warning" };
   if (state === "stale") return { text: `Kiểm tra hiệu lực ngày ${vnDay(basis.checkedOn)}, đã quá ${RECHECK_DAYS} ngày`, className: "warning" };
   return { text: `Kiểm tra hiệu lực ngày ${vnDay(basis.checkedOn)}`, className: "note" };
@@ -69,17 +70,19 @@ export function mountBasisLibrary(container: HTMLElement, deps: BasisLibraryDeps
     const text = create("textarea", { id: "bl-edit-text", rows: 3, value: basis.text });
     const day = create("input", { type: "date", id: "bl-edit-day", value: basis.checkedOn });
     const note = create("input", { type: "text", id: "bl-edit-note", value: basis.note });
+    const replaced = create("input", { type: "text", id: "bl-edit-replaced", value: basis.replacedBy ?? "", placeholder: "Ví dụ: hết hiệu lực; bị thay thế bởi …" });
     return create(
       "div",
       { className: "rg-form" },
       create("label", {}, "Nguyên văn căn cứ", text),
       create("label", {}, "Ngày kiểm tra hiệu lực", day),
-      create("label", {}, "Ghi chú (văn bản sửa đổi, thay thế…)", note),
+      create("label", {}, "Không còn dùng vì (để trống nếu còn dùng)", replaced),
+      create("label", {}, "Ghi chú (văn bản sửa đổi, bổ sung…)", note),
       create(
         "div",
         { className: "rp-actions" },
         button("Lưu", () => {
-          updateBasis(deps.store, basis.id, { text: text.value, checkedOn: day.value, note: note.value });
+          updateBasis(deps.store, basis.id, { text: text.value, checkedOn: day.value, note: note.value, replacedBy: replaced.value });
           editing = undefined;
           changed();
           show("ok", "Đã lưu căn cứ.");
@@ -95,6 +98,11 @@ export function mountBasisLibrary(container: HTMLElement, deps: BasisLibraryDeps
   async function insertPicked(chosen: readonly LegalBasis[]): Promise<void> {
     const party = deps.currentStandard().headerKind === "dang";
     const lines = basisInsertLines(chosen.map((b) => b.text), party);
+    const dead = chosen.filter((b) => basisState(b, today()) === "replaced").length;
+    if (dead > 0) {
+      show("error", `${dead} căn cứ đã chọn được bạn đánh dấu không còn dùng nên chưa chèn. Bỏ chọn các căn cứ đó, hoặc bấm Sửa để xoá đánh dấu nếu vẫn dùng.`);
+      return;
+    }
     const old = chosen.filter((b) => basisState(b, today()) !== "ok").length;
     try {
       const result = await insertLinesAfterSelection(lines, { italic: party ? false : italic });
@@ -152,7 +160,7 @@ export function mountBasisLibrary(container: HTMLElement, deps: BasisLibraryDeps
       );
     }
     body.replaceChildren(
-      create("p", { className: "note", textContent: "Kho căn cứ do bạn tự nhập. Add-in không có sẵn căn cứ và không tra cứu hiệu lực, chỉ nhắc khi chưa kiểm tra hoặc đã quá lâu. Kho đi kèm khi xuất cấu hình." }),
+      create("p", { className: "note", textContent: "Kho căn cứ do bạn tự nhập. Add-in không có sẵn căn cứ và không tra cứu hiệu lực, chỉ nhắc khi chưa kiểm tra hoặc đã quá lâu. Khi kiểm tra văn bản, căn cứ trong văn bản được đối chiếu với kho theo số hiệu. Kho đi kèm khi xuất cấu hình." }),
       ...(list.length === 0
         ? [create("p", { className: "note", textContent: "Kho còn trống; thêm căn cứ đầu tiên bên dưới." })]
         : [
@@ -176,7 +184,7 @@ export function mountBasisLibrary(container: HTMLElement, deps: BasisLibraryDeps
 
 /** Chọn căn cứ từ kho để thêm vào một ô nhập nhiều dòng (tạo quyết định, khối đầu văn bản Đảng). */
 export function basisPicker(store: KeyValueStore, textarea: HTMLTextAreaElement): HTMLElement {
-  const list = listBases(store);
+  const list = listBases(store).filter((basis) => basisState(basis, today()) !== "replaced");
   if (list.length === 0) return create("p", { className: "note", textContent: "Căn cứ hay dùng có thể lưu ở tab Soạn, mục Căn cứ, rồi chọn lại ở đây." });
   const select = create("select", { id: `${textarea.id}-pick` });
   select.setAttribute("aria-label", "Chọn căn cứ từ kho");

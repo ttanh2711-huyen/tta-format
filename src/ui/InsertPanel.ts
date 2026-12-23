@@ -1,13 +1,17 @@
-import { appendAppendix, appendToEnd, countAppendices, countAppendicesByLabel, insertAtSelection, insertTextAtSelection, isInsertExtrasSupported } from "../office/insertExtras";
+import { appendAppendix, appendToEnd, countAppendices, countAppendicesByLabel, insertAtSelection, insertTextAtSelection, insertStyledAtCursor, isInsertExtrasSupported } from "../office/insertExtras";
 import { appendixNumberingXml, buildAppendix } from "../ooxml/appendix";
 import { buildUrgencyMark } from "../ooxml/urgencyMark";
 import { buildCirculationMark, buildContactInfo, buildDraftNote, buildNoPublicNote, buildPartyAppendix, NO_PUBLIC_NOTE, partyAppendixNumberingXml } from "../standards/hd05/extras";
+import type { StyleSpec } from "../ooxml/styleSpecs";
+import { toStyleDefinitionsXml } from "../ooxml/styleXml";
+import { buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 
 export interface InsertPanelDeps {
   currentStandard: () => StandardProfile;
   values: () => FormatValues;
+  styleSpecs: () => StyleSpec[];
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Array<Node | string>): HTMLElementTagNameMap[K] {
@@ -29,11 +33,11 @@ const NAME_UPPER = (text: string): string => text.replace(/\s+/g, " ").trim().to
  */
 export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps): { refresh: () => void } {
   let markIndex = 0;
-  const state = { appendixTitle: "", appendixRef: "", circulation: "", draft: "Dự thảo lần 1", contact: "" };
+  const state = { outline: "to-trinh", taskRows: "5", appendixTitle: "", appendixRef: "", circulation: "", draft: "Dự thảo lần 1", contact: "" };
   const body = create("div");
   const message = create("p", { id: "ip-message" });
   message.setAttribute("role", "status");
-  container.append(create("h2", { textContent: "Chèn dấu khẩn và phụ lục" }), body, message);
+  container.append(create("h2", { textContent: "Chèn khung nội dung, dấu khẩn, phụ lục" }), body, message);
 
   function show(kind: "ok" | "warning" | "error" | "", text: string): void {
     message.className = kind;
@@ -63,6 +67,31 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
   function sizeOf(profile: StandardProfile, elementId: string, fallback: number): number {
     const range = profile.elements[elementId]?.sizePt;
     return range ? range.min : fallback;
+  }
+
+  /** Khung nội dung và bảng phân công nhiệm vụ, chèn vào văn bản đang soạn. */
+  function renderOutline(profile: StandardProfile, target: HTMLElement): void {
+    const prefix = profile.styles.prefix;
+    const select = create("select", { id: "ip-outline" });
+    select.setAttribute("aria-label", "Loại khung nội dung");
+    OUTLINES.forEach((outline) => select.append(create("option", { value: outline.id, textContent: outline.label })));
+    select.value = state.outline;
+    select.addEventListener("change", () => (state.outline = select.value));
+    const rows = create("input", { type: "number", id: "ip-task-rows", min: "1", max: String(MAX_TASK_ROWS), value: state.taskRows });
+    rows.addEventListener("input", () => (state.taskRows = rows.value));
+    const styles = (): string => toStyleDefinitionsXml(deps.styleSpecs().filter((spec) => [`${prefix}NoiDung`, `${prefix}BangDuLieu`].includes(spec.name)));
+    target.append(
+      create("p", { className: "note", textContent: 'Đặt con trỏ ở một dòng trống. Chỗ phải điền ghi "[…]" và được báo khi kiểm tra cho tới khi điền xong. Bố cục là cách trình bày nội dung bạn đang dùng, không phải mẫu bắt buộc của quy định thể thức.' }),
+      create("div", {}, select, " ", button("ip-insert-outline", "Chèn khung nội dung", () => {
+        const outline = OUTLINES.find((item) => item.id === select.value);
+        if (!outline) return;
+        const spacing = deps.styleSpecs().find((spec) => spec.name === `${prefix}NoiDung`)?.paragraph.lineSpacing;
+        const first = outline.lines.find((line) => "heading" in line);
+        void run(() => insertStyledAtCursor(buildOutlineXml(outline, { stylePrefix: prefix, exactPt: spacing?.kind === "exactly" ? spacing.pt : undefined }), styles(), first && "heading" in first ? first.heading : ""));
+      })),
+      create("label", {}, "Số nhiệm vụ trong bảng phân công ", rows),
+      create("div", {}, button("ip-insert-tasks", "Chèn bảng phân công nhiệm vụ", () => void run(() => insertStyledAtCursor(`${buildTableXml(taskTable(Number(state.taskRows)), prefix)}<w:p/>`, styles(), TASK_HEADERS[5])))),
+    );
   }
 
   function renderUrgency(profile: StandardProfile, target: HTMLElement): void {
@@ -148,7 +177,8 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
     const profile = deps.currentStandard();
     body.replaceChildren();
     body.append(
-      section("khan", "Dấu chỉ mức độ khẩn", (target) => renderUrgency(profile, target), true),
+      section("khung", "Khung nội dung, bảng phân công", (target) => renderOutline(profile, target), true),
+      section("khan", "Dấu chỉ mức độ khẩn", (target) => renderUrgency(profile, target)),
       section("phu-luc", "Trang phụ lục", (target) => renderAppendix(profile, target)),
     );
     if (profile.elements.thongTinLienHe) body.append(section("bo-sung", "Thành phần bổ sung (phạm vi lưu hành, dự thảo, thông tin liên hệ)", (target) => renderPartyExtras(profile, target)));

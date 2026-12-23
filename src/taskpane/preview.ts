@@ -32,7 +32,11 @@ const SAMPLE_ISSUES: Issue[] = [
   { ruleId: "footer.hoTen.bold", severity: "error", message: "Họ và tên người ký phải in đậm.", reference: "Phụ lục I", location: at(15, "Nguyễn Văn A"), fix: { kind: "font", index: 15, bold: true, label: "In đậm họ tên" } },
 ];
 
+const SAMPLE_TEMPLATE = "<w:document><w:body><w:p><w:r><w:t>Kính gửi: Ủy ban nhân dân {{Tên</w:t></w:r><w:r><w:t> xã}}</w:t></w:r></w:p><w:p><w:r><w:t>Đề nghị gửi báo cáo trước ngày {{Thời hạn}}.</w:t></w:r></w:p></w:body></w:document>";
+
 mountApp({
+  readParts: () => Promise.resolve([{ name: "word/document.xml", data: new TextEncoder().encode(SAMPLE_TEMPLATE) }]),
+  readOpen: () => Promise.resolve(["I. Tình hình chung", "Trong quý, đơn vị kiểm tra 12 tuyến đê.", "II. Kết quả thực hiện", "Đã xử lý 5 điểm sạt lở và bàn giao cho xã quản lý."].map((text, index) => ({ index, text }))),
   check: () => Promise.resolve(SAMPLE_ISSUES),
   review: () => Promise.resolve({ doc: { pages: [], paragraphs: [{ index: 0, inTable: false, resolved: { kind: "paragraph", text: "Kết quả rất tốt." } }] }, issues: SAMPLE_ISSUES }),
 });

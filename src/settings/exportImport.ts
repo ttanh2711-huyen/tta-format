@@ -8,6 +8,9 @@ import { allProfiles, isAgencyProfile, replaceProfiles, validateProfile, type Ag
 import { listCounters, recordNumber, type Counter } from "./soVanBan";
 import { listBases, mergeBases, parseBases, type LegalBasis } from "./canCu";
 import { listIncoming, mergeIncoming, parseIncoming, type IncomingEntry } from "./soVanBanDen";
+import { dossiers, type Dossier } from "./hoSoTrinh";
+import { specialDays, type SpecialDay } from "./ngayLamViec";
+import { rounds, type Round } from "../tongHop/tongHop";
 import { listOldNames, mergeOldNames, parseOldNames } from "./tenCu";
 import type { OldName } from "../checker/contentRules";
 import type { KeyValueStore } from "./storage";
@@ -40,6 +43,10 @@ export interface ConfigFile {
   bases?: LegalBasis[];
   /** Sổ văn bản đến (có từ 1.0.27). */
   incoming?: Partial<Record<StandardId, IncomingEntry[]>>;
+  /** Hồ sơ trình duyệt, ngày nghỉ và làm bù, các đợt tổng hợp (có từ 1.0.28). */
+  dossiers?: Dossier[];
+  specialDays?: SpecialDay[];
+  rounds?: Round[];
 }
 
 function readJson(store: KeyValueStore, key: string): unknown {
@@ -96,6 +103,9 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     oldNames: listOldNames(store),
     bases: listBases(store),
     incoming,
+    dossiers: dossiers.list(store),
+    specialDays: specialDays.list(store),
+    rounds: rounds.list(store),
   };
   return JSON.stringify(file, null, 2);
 }
@@ -115,11 +125,15 @@ export interface ImportReport {
   oldNames: number;
   bases: number;
   incomingEntries: number;
+  /** Số hồ sơ trình, ngày nghỉ, đợt tổng hợp mới được thêm. */
+  dossiers: number;
+  specialDays: number;
+  rounds: number;
   /** Mục bị bỏ qua kèm lý do. */
   skipped: string[];
 }
 
-const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, skipped: [] };
+const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, dossiers: 0, specialDays: 0, rounds: 0, skipped: [] };
 
 /**
  * Nhập cấu hình, gộp vào cấu hình hiện có: hồ sơ và preset trùng `id` được thay bằng bản trong file, mục mới được thêm,
@@ -224,6 +238,10 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   report.bases = mergeBases(store, parseBases(file.bases));
   const incomingIn = typeof file.incoming === "object" && file.incoming !== null ? (file.incoming as Record<string, unknown>) : {};
   for (const standard of STANDARDS) report.incomingEntries += mergeIncoming(store, standard, parseIncoming(incomingIn[standard.id]));
+  report.dossiers = dossiers.merge(store, dossiers.parse(file.dossiers));
+  const known = new Set(specialDays.list(store).map((d) => d.ngay));
+  report.specialDays = specialDays.merge(store, specialDays.parse(file.specialDays).filter((d) => !known.has(d.ngay)));
+  report.rounds = rounds.merge(store, rounds.parse(file.rounds));
   report.oldNames = mergeOldNames(store, parseOldNames(file.oldNames));
   if (STANDARDS.some((s) => s.id === file.defaultStandard)) saveDefaultStandard(store, file.defaultStandard as StandardId);
   return report;

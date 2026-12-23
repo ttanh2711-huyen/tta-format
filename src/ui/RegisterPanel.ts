@@ -1,5 +1,6 @@
 import { listEntries, registerRows, registerYears, removeEntry, updateEntry, type EntryDetails, type RegisterEntry } from "../settings/soDangKy";
 import { isoDay, vnDay } from "../settings/ngay";
+import { listSpecialDays, workingDeadline } from "../settings/ngayLamViec";
 import { DATE_FIELDS, dueState, dueText, emptyIncoming, incomingRows, incomingYears, listIncoming, nextIncomingNumber, removeIncoming, saveIncoming, trackingRows, validateIncoming, type IncomingEntry, type IncomingInput } from "../settings/soVanBanDen";
 import type { KeyValueStore } from "../settings/storage";
 import type { StandardProfile } from "../standards/types";
@@ -153,6 +154,20 @@ export function mountRegisterPanel(container: HTMLElement, deps: RegisterPanelDe
       input.addEventListener("input", () => (values[key] = input.value));
       return create("label", {}, label, input);
     };
+    // Văn bản ghi hạn bằng số ngày làm việc: tính ra ngày rồi điền vào ô Thời hạn, sửa lại được.
+    const workingRow = (): HTMLElement => {
+      const count = create("input", { type: "number", id: "rg-in-working", min: "1", max: "1000" });
+      const hint = create("span", { className: "note" });
+      count.addEventListener("input", () => {
+        const deadline = workingDeadline(values.ngayDen, Number(count.value), listSpecialDays(deps.store));
+        hint.textContent = !deadline ? "" : deadline.missingYears.length > 0 ? `Chưa nhập ngày nghỉ lễ năm ${deadline.missingYears.join(", ")} ở mục Tính hạn.` : "Đã trừ cuối tuần và ngày nghỉ đã nhập.";
+        const han = document.getElementById("rg-in-thoiHan") as HTMLInputElement | null;
+        if (!deadline || !han) return;
+        han.value = deadline.han;
+        values.thoiHan = deadline.han;
+      });
+      return create("label", {}, "Hoặc số ngày làm việc kể từ ngày đến", count, hint);
+    };
     // Lỗi nhập hiện ngay trên nút Lưu, không ở đầu trang.
     const problem = create("p", { className: "error" });
     problem.setAttribute("role", "alert");
@@ -162,6 +177,7 @@ export function mountRegisterPanel(container: HTMLElement, deps: RegisterPanelDe
       "div",
       { className: "rg-form" },
       ...INCOMING_FIELDS.map(row),
+      workingRow(),
       create("details", { open: entry !== undefined }, create("summary", { textContent: "Theo dõi giải quyết" }), ...TRACKING_FIELDS.map(row), create("label", {}, done, " Đã giải quyết xong (không nhắc hạn nữa)")),
       problem,
       create(

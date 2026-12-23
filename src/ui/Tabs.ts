@@ -63,6 +63,7 @@ export function mountTabs(container: HTMLElement, tabs: readonly TabSpec[], init
     button.setAttribute("aria-controls", tab.panelId);
     if (tab.icon) button.append(iconElement(tab.icon));
     button.append(Object.assign(document.createElement("span"), { className: "tab-label", textContent: tab.label }));
+    if (tab.icon) button.title = tab.label;
     return button;
   });
 
