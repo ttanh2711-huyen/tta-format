@@ -6,6 +6,8 @@ import { listBases } from "../settings/canCu";
 import type { RuleOptions } from "../checker/ruleSets";
 import type { Issue } from "../checker/types";
 import { STANDARDS } from "../standards";
+import { isoDay } from "../settings/ngay";
+import { foldYearCounters } from "../settings/soVanBan";
 import type { StandardProfile } from "../standards/types";
 import { watchControls } from "../ui/a11y";
 import { appVersion, mountEnvironmentPanel } from "../ui/EnvironmentPanel";
@@ -129,6 +131,8 @@ function need(id: string): HTMLElement {
  */
 export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"]; readDoc?: TaskPanelDeps["readDoc"] } = {}): void {
   const store = browserStore(() => setStatus("Word không lưu được dữ liệu trên máy (bộ nhớ đầy hoặc bị chặn). Dữ liệu vừa nhập sẽ mất khi đóng bảng: hãy xuất cấu hình ở tab Cơ quan để sao lưu, rồi xoá bớt đợt tổng hợp cũ."));
+  // Bản trước đếm số văn bản Đảng theo năm; gộp vào nhiệm kỳ hiện tại trước khi các bảng đọc sổ.
+  for (const standard of STANDARDS) foldYearCounters(store, standard, isoDay(new Date()));
   applyTheme();
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
   const noticeEl = need("notice");
@@ -420,6 +424,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       header.applyAgency(agency);
       footer.applyAgency(agency);
     },
+    onNumbering: () => header.refresh(),
     onImported: () => {
       quick.refresh();
       header.refresh();

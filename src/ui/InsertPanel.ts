@@ -1,7 +1,8 @@
 import { appendAppendix, appendToEnd, countAppendices, countAppendicesByLabel, insertAtSelection, insertTextAtSelection, insertStyledAtCursor, isInsertExtrasSupported } from "../office/insertExtras";
 import { appendixNumberingXml, buildAppendix } from "../ooxml/appendix";
+import { writeFirstPageMark } from "../office/firstPageMark";
 import { buildUrgencyMark } from "../ooxml/urgencyMark";
-import { buildCirculationMark, buildContactInfo, buildDraftNote, buildNoPublicNote, buildPartyAppendix, NO_PUBLIC_NOTE, partyAppendixNumberingXml } from "../standards/hd05/extras";
+import { buildCirculationMark, CIRCULATION_NOTES, buildContactInfo, buildDraftNote, buildNoPublicNote, buildPartyAppendix, NO_PUBLIC_NOTE, partyAppendixNumberingXml } from "../standards/hd05/extras";
 import type { StyleSpec } from "../ooxml/styleSpecs";
 import { toStyleDefinitionsXml } from "../ooxml/styleXml";
 import { buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
@@ -142,7 +143,7 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
       );
     });
     target.append(
-      create("p", { className: "note", textContent: 'Phụ lục bắt đầu trang mới, nhãn "Phụ lục I, II..." tự đánh số nối tiếp các phụ lục đã có.' + (styled ? "" : " Đánh số trang riêng cho từng phụ lục: đặt tay trong Word (Chèn > Số trang > Định dạng > Bắt đầu từ 1).") }),
+      create("p", { className: "note", textContent: `Phụ lục bắt đầu trang mới, nhãn "Phụ lục ${styled ? "I, II" : "1, 2"}..." tự đánh số nối tiếp các phụ lục đã có.` + (styled ? "" : " Văn bản Đảng ghi số phụ lục bằng chữ số Ả-rập khi có từ hai phụ lục; chỉ có một phụ lục thì xoá số. Đánh số trang riêng cho từng phụ lục: đặt tay trong Word (Chèn > Số trang > Định dạng > Bắt đầu từ 1).") }),
       create("div", {}, input("ip-appendix-title", "Tên phụ lục, ví dụ Danh sách đại biểu", state.appendixTitle, (v) => (state.appendixTitle = v))),
       create("div", {}, input("ip-appendix-ref", "Chỉ dẫn, ví dụ Kèm theo Công văn số ... ngày ...", state.appendixRef, (v) => (state.appendixRef = v))),
       insertAppendix,
@@ -155,10 +156,14 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
     const contactSize = sizeOf(profile, "thongTinLienHe", 10);
     const contact = create("textarea", { id: "ip-contact", rows: 3, value: state.contact, placeholder: "Thông tin liên hệ, mỗi dòng một mục (địa chỉ, điện thoại, thư điện tử)" });
     contact.addEventListener("input", () => (state.contact = contact.value));
+    const circulation = input("ip-circulation", "Phạm vi lưu hành, ví dụ XEM XONG TRẢ LẠI", state.circulation, (v) => (state.circulation = v));
+    circulation.setAttribute("list", "ip-circulation-list");
+    const notes = create("datalist", { id: "ip-circulation-list" }, ...CIRCULATION_NOTES.map((note) => create("option", { value: note })));
     target.append(
       create("h3", { textContent: "Thành phần bổ sung" }),
-      create("p", { className: "note", textContent: `Chỉ dẫn phạm vi lưu hành (khung ${circulationSize} pt, góc phải trang đầu), chỉ dẫn dự thảo (${draftSize} pt nghiêng, dưới số và ký hiệu), thông tin liên hệ (${contactSize} pt, trang cuối). Đặt con trỏ đúng chỗ trước khi chèn tại con trỏ.` }),
-      create("div", {}, input("ip-circulation", "Phạm vi lưu hành, ví dụ XEM XONG TRẢ LẠI", state.circulation, (v) => (state.circulation = v)), " ", button("ip-insert-circulation", "Chèn khung tại con trỏ", () => void run(() => insertAtSelection(buildCirculationMark(state.circulation, circulationSize), NAME_UPPER(state.circulation))))),
+      create("p", { className: "note", textContent: `Chỉ dẫn phạm vi lưu hành (${circulationSize} pt in hoa đậm, góc phải trang đầu, cách mép trên 10 mm), chỉ dẫn dự thảo (${draftSize} pt nghiêng, dưới số và ký hiệu), thông tin liên hệ (${contactSize} pt, trang cuối). Đặt con trỏ đúng chỗ trước khi chèn tại con trỏ.` }),
+      notes,
+      create("div", {}, circulation, " ", button("ip-circulation-first", "Ghi ở góc phải trang đầu", () => void run(() => writeFirstPageMark(state.circulation, circulationSize))), " ", button("ip-insert-circulation", "Chèn khung tại con trỏ", () => void run(() => insertAtSelection(buildCirculationMark(state.circulation, circulationSize), NAME_UPPER(state.circulation))))),
       create("div", {}, input("ip-draft", "Chỉ dẫn dự thảo", state.draft, (v) => (state.draft = v)), " ", button("ip-insert-draft", "Chèn tại con trỏ", () => void run(() => insertTextAtSelection(buildDraftNote(state.draft, draftSize), state.draft.trim())))),
       create("div", {}, button("ip-insert-nopublic", "Chèn dòng không phổ biến ở cuối", () => void run(() => appendToEnd(buildNoPublicNote(circulationSize), NO_PUBLIC_NOTE)))),
       create("div", {}, contact),

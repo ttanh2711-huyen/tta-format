@@ -111,9 +111,9 @@ describe("viện dẫn lần đầu phải ghi đầy đủ (cite.first.short, P
     expect(ids(doc([{ text: "Phúc đáp Công văn số 12/UBND-VX của Ủy ban nhân dân xã A ngày 01/3/2026 về việc góp ý dự thảo." }]))).toEqual([]);
   });
 
-  it("dòng căn giữa, đoạn trong bảng, chuẩn Đảng: không xét", () => {
+  it("dòng căn giữa, đoạn trong bảng: không xét; chuẩn Đảng xét như chuẩn Chính quyền (HD 05, I.6.1.4)", () => {
     expect(ids(doc([{ text: "Triển khai Quyết định số 12/QĐ-UBND", align: "center" }, { text: "Quyết định số 12/QĐ-UBND", table: 0 }]))).toEqual([]);
-    expect(checkFirstCitations(doc([{ text: "Theo Nghị định số 30/2020/NĐ-CP." }]), HD05)).toEqual([]);
+    expect(checkFirstCitations(doc([{ text: "Theo Nghị định số 30/2020/NĐ-CP." }]), HD05)).toHaveLength(1);
   });
 });
 

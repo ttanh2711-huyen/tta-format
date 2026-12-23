@@ -196,6 +196,6 @@ describe("bộ quy tắc", () => {
   it("quy tắc gợi ý tách khỏi quy tắc thể thức; allRules gồm cả hai và nhóm soát trước khi trình", () => {
     expect(allRules(ND30)).toHaveLength(headerFooterRules(ND30).length + advisoryRules(ND30).length + reviewRules().length);
     expect(advisoryRules(ND30)).toHaveLength(8);
-    expect(advisoryRules(HD05)).toHaveLength(4);
+    expect(advisoryRules(HD05)).toHaveLength(8);
   });
 });

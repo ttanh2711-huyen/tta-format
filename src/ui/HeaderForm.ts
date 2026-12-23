@@ -4,7 +4,9 @@ import { QUOC_HIEU, buildHeaderBlock, headerInputFromOptions, MAX_PARENT_LINES, 
 import { buildPartyHeaderBlock, MAX_PARENT_LINES as MAX_PARTY_PARENT_LINES, partyHeaderFromOptions, validatePartyHeader, type PartyHeaderInput } from "../standards/hd05/headerBlock";
 import { buildPartyTitleBody, partyRecipientsRow, partySubjectRow, partyTitleFromOptions, validatePartyTitle, type PartyTitleInput, type PartyTitleVariant } from "../standards/hd05/titleBlock";
 import { placeDateText, soText } from "../rules/validators";
-import { lastNumber, nextNumber, numberingType, recordNumber, yearOf } from "../settings/soVanBan";
+import { CONGRESS_KEY, lastNumber, nextNumber, NO_TERM, numberingType, periodLabel, periodOf, recordNumber, usesTerms, yearOf } from "../settings/soVanBan";
+import { isIsoDay, isoDay } from "../settings/ngay";
+import { agencyCodeAdvice, placeAdvice, upperLineAdvice, type Advice } from "../standards/hd05/quyCach";
 import { assumeHeader } from "../templates/assumptions";
 import { basisPicker } from "./BasisLibrary";
 import { recipientPicker } from "./RecipientPicker";
@@ -205,6 +207,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     const maxLines = party ? MAX_PARTY_PARENT_LINES : MAX_PARENT_LINES;
     const noun = party ? "cơ quan cấp trên" : "cơ quan chủ quản";
     const section = create("div", {}, create("label", {}, toggle, ` Có ${noun}`));
+    if (party) section.append(create("p", { className: "note", textContent: "Cấp uỷ, chi bộ ban hành: dòng trên ghi ĐẢNG BỘ cấp trên trực tiếp. Ban, văn phòng, uỷ ban kiểm tra của cấp uỷ ban hành: dòng trên ghi tên cấp uỷ (ĐẢNG UỶ …)." }));
     if (!hasParent) return section;
     parentLines.slice(0, maxLines).forEach((line, index) => {
       const input = create("input", { type: "text", id: `hf-parent-${index}`, value: line, placeholder: `${noun[0].toUpperCase()}${noun.slice(1)}, dòng ${index + 1}` });
@@ -312,21 +315,56 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     return section;
   }
 
-  /** Sổ số văn bản (T26): gợi ý số tiếp theo theo chuẩn, năm và loại. */
+  /** Sổ số văn bản (T26): gợi ý số tiếp theo theo chuẩn, kỳ đánh số (năm, hoặc nhiệm kỳ cấp uỷ với văn bản Đảng) và loại. */
   function soContext(): { year: number; abbr: string | null } {
-    return { year: yearOf(number.year), abbr: numberingType(deps.currentStandard(), number.typeAbbr.trim() === "" ? null : number.typeAbbr.trim()) };
+    const profile = deps.currentStandard();
+    const abbr = numberingType(profile, number.typeAbbr.trim() === "" ? null : number.typeAbbr.trim(), number.agencyAbbrs);
+    if (!usesTerms(profile)) return { year: yearOf(number.year), abbr };
+    const day = `${number.year.trim()}-${number.month.trim().padStart(2, "0")}-${number.day.trim().padStart(2, "0")}`;
+    return { year: periodOf(deps.store, profile, isIsoDay(day) ? day : isoDay(new Date())), abbr };
   }
+
+  /** Lời nhắc quy cách của văn bản Đảng, tính lại mỗi khi gõ; `apply` có khi add-in biết cách ghi đúng. */
+  function hint(id: string, advice: Advice | undefined, apply: (expected: string) => void): void {
+    const target = body.querySelector<HTMLElement>(`#${id}`);
+    if (!target) return;
+    target.replaceChildren();
+    target.className = advice ? "warning" : "";
+    if (!advice) return;
+    const { message: text, expected } = advice;
+    target.append(text);
+    if (expected !== undefined) {
+      target.append(" ", button(`Ghi "${expected}"`, () => {
+        apply(expected);
+        render();
+      }, { id: `${id}-fix` }));
+    }
+  }
+
+  function refreshHints(): void {
+    body.querySelector("#hf-so-note")?.replaceWith(soSuggestion());
+    if (deps.currentStandard().headerKind !== "dang") return;
+    const parents = hasParent ? parentLines.map((line, index) => ({ line, index })).filter(({ line }) => line.trim() !== "") : [];
+    const own = issuer.split(/\r?\n/).filter((line) => line.trim() !== "");
+    hint("hf-hint-agency", own.length === 0 ? undefined : upperLineAdvice([...parents.map(({ line }) => line), ...own]), (expected) => {
+      if (parents[0]) parentLines[parents[0].index] = expected;
+    });
+    hint("hf-hint-code", agencyCodeAdvice(number.agencyAbbrs), (expected) => (number.agencyAbbrs = expected));
+    hint("hf-hint-place", placeAdvice(place), (expected) => (place = expected));
+  }
+  body.addEventListener("input", refreshHints);
 
   function soSuggestion(): HTMLElement {
     const profile = deps.currentStandard();
     const { year, abbr } = soContext();
     const next = nextNumber(deps.store, profile, year, abbr);
     const last = lastNumber(deps.store, profile, year, abbr);
-    const label = abbr === "SAO" ? "bản sao (chung cho sao y, sao lục, trích sao)" : (abbr ?? "công văn");
+    const label = abbr === "SAO" ? "bản sao (chung cho sao y, sao lục, trích sao)" : abbr === CONGRESS_KEY && usesTerms(profile) ? "văn bản đại hội (chung cho mọi tên loại)" : (abbr ?? "công văn");
+    const term = usesTerms(profile) ? ` Văn bản Đảng đánh số liên tục trong cả nhiệm kỳ cấp uỷ, sang năm mới không quay về 01.${year === NO_TERM ? " Nhập ngày bắt đầu nhiệm kỳ ở tab Cơ quan, mục Hồ sơ, phần Sổ số văn bản." : ""}` : "";
     return create(
       "div",
-      { className: "note" },
-      `Sổ số ${label} năm ${year}: ${last === 0 ? "chưa có số nào" : `số cuối đã dùng ${last}`}. `,
+      { className: "note", id: "hf-so-note" },
+      `Sổ số ${label}, ${periodLabel(profile, year)}: ${last === 0 ? "chưa có số nào" : `số cuối đã dùng ${last}`}.${term} `,
       button(`Dùng số ${next}`, () => {
         number.so = String(next);
         render();
@@ -362,8 +400,10 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       soSuggestion(),
       field("hf-type", "Viết tắt loại", number.typeAbbr, (v) => (number.typeAbbr = v), 60),
       field("hf-agency", "Viết tắt cơ quan (nối bằng -)", number.agencyAbbrs, (v) => (number.agencyAbbrs = v), 110),
+      create("div", { id: "hf-hint-code" }),
       suggestionSection(),
       create("div", {}, field("hf-place", "Địa danh", place, (v) => (place = v), 130)),
+      create("div", { id: "hf-hint-place" }),
       create("div", {},
         field("hf-day", "Ngày", number.day, (v) => (number.day = v), 36),
         field("hf-month", "tháng", number.month, (v) => (number.month = v), 36),
@@ -508,7 +548,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     if (profile.headerKind === "dang") {
       body.append(
         create("p", { className: "note", textContent: "Chèn bảng cơ quan cấp trên, cơ quan ban hành (dấu *) và tiêu đề ĐẢNG CỘNG SẢN VIỆT NAM ở đầu tài liệu. Có thêm số, ký hiệu, ngày tháng, thể loại, trích yếu, Kính gửi và căn cứ ban hành." }),
-        group("co-quan", "Cơ quan cấp trên và cơ quan ban hành", parentSection(), issuerSection(profile)),
+        group("co-quan", "Cơ quan cấp trên và cơ quan ban hành", parentSection(), issuerSection(profile), create("div", { id: "hf-hint-agency" })),
         group("so-ngay", "Số, ký hiệu, ngày tháng", numberSection()),
         group("trich-yeu", "Thể loại, trích yếu, Kính gửi, căn cứ", partyTitleSection()),
       );
@@ -543,6 +583,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     advanced.push(insertButton);
     if (confirmInsert) openGroups.add("nang-cao");
     body.append(group("nang-cao", "Nâng cao: chèn riêng khối đầu", ...advanced));
+    refreshHints();
   }
 
   render();

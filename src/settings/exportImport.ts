@@ -5,7 +5,8 @@ import { agencyKey, type AgencyList } from "./agencies";
 import { loadDefaultStandard, saveDefaultStandard } from "./defaultStandard";
 import { defaultsKey, isPreset, readUserPresets, writeUserPresets, type Preset } from "./presets";
 import { allProfiles, isAgencyProfile, replaceProfiles, validateProfile, type AgencyProfile } from "./profile";
-import { listCounters, recordNumber, type Counter } from "./soVanBan";
+import { isoDay } from "./ngay";
+import { listCounters, listTerms, mergeTerms, NO_TERM, periodOf, recordNumber, usesTerms, type Counter } from "./soVanBan";
 import { listBases, mergeBases, parseBases, type LegalBasis } from "./canCu";
 import { listIncoming, mergeIncoming, parseIncoming, type IncomingEntry } from "./soVanBanDen";
 import { dossiers, type Dossier } from "./hoSoTrinh";
@@ -39,6 +40,8 @@ export interface ConfigFile {
   agencies: Partial<Record<StandardId, { names: string[]; abbrs: string[]; recipients: string[] }>>;
   /** Sổ số văn bản: số cuối đã dùng theo chuẩn, năm, loại (có từ T26). */
   counters?: Partial<Record<StandardId, Counter[]>>;
+  /** Ngày bắt đầu các nhiệm kỳ cấp uỷ, để đánh số văn bản Đảng (có từ 1.0.31). */
+  terms?: Partial<Record<StandardId, string[]>>;
   /** Sổ đăng ký văn bản đi (có từ T27). */
   register?: Partial<Record<StandardId, RegisterEntry[]>>;
   /** Tên cơ quan, địa danh cũ cần nhắc (có từ 1.0.27). */
@@ -89,6 +92,11 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     const list = listCounters(store, standard);
     if (list.length > 0) counters[standard.id] = list;
   }
+  const terms: NonNullable<ConfigFile["terms"]> = {};
+  for (const standard of STANDARDS) {
+    const list = listTerms(store, standard);
+    if (list.length > 0) terms[standard.id] = list;
+  }
   const register: NonNullable<ConfigFile["register"]> = {};
   for (const standard of STANDARDS) {
     const list = listEntries(store, standard);
@@ -109,6 +117,7 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     defaults,
     agencies,
     counters,
+    terms,
     register,
     oldNames: listOldNames(store),
     bases: listBases(store),
@@ -252,7 +261,14 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   writeUserPresets(store, [...presets.values()]);
   for (const [id, value] of defaultsOut) store.set(defaultsKey(id), JSON.stringify(value));
   for (const [id, list, merged] of agencyOut) store.set(agencyKey(id, list), JSON.stringify(merged));
-  for (const [standard, c] of counterOut) recordNumber(store, standard, c.year, c.typeKey === "-" ? null : c.typeKey, c.last);
+  const today = isoDay(new Date());
+  const termsIn = typeof file.terms === "object" && file.terms !== null ? (file.terms as Record<string, unknown>) : {};
+  for (const standard of STANDARDS) mergeTerms(store, standard, termsIn[standard.id], today);
+  for (const [standard, c] of counterOut) {
+    // Tệp của bản trước đếm văn bản Đảng theo năm, hoặc chưa có nhiệm kỳ: ghi vào nhiệm kỳ hiện tại.
+    const year = usesTerms(standard) && (c.year === NO_TERM || c.year <= 9999) ? periodOf(store, standard, today) : c.year;
+    recordNumber(store, standard, year, c.typeKey === "-" ? null : c.typeKey, c.last);
+  }
   const registerIn = typeof file.register === "object" && file.register !== null ? (file.register as Record<string, unknown>) : {};
   for (const standard of STANDARDS) report.registerEntries += mergeEntries(store, standard, parseEntries(registerIn[standard.id]));
   report.bases = mergeBases(store, parseBases(file.bases));

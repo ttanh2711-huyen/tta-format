@@ -12,7 +12,8 @@ import { checkNoBreakSoHieu } from "./noBreakRules";
 import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
 import { checkTableWidth } from "./tableRules";
 import { checkBasisOrder } from "./basisOrderRules";
-import { checkFirstCitations, checkRepeatedCitations } from "./citationRules";
+import { checkAbbreviations } from "./abbreviationRules";
+import { checkCitationSymbols, checkFirstCitations, checkRepeatedCitations } from "./citationRules";
 import { checkSignatureKeepWithBody } from "./layoutRules";
 import { checkPointLabels } from "./pointLabels";
 import { checkUrgencyMarks } from "./urgencyRules";
@@ -36,8 +37,8 @@ export function headerFooterRules(profile: StandardProfile): Rule[] {
  * quyền). Tất cả là cảnh báo, không phải lỗi thể thức của chuẩn nên tách khỏi `headerFooterRules`.
  */
 export function advisoryRules(profile: StandardProfile): Rule[] {
-  const common = [checkNoBreakSoHieu, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth];
-  return profile.headerKind === "quocHieu" ? [...common, checkFirstCitations, checkRepeatedCitations, checkBasisOrder, checkEndMark] : common;
+  const common = [checkNoBreakSoHieu, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth, checkFirstCitations, checkRepeatedCitations];
+  return profile.headerKind === "quocHieu" ? [...common, checkBasisOrder, checkEndMark] : [...common, checkCitationSymbols, checkAbbreviations];
 }
 
 /** Tuỳ chọn riêng của người dùng cho bộ kiểm tra. */
@@ -57,7 +58,7 @@ export function reviewRules(options: RuleOptions = {}): Rule[] {
  * Cách sửa đổi chữ trong nội dung theo suy đoán: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ruleId === "text.oldName" || ruleId === "text.tone";
+export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place"].includes(ruleId);
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {
