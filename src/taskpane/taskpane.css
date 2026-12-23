@@ -23,6 +23,8 @@
   --accent-soft: #edf3fd;
   --accent-ink: #ffffff;
   /* Trạng thái */
+  --mark: #ffff00;
+  --mark-ink: #000;
   --ok: #116329;
   --ok-bg: #ebf7ef;
   --warn: #7a4d00;
@@ -384,8 +386,14 @@ main {
   box-shadow: var(--shadow);
 }
 
-/* Khung rất hẹp: nhãn nhỏ lại, còn thiếu chỗ thì cuộn ngang chứ không bị cắt */
-@media (max-width: 300px) {
+/* Năm mục trở lên: nhãn nhỏ hơn một chút để vừa khung rộng mặc định của Word */
+.subnav:has(> .tab:nth-of-type(5)) .tab {
+  padding: 4px 3px;
+  font-size: 11.5px;
+}
+
+/* Khung hẹp: còn thiếu chỗ thì cuộn ngang chứ không bị cắt; rất hẹp thì nhãn nhỏ lại */
+@media (max-width: 345px) {
   .subnav {
     overflow-x: auto;
     scrollbar-width: none;
@@ -393,6 +401,11 @@ main {
 
   .subnav .tab {
     flex: 1 0 auto;
+  }
+}
+
+@media (max-width: 300px) {
+  .subnav .tab {
     padding: 4px 5px;
     font-size: 11px;
   }
@@ -828,6 +841,7 @@ button[aria-pressed="true"] {
 
 input[type="text"],
 input[type="date"],
+input[type="number"],
 input:not([type]),
 select,
 textarea {
@@ -844,6 +858,7 @@ textarea {
 
 input[type="text"]:focus,
 input[type="date"]:focus,
+input[type="number"]:focus,
 select:focus,
 textarea:focus {
   border-color: var(--accent);
@@ -1501,4 +1516,26 @@ button.qa-chip {
   .seg-thumb {
     border: 2px solid Highlight;
   }
+}
+
+/* ---------- So bản gốc ---------- */
+.cp-text {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.cards > li[data-kind="bo"] .cp-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+/* Cùng màu vàng sẽ tô trong Word; chữ luôn đen để đọc được ở giao diện tối */
+.cp-text mark {
+  padding: 0 1px;
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+.cp-more {
+  margin-top: 14px;
 }

@@ -27,7 +27,7 @@ export function buildCheckDocument(model: DocModel, styles: StyleTable, pages: P
     } else {
       tableIndex += 1;
       const sum = block.columnsMm.reduce((total, mm) => total + mm, 0);
-      tables.push({ index: tableIndex, firstParagraph: paragraphs.length, widthMm: block.widthMm ?? (sum > 0 ? sum : undefined), indentMm: block.indentMm ?? 0, bordersNone: block.bordersNone });
+      tables.push({ index: tableIndex, firstParagraph: paragraphs.length, widthMm: block.widthMm ?? (sum > 0 ? sum : undefined), indentMm: block.indentMm ?? 0, bordersNone: block.bordersNone, ...(block.merges ? { merges: block.merges } : {}) });
       block.rows.forEach((row, rowIndex) =>
         row.forEach((cell, colIndex) => {
           for (const paragraph of cell) add(paragraph, true, { index: tableIndex, row: rowIndex, col: colIndex });

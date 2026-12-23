@@ -17,6 +17,9 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon sáu tab **Nhanh
 - Dựng khối đầu, khối cuối và tạo văn bản mới theo loại (registry loại văn bản, danh sách đánh số Điều/Khoản/Điểm tự động).
 - **Chỉnh toàn bộ** nhiều bước có xem trước và khôi phục bản trước.
 - **Kiểm tra văn bản**: bộ quy tắc theo từng chuẩn, nút "Sửa" từng lỗi, "Sửa tất cả" có xem trước và hoàn tác, xuất báo cáo (.txt hoặc mở thành tệp Word), "Sửa nhanh" một nút (Chỉnh toàn bộ rồi Sửa tất cả); kiểm tra và sửa cả khối đầu, khối cuối; báo thành phần thể thức còn thiếu, số trang, chỗ chưa điền (`[…]`, `[TẠO]`, `[LÁCH]`), tên cơ quan cũ theo danh sách bạn nhập và các lỗi soát nội dung (dấu cách, ngày, số thứ tự, dấu thanh, phụ lục).
+- **Khung nội dung** cho tờ trình, báo cáo, kế hoạch và **bảng phân công nhiệm vụ**; chỗ chưa điền được báo khi kiểm tra.
+- **So bản gốc với bản sửa**: tô vàng phần thêm hoặc sửa, lập bảng tóm tắt thay đổi. Đọc tệp ngay trên máy.
+- **Soát số liệu** (cộng lại dòng tổng, đơn vị tính, mốc chốt số, lời văn khác bảng) và **đối chiếu căn cứ** với kho căn cứ.
 - **Trước khi trình**: phiếu kiểm 11 mục, kho căn cứ có ngày kiểm tra hiệu lực, sổ văn bản đi và đến theo Phụ lục IV Nghị định 30, nhắc văn bản đến hạn.
 - Dấu chỉ mức độ khẩn, phụ lục, các thành phần bổ sung của văn bản Đảng.
 - Hồ sơ cơ quan, preset, xuất và nhập cấu hình.

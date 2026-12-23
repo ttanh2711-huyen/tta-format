@@ -1,7 +1,7 @@
 import { buildCheckDocument } from "../checker/documentModel";
 import { runChecks } from "../checker/engine";
 import { headerFooterRules } from "../checker/ruleSets";
-import { assembleDocumentBody, BODY_MARKER, type AssembleInput } from "../ooxml/documentAssembler";
+import { assembleDocumentBody, BODY_MARKER, markerParagraph, type AssembleInput } from "../ooxml/documentAssembler";
 import { parseStyleTable } from "../ooxml/styleResolver";
 import { buildStyleSpecs } from "../ooxml/styleSpecs";
 import { toStyleDefinitionsXml } from "../ooxml/styleXml";
@@ -10,6 +10,7 @@ import { assemblePartyDocumentBody, type PartyAssembleInput } from "../standards
 import { HD05 } from "../standards/hd05/profile";
 import { ND30 } from "../standards/nd30/profile";
 import type { StandardProfile } from "../standards/types";
+import { OUTLINES, outlineForNewDocument } from "./khungNoiDung";
 import { findTemplate, templatesFor } from "./registry";
 
 function check(profile: StandardProfile, bodyXml: string) {
@@ -91,5 +92,25 @@ describe("thể loại có tên loại (Đảng)", () => {
 
   it("tờ trình có Kính trình", () => {
     expect(findTemplate(HD05, "to-trinh")?.family).toBe("toTrinh");
+  });
+});
+
+describe("tạo văn bản có khung nội dung dựng sẵn", () => {
+  it.each(OUTLINES.map((outline) => [outline.label, outline] as const))("%s: khung thay đúng đoạn chỗ nội dung, không phát sinh lỗi thể thức, hai chuẩn", (label, outline) => {
+    // Giãn dòng Exactly đặt trực tiếp trên đoạn chỉ có ở chuẩn Đảng.
+    const nd30 = { styleId: "ND30NoiDung" };
+    const hd05 = { styleId: "HD05NoiDung", exactPt: 18 };
+    for (const [profile, body, xml] of [
+      [ND30, nd30, assembleDocumentBody(nd30Input(label, "XX"), nd30)],
+      [HD05, hd05, assemblePartyDocumentBody(partyInput(label), hd05)],
+    ] as const) {
+      expect(xml.split(markerParagraph(body))).toHaveLength(2);
+      const filled = xml.replace(markerParagraph(body), () => outlineForNewDocument(outline, profile.styles.prefix, body));
+      expect(filled.split(BODY_MARKER)).toHaveLength(2);
+      const { issues, model } = check(profile, filled);
+      expect(issues).toEqual([]);
+      const texts = model.blocks.flatMap((block) => (block.kind === "paragraph" ? [block.text] : []));
+      for (const line of outline.lines) if ("heading" in line) expect(texts).toContain(line.heading);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import type { ParagraphModel } from "../rules/docModel";
+import type { CellMerge, ParagraphModel } from "../rules/docModel";
 
 export type Severity = "error" | "warning";
 
@@ -77,6 +77,8 @@ export interface TableInfo {
   indentMm: number;
   /** Bảng không viền (khối đầu, khối cuối, bảng bố cục). */
   bordersNone: boolean;
+  /** Các ô gộp của bảng (chỉ có khi bảng có ô gộp). */
+  merges?: CellMerge[];
 }
 
 /** Số trang của một phần, đọc từ header và footer. */

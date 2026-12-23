@@ -43,6 +43,13 @@ export function subjectiveWords(doc: CheckDocument): Array<{ word: string; count
 
 /** Mục (đếm từ 0) add-in điền từ kết quả kiểm tra. */
 export const AUTO_ITEMS = { components: 4, placeholders: 7, subjective: 8, checked: 10 } as const;
+/** Mục add-in chỉ thấy được chỗ chưa đạt, không kết luận là đạt: có lỗi thì ghi vào, không có thì để người trình tự kiểm. */
+const FAIL_ONLY = [
+  { item: 0, prefix: "basis.library." },
+  { item: 3, prefix: "number." },
+  { item: 5, prefix: "table.tasks." },
+] as const;
+const MAX_NOTES = 3;
 
 /** Điền các mục add-in kiểm tra được; các mục khác giữ nguyên như người dùng đã chọn. */
 export function fillFromCheck(sheet: readonly SheetItem[], issues: readonly Issue[], doc: CheckDocument): SheetItem[] {
@@ -58,6 +65,13 @@ export function fillFromCheck(sheet: readonly SheetItem[], issues: readonly Issu
   next[AUTO_ITEMS.placeholders] = placeholders.length > 0 ? { result: "chua", note: `Còn ${placeholders.length} chỗ: ${[...new Set(placeholders.map((issue) => issue.actual ?? ""))].join(", ")}` } : { result: "dat", note: "" };
   next[AUTO_ITEMS.subjective] = { result: "", note: words.length > 0 ? `Cần xem lại: ${words.map(({ word, count }) => `"${word}" ${count} lần`).join(", ")}` : "Không thấy từ nào trong danh sách; hãy đọc lại vì danh sách không đủ mọi cách nói." };
   next[AUTO_ITEMS.checked] = { result: errors.length > 0 ? "chua" : "dat", note: errors.length > 0 ? `Còn ${errors.length} lỗi, ${warnings} cảnh báo` : warnings > 0 ? `Còn ${warnings} cảnh báo cần xem` : "" };
+  for (const { item, prefix } of FAIL_ONLY) {
+    const found = issues.filter((issue) => issue.ruleId.startsWith(prefix));
+    // Người trình đã tự kết luận mục này thì giữ nguyên.
+    if (found.length === 0 || next[item].result !== "") continue;
+    const more = found.length > MAX_NOTES ? ` Còn ${found.length - MAX_NOTES} chỗ khác, xem ở mục Kiểm lỗi.` : "";
+    next[item] = { result: "chua", note: found.slice(0, MAX_NOTES).map((issue) => issue.message).join(" ") + more };
+  }
   return next;
 }
 

@@ -11,6 +11,8 @@ export interface LegalBasis {
   /** Ngày kiểm tra hiệu lực gần nhất (yyyy-mm-dd); trống nếu chưa kiểm tra. */
   checkedOn: string;
   note: string;
+  /** Người dùng đánh dấu không còn dùng: "hết hiệu lực", "bị thay thế bởi …"; không có là còn dùng (có từ 1.0.28). */
+  replacedBy?: string;
 }
 
 const KEY = "nd30.canCu";
@@ -25,7 +27,7 @@ export function parseBases(value: unknown): LegalBasis[] {
   return value.filter((item): item is LegalBasis => {
     if (typeof item !== "object" || item === null) return false;
     const b = item as Record<string, unknown>;
-    return typeof b.id === "string" && typeof b.text === "string" && b.text.trim() !== "" && typeof b.checkedOn === "string" && (b.checkedOn === "" || isIsoDay(b.checkedOn)) && typeof b.note === "string";
+    return typeof b.id === "string" && typeof b.text === "string" && b.text.trim() !== "" && typeof b.checkedOn === "string" && (b.checkedOn === "" || isIsoDay(b.checkedOn)) && typeof b.note === "string" && (b.replacedBy === undefined || typeof b.replacedBy === "string");
   });
 }
 
@@ -62,7 +64,8 @@ export function updateBasis(store: KeyValueStore, id: string, change: Partial<Om
       if (b.id !== id) return b;
       const text = change.text === undefined ? b.text : cleanBasis(change.text) || b.text;
       const checkedOn = change.checkedOn === undefined ? b.checkedOn : isIsoDay(change.checkedOn) ? change.checkedOn : "";
-      return { id, text, checkedOn, note: change.note === undefined ? b.note : clean(change.note) };
+      const replacedBy = change.replacedBy === undefined ? b.replacedBy : clean(change.replacedBy);
+      return { id, text, checkedOn, note: change.note === undefined ? b.note : clean(change.note), ...(replacedBy ? { replacedBy } : {}) };
     }),
   );
 }
@@ -81,9 +84,10 @@ export function mergeBases(store: KeyValueStore, incoming: readonly LegalBasis[]
   return added.length;
 }
 
-export type BasisState = "unchecked" | "stale" | "ok";
+export type BasisState = "replaced" | "unchecked" | "stale" | "ok";
 
 export function basisState(basis: LegalBasis, today: string): BasisState {
+  if (basis.replacedBy) return "replaced";
   if (basis.checkedOn === "") return "unchecked";
   return daysBetween(basis.checkedOn, today) > RECHECK_DAYS ? "stale" : "ok";
 }

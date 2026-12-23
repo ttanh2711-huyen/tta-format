@@ -4,7 +4,8 @@ import { describeSnapshot, restoreSnapshot, takeSnapshot, type DocumentSnapshot 
 import { summarizeReport } from "../pipeline/runner";
 import type { FormatValues } from "../settings/formatOptions";
 import type { StyleSpec } from "../ooxml/styleSpecs";
-import { assembleDocumentBody } from "../ooxml/documentAssembler";
+import { assembleDocumentBody, markerParagraph, type BodyParagraph } from "../ooxml/documentAssembler";
+import { findOutline, outlineForNewDocument } from "../templates/khungNoiDung";
 import { QUOC_HIEU } from "../ooxml/headerBlock";
 import { PLACEHOLDERS } from "../templates/assumptions";
 import { mergeNoiNhan } from "../rules/reportRecipients";
@@ -93,6 +94,8 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
   const regulation = { chapters: "3", articles: "2", sections: false, attached: "", khoan: "1", diem: "0" };
   const signed = { lines: "", recipients: "", articles: "5" };
   const congress = { name: "" };
+  /** Dựng sẵn khung nội dung cho tờ trình, báo cáo, kế hoạch. */
+  let useOutline = true;
   /** Bản sao: đặt khối bản sao ngay sau văn bản đang mở (đúng Mẫu 3.1) hay tạo tài liệu mới. */
   const copy = { append: true };
   const partyReg: { top: PartyTopLevel; numbering: PartyNumbering } = { top: "Chương", numbering: "roman" };
@@ -152,6 +155,13 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         // Ô đã có sẵn giá trị thì chữ gợi ý (placeholder) không hiện; hiện thành nhãn để biết ô đó là gì.
         return create("div", { className: "nw-field" }, create("label", { className: "nw-label", htmlFor: el.id, textContent: el.placeholder }), el);
       };
+    const outline = entry && findOutline(entry.docTypeId);
+    if (outline) {
+      const use = create("input", { type: "checkbox", id: "nw-outline", checked: useOutline });
+      use.addEventListener("change", () => (useOutline = use.checked));
+      const headings = outline.lines.flatMap((line) => ("heading" in line ? [line.heading] : []));
+      formBox.append(create("label", {}, use, " Dựng sẵn khung nội dung"), create("p", { className: "note", textContent: `Các mục: ${headings.join("; ")}. Chỗ phải điền ghi "[…]". Bố cục theo cách bạn đang dùng, bỏ chọn thì để trống phần nội dung.` }));
+    }
     if (entry?.family === "form") {
       const smallForm = findSmallForm(entry.docTypeId);
       const exact = profile.headerKind === "quocHieu" ? smallForm?.nd30Lines : undefined;
@@ -301,6 +311,12 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     }
   }
 
+  /** Thay đoạn chỗ nội dung bằng khung nội dung của loại văn bản, nếu người dùng để dựng sẵn. */
+  function withOutline(entry: TemplateEntry | undefined, profile: StandardProfile, body: BodyParagraph, xml: string): string {
+    const outline = useOutline && entry ? findOutline(entry.docTypeId) : undefined;
+    return outline ? xml.replace(markerParagraph(body), () => outlineForNewDocument(outline, profile.styles.prefix, body)) : xml;
+  }
+
   async function onCreate(confirmed: boolean): Promise<void> {
     if (busy) return;
     // Mục còn trống được điền chữ giả định để vẫn tạo được văn bản theo mẫu (T26); người dùng sửa ngay trong văn bản.
@@ -445,7 +461,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       parts = { buildBody: () => assembleDecisionBody(document, decisionInput), headText: QUOC_HIEU, signerName: footer.input.signerName, numberingXml: decisionNumberingXml(decisionInput) };
     } else if (header.kind === "quocHieu" && footer.kind === "quocHieu") {
       const document = { header: header.input, title: header.titleInput, footer: footer.input };
-      parts = { buildBody: (body) => assembleDocumentBody(document, body), headText: QUOC_HIEU, signerName: footer.input.signerName };
+      parts = { buildBody: (body) => withOutline(entry, profile, body, assembleDocumentBody(document, body)), headText: QUOC_HIEU, signerName: footer.input.signerName };
     } else if (header.kind === "dang" && footer.kind === "dang" && entry?.family === "regulation") {
       if (!header.titleInput || header.titleInput.variant === "congVan") {
         show("error", "Ở Khối đầu hãy chọn thể loại (không phải công văn) và nhập trích yếu.");
@@ -467,7 +483,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       };
     } else if (header.kind === "dang" && footer.kind === "dang") {
       const document = { header: header.input, title: header.titleInput, footer: footer.input };
-      parts = { buildBody: (body) => assemblePartyDocumentBody(document, body), headText: profile.identifyingTitle, signerName: footer.input.signerName };
+      parts = { buildBody: (body) => withOutline(entry, profile, body, assemblePartyDocumentBody(document, body)), headText: profile.identifyingTitle, signerName: footer.input.signerName };
     } else {
       show("error", "Khối đầu và Khối cuối không cùng một chuẩn; hãy tải lại add-in.");
       return;

@@ -733,6 +733,14 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Đợt 3: kho căn cứ, phiếu kiểm trước khi trình, sổ văn bản đến có nhắc hạn
 - [ ] Thủ công trong Word: đọc và sửa số trang qua header, footer; đặt khối bản sao cuối văn bản nhiều trang; chèn căn cứ tại con trỏ; tìm và thay dấu cách thừa
 
+### T31: Gói 1, soạn và kiểm nội dung (1.0.28)
+- [x] Khung nội dung tờ trình, báo cáo, kế hoạch (`src/templates/khungNoiDung.ts`), khi tạo mới và tại con trỏ
+- [x] Bảng phân công nhiệm vụ; báo ô trống, cột thiếu (`src/checker/taskRules.ts`)
+- [x] So bản gốc với bản sửa (`src/compare`, `src/office/highlight.ts`, `src/ui/ComparePanel.ts`)
+- [x] Soát số liệu trong bảng (`src/checker/numberRules.ts`), đọc ô gộp (`merges` trong `docModel`)
+- [x] Đối chiếu căn cứ với kho, đánh dấu không còn dùng (`src/checker/basisLibraryRules.ts`)
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

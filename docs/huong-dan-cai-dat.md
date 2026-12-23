@@ -33,10 +33,10 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 | Tab | Mục con |
 |---|---|
 | **Nhanh** | Việc hay làm, mỗi việc một lần bấm. *Chạy ngay* (sáu ô): Định dạng phần tô đen, Kiểm tra văn bản, Sửa nhanh, Thiết lập trang, Đánh số trang, Cài bộ style. *Mở mục* (các viên nhỏ): Tạo văn bản mới, Tạo mẫu, Khối đầu, Sửa khối đầu cũ, Khối cuối, Chỉnh toàn bộ, Hồ sơ cơ quan. Rê chuột lên ô để xem mô tả |
-| **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (dấu khẩn, phụ lục) |
+| **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (khung nội dung, bảng phân công, dấu khẩn, phụ lục), Căn cứ |
 | **Khối** | Khối đầu, Khối cuối |
 | **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
-| **Kiểm tra** | Kiểm tra lỗi, Chỉnh toàn bộ |
+| **Kiểm tra** | Kiểm lỗi, Chỉnh toàn bộ, Phiếu trình, So bản, Tên cũ |
 | **Cơ quan** | Hồ sơ (cả xuất nhập cấu hình), Sổ văn bản, Môi trường, Thử nghiệm |
 
 Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ tab và mục con bạn mở lần trước. Dùng phím mũi tên trái, phải, Home, End để chuyển tab hoặc mục con. Kết quả kiểm tra gom lỗi cùng loại thành một nhóm, xếp theo khu vực (trang, phông, đoạn văn, khối đầu, căn cứ, khối cuối, viết hoa); bấm nhóm để xem từng chỗ, sửa từng chỗ hoặc **Sửa cả nhóm**.
@@ -58,8 +58,13 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
 - **Kiểm tra văn bản**: liệt kê lỗi thể thức theo chuẩn đang chọn; "Sửa" từng lỗi hoặc "Sửa tất cả" có xem trước và hoàn tác; "Sửa nhanh" chạy Chỉnh toàn bộ rồi Sửa tất cả chỉ bằng một nút (hoàn tác được); "Xuất báo cáo" để lưu danh sách lỗi, mở được thành tệp Word.
 - **Thành phần còn thiếu** (tab Kiểm tra): báo thiếu quốc hiệu, tiêu ngữ, số, địa danh ngày tháng, tên loại, trích yếu, Kính gửi, Nơi nhận, họ tên người ký, số trang; báo chỗ còn `[…]`, `[TẠO]`, `[LÁCH]`.
 - **Tên cũ** (tab Kiểm tra): nhập mỗi dòng `Tên cũ => Tên mới`; khi kiểm tra, chỗ còn tên cũ được báo. Chỗ đang viện dẫn văn bản có số hiệu chỉ nhắc, không sửa. Sửa nhanh không tự đổi tên.
-- **Phiếu trình** (tab Kiểm tra): 11 mục tự kiểm trước khi trình. Bấm **Điền từ kết quả kiểm tra** để điền mục 5, 8, 9, 11; các mục còn lại bạn tự đánh giá. Mở thành bảng Word hoặc Excel để kèm hồ sơ.
+- **Phiếu trình** (tab Kiểm tra): 11 mục tự kiểm trước khi trình. Bấm **Điền từ kết quả kiểm tra** để điền mục 5, 8, 9, 11; mục 1, 4, 6 chỉ ghi khi thấy chỗ chưa đạt; các mục còn lại bạn tự đánh giá. Mở thành bảng Word hoặc Excel để kèm hồ sơ.
 - **Căn cứ** (tab Soạn): kho căn cứ bạn tự nhập kèm ngày kiểm tra hiệu lực; nhắc khi chưa kiểm tra hoặc quá 180 ngày. Chọn nhiều căn cứ rồi chèn dưới đoạn đang đặt con trỏ, hoặc chọn ngay khi tạo quyết định. Add-in không tra cứu hiệu lực.
+- **Khung nội dung** (tờ trình, báo cáo, kế hoạch): khi tạo văn bản mới, để chọn **Dựng sẵn khung nội dung**; văn bản đang soạn thì vào tab Soạn, mục Chèn thêm. Chỗ phải điền ghi `[…]`. Bố cục là cách trình bày của bạn, không phải mẫu bắt buộc.
+- **Bảng phân công nhiệm vụ** (tab Soạn, mục Chèn thêm): đủ cột chủ trì, phối hợp, thời hạn, sản phẩm. Khi kiểm tra, ô trống và cột thiếu được báo, kể cả bảng bạn tự kẻ.
+- **So bản** (tab Kiểm tra): chọn tệp gốc `.docx`, hoặc bấm **Chụp bản đang mở** trước khi sửa. Bấm **So sánh**, xem danh sách, rồi **Tô vàng phần thêm, sửa** và mở **bảng tóm tắt** (cột Lý do sửa để bạn ghi). Chỗ không xác định chắc được vị trí thì không tô và được nêu ra. Chỉ so phần chữ của thân văn bản. Nên chấp nhận hoặc từ chối hết Track Changes trước khi so. Trước khi trình, bấm **Bỏ tô nền cả văn bản**.
+- **Soát số liệu** (khi kiểm tra): báo dòng tổng khác tổng các dòng, cột thiếu đơn vị tính, bảng của báo cáo thiếu mốc chốt số, tổng trong lời văn khác tổng trong bảng. Bảng không đọc chắc được (cột lẫn chữ, nhiều đơn vị tính) thì bỏ qua, nên không báo lỗi chưa có nghĩa là số đã đúng.
+- **Đối chiếu căn cứ** (khi kiểm tra): so theo số hiệu với kho căn cứ; báo căn cứ chưa có trong kho, chưa kiểm tra hoặc kiểm tra đã lâu, khác ngày ban hành, hoặc bạn đã ghi **Không còn dùng**. Kho trống thì không báo.
 - **Sổ văn bản đến** (tab Cơ quan, mục Sổ văn bản): nhập văn bản đến, thời hạn, tiến độ; xuất sổ đăng ký (10 cột) và sổ theo dõi giải quyết (7 cột) theo Phụ lục IV. Tab Nhanh nhắc văn bản quá hạn hoặc còn 3 ngày; chỉ nhắc khi đang mở bảng add-in.
 - **Bản sao y, sao lục, trích sao**: mở văn bản cần sao, chọn loại ở tab Soạn rồi bấm; khối bản sao đặt ngay sau văn bản theo Mẫu 3.1. Bản sao điện tử (Mẫu 3.2) do phần mềm ký số ghi.
 - **Sổ đăng ký văn bản đi** (tab Cơ quan, mục Sổ văn bản): mỗi lần tạo văn bản, add-in ghi một dòng (số, ký hiệu, ngày tháng, tên loại, trích yếu, nơi nhận, người ký); bấm **Ghi thêm** để điền người nhận bản lưu, số lượng bản, ngày chuyển, ký nhận, ghi chú. Bảng xuất đủ 10 cột theo Phụ lục IV Nghị định 30; xem theo năm, xoá dòng, **Tải Excel (.xlsx)** hoặc **Mở bảng trong Word** để in, lưu.

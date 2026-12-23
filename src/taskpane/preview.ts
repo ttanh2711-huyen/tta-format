@@ -33,6 +33,7 @@ const SAMPLE_ISSUES: Issue[] = [
 ];
 
 mountApp({
+  readOpen: () => Promise.resolve(["I. Tình hình chung", "Trong quý, đơn vị kiểm tra 12 tuyến đê.", "II. Kết quả thực hiện", "Đã xử lý 5 điểm sạt lở và bàn giao cho xã quản lý."].map((text, index) => ({ index, text }))),
   check: () => Promise.resolve(SAMPLE_ISSUES),
   review: () => Promise.resolve({ doc: { pages: [], paragraphs: [{ index: 0, inTable: false, resolved: { kind: "paragraph", text: "Kết quả rất tốt." } }] }, issues: SAMPLE_ISSUES }),
 });

@@ -35,7 +35,7 @@ export function mountReviewSheet(container: HTMLElement, deps: ReviewSheetDeps):
       const { doc, issues } = await (deps.review ? deps.review(profile) : reviewDocument(profile, deps.ruleOptions()));
       sheet = fillFromCheck(sheet, issues, doc);
       render();
-      show("ok", "Đã điền mục 5, 8, 9, 11 từ kết quả kiểm tra. Các mục còn lại bạn tự kiểm.");
+      show("ok", "Đã điền mục 5, 8, 9, 11; mục 1, 4, 6 chỉ ghi khi thấy chỗ chưa đạt. Các mục còn lại bạn tự kiểm.");
     } catch (error) {
       show("error", `Không đọc được văn bản: ${errorText(error)}`);
     } finally {
@@ -79,7 +79,7 @@ export function mountReviewSheet(container: HTMLElement, deps: ReviewSheetDeps):
       { id: "rs-reset" },
     );
     body.replaceChildren(
-      create("p", { className: "note", textContent: "Add-in chỉ điền được mục 5, 8, 9, 11. Căn cứ, thẩm quyền, người ký và số liệu bạn tự kiểm; add-in không kết luận thay." }),
+      create("p", { className: "note", textContent: "Add-in điền mục 5, 8, 9, 11. Mục 1, 4, 6 (căn cứ, số liệu, phân công) chỉ ghi khi thấy chỗ chưa đạt, không tự ghi là đạt. Thẩm quyền và người ký bạn tự kiểm." }),
       create("label", {}, "Văn bản trình", title),
       create("div", { className: "rp-actions" }, fill, reset),
       status,

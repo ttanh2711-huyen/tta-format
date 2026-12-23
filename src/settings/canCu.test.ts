@@ -37,6 +37,20 @@ describe("kho căn cứ", () => {
     expect(listBases(store)).toEqual([]);
   });
 
+  it("đánh dấu không còn dùng, bỏ đánh dấu; dữ liệu cũ không có trường này vẫn đọc được và đi kèm xuất nhập", () => {
+    const store = memoryStore();
+    addBases(store, ["Căn cứ A"], "2026-12-01");
+    const [basis] = listBases(store);
+    expect(basis).not.toHaveProperty("replacedBy");
+    updateBasis(store, basis.id, { replacedBy: " hết hiệu lực " });
+    expect(basisState(listBases(store)[0], "2026-12-23")).toBe("replaced");
+    const other = memoryStore();
+    importConfig(other, exportConfig(store));
+    expect(listBases(other)[0].replacedBy).toBe("hết hiệu lực");
+    updateBasis(store, basis.id, { replacedBy: "" });
+    expect(basisState(listBases(store)[0], "2026-12-23")).toBe("ok");
+  });
+
   it("dòng chèn: dấu ; và . theo chuẩn, chuẩn Đảng có gạch đầu dòng", () => {
     expect(basisInsertLines(["Căn cứ A;", "Căn cứ B"], false)).toEqual(["Căn cứ A;", "Căn cứ B."]);
     expect(basisInsertLines(["Căn cứ A", "- Căn cứ B."], true)).toEqual(["- Căn cứ A;", "- Căn cứ B."]);

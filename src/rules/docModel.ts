@@ -46,6 +46,15 @@ export interface TableModel {
   bordersNone: boolean;
   /** hàng → ô → các đoạn trong ô. */
   rows: ParagraphModel[][][];
+  /** Chỉ các ô gộp: chiếm nhiều cột (`span`) hoặc là phần nối tiếp của ô gộp dọc (`continued`); không có nếu bảng không gộp ô. */
+  merges?: CellMerge[];
+}
+
+export interface CellMerge {
+  row: number;
+  col: number;
+  span: number;
+  continued: boolean;
 }
 
 export interface PageModel {
@@ -221,14 +230,24 @@ function readTable(xml: string): TableModel {
   const borders = /<w:tblBorders>([\s\S]*?)<\/w:tblBorders>/.exec(tblPr)?.[1];
   const sides = borders ? [...borders.matchAll(/<w:(?:top|left|bottom|right|insideH|insideV)\b[^>]*>/g)].map((m) => attr(m[0], "val")) : [];
   const grid = [...(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(xml)?.[1] ?? "").matchAll(/<w:gridCol\b[^>]*>/g)].map((m) => twipsToMm(Number(attr(m[0], "w"))));
+  const rowsXml = elements(xml.replace(/<w:tblPr>[\s\S]*?<\/w:tblPr>/, ""), "tr").map((row) => elements(row, "tc"));
+  const merges: CellMerge[] = [];
+  rowsXml.forEach((cells, row) =>
+    cells.forEach((cell, col) => {
+      const tcPr = /^<w:tc(?:\s[^>]*)?>\s*<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cell)?.[1] ?? "";
+      const span = Number(attr(firstTag(tcPr, "gridSpan") ?? "", "val") ?? 1);
+      const vMerge = firstTag(tcPr, "vMerge");
+      const continued = vMerge !== undefined && attr(vMerge, "val") !== "restart";
+      if (span > 1 || continued) merges.push({ row, col, span, continued });
+    }),
+  );
   const table: TableModel = {
     kind: "table",
     columnsMm: grid,
     bordersNone: sides.length > 0 && sides.every((value) => value === "none" || value === "nil"),
-    rows: elements(xml.replace(/<w:tblPr>[\s\S]*?<\/w:tblPr>/, ""), "tr").map((row) =>
-      elements(row, "tc").map((cell) => elements(cell.replace(/<w:tcPr>[\s\S]*?<\/w:tcPr>/, ""), "p").map(readParagraph)),
-    ),
+    rows: rowsXml.map((cells) => cells.map((cell) => elements(cell.replace(/<w:tcPr>[\s\S]*?<\/w:tcPr>/, ""), "p").map(readParagraph))),
   };
+  if (merges.length > 0) table.merges = merges;
   if (width && attr(width, "type") === "dxa") table.widthMm = twipsToMm(Number(attr(width, "w")));
   if (indent) table.indentMm = twipsToMm(Number(attr(indent, "w")));
   return table;
