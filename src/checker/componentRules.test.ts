@@ -116,6 +116,13 @@ describe("thiếu thành phần thể thức", () => {
     }
   });
 
+  it("công văn của Đảng ghi \"về việc\" không có V/v: không báo; bỏ trích yếu thì báo", () => {
+    const partyLetter = docOf(assemblePartyDocumentBody({ ...PARTY, title: undefined, header: { ...PARTY.header, subjectRow: { text: "về việc cử cán bộ dự hội nghị", sizePt: 12 }, recipientsRow: { label: "Kính gửi:", lines: ["Đảng ủy A"], sizePt: 14 } } }));
+    expect(ids(partyLetter, HD05)).toEqual([]);
+    expect(ids(drop(partyLetter, /^về việc/), HD05)).toEqual(["missing.tenLoai"]);
+    expect(ids(drop(partyLetter, /^Kính gửi/), HD05)).toEqual(["missing.kinhGui"]);
+  });
+
   it("tệp không có khối đầu (phụ lục rời) chỉ nhận một cảnh báo; tài liệu trống không báo", () => {
     const plain = docOf("<w:p><w:r><w:t>PHỤ LỤC I</w:t></w:r></w:p><w:p><w:r><w:t>Danh sách các xã.</w:t></w:r></w:p>");
     expect(checkMissingComponents(plain, ND30).map((i) => [i.ruleId, i.severity])).toEqual([["missing.header", "warning"]]);

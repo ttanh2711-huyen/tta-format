@@ -16,6 +16,8 @@ const NOI_NHAN = /^nơi nhận\s*:?$/i;
 const SO = /^Số\s*:?\s*\d*\s*[/-]|^Số\s*:/u;
 const DATE = /^[^,]{1,60},\s*ngày\b.*\btháng\b.*\bnăm\b/u;
 const VV = /^V\/v\b/iu;
+/** Công văn của Đảng ghi "về việc …" dưới số và ký hiệu, không dùng "V/v". */
+const VE_VIEC = /^về việc\b/iu;
 const KINH_GUI = /^Kính\s+(?:gửi|trình)\b/iu;
 /** Đoạn đứng sau tên loại mà không thể là trích yếu. */
 const NOT_SUBJECT = /^(?:Kính\s+(?:gửi|trình)|Căn cứ|Theo đề nghị|Điều\s+\d|Chương\s|Phần\s|[IVX]+\.|\d+\.)/u;
@@ -37,11 +39,20 @@ export function isSignerMissing(signCell: readonly CheckParagraph[]): boolean {
   return text === text.toUpperCase() && POSITION_WORDS.test(`${text} `);
 }
 
-/** Ô chữ ký (các đoạn có chữ) đứng cùng hàng với ô "Nơi nhận". */
-function signCellOf(doc: CheckDocument, noiNhan: CheckParagraph): CheckParagraph[] {
+/** Các ô chữ ký (đoạn có chữ): cùng hàng với ô "Nơi nhận", hoặc hàng ngay trên khi nhiều cơ quan cùng ký và "Nơi nhận" nằm riêng một hàng. */
+function signCellsOf(doc: CheckDocument, noiNhan: CheckParagraph): CheckParagraph[][] {
   const at = noiNhan.table;
   if (!at) return [];
-  return doc.paragraphs.filter((p) => p.table?.index === at.index && p.table.row === at.row && p.table.col !== at.col && textOf(p) !== "");
+  const cellsOfRow = (row: number): CheckParagraph[][] => {
+    const cells = new Map<number, CheckParagraph[]>();
+    for (const p of doc.paragraphs) {
+      if (p.table?.index !== at.index || p.table.row !== row || (row === at.row && p.table.col === at.col) || textOf(p) === "") continue;
+      cells.set(p.table.col, [...(cells.get(p.table.col) ?? []), p]);
+    }
+    return [...cells.values()];
+  };
+  const beside = cellsOfRow(at.row);
+  return beside.length > 0 ? beside : cellsOfRow(at.row - 1);
 }
 
 /** Tên loại: dòng in hoa ngoài bảng, bắt đầu bằng một tên loại của chuẩn. */
@@ -74,7 +85,7 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
   const hasTitle = has((t) => matchTitle(t, profile.identifyingTitle) !== "no");
   const hasSo = has((t) => SO.test(t));
   const hasDate = has((t) => DATE.test(t));
-  const letter = has((t) => VV.test(t));
+  const letter = filled.some((p) => VV.test(textOf(p)) || (!gov && p.inTable && VE_VIEC.test(textOf(p))));
 
   if (!hasTitle && !hasSo && !hasDate) {
     add(first, "header", "Không thấy khối đầu văn bản (quốc hiệu hoặc tiêu đề, tên cơ quan, số, ngày tháng). Nếu đây là phụ lục hoặc văn bản ban hành kèm theo để ở tệp riêng thì bỏ qua.", source(gov ? "quocHieu" : "tieuDe"), "warning");
@@ -84,7 +95,7 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
     if (!hasSo && !startsWithAny(titleText, NO_NUMBER)) add(first, "so", `Thiếu số và ký hiệu văn bản (${gov ? '"Số: …/…"' : '"Số …-…/…"'}). Chưa có số thì vẫn phải có dòng này để điền khi phát hành.`, source(gov ? "so" : "soKyHieu"));
     if (!hasDate) add(first, "date", 'Thiếu địa danh và thời gian ban hành ("Địa danh, ngày … tháng … năm …").', source("diaDanhNgayThang"));
     if (!title && !letter) {
-      add(first, "tenLoai", 'Không thấy tên loại văn bản (dòng in hoa như "BÁO CÁO", "QUYẾT ĐỊNH") và cũng không có trích yếu "V/v …" của công văn.', source(gov ? "tenLoai" : "theLoai"));
+      add(first, "tenLoai", 'Không thấy tên loại văn bản (dòng in hoa như "BÁO CÁO", "QUYẾT ĐỊNH") và cũng không có trích yếu của công văn.', source(gov ? "tenLoai" : "theLoai"));
     } else if (title && titleText.length < 40 && !startsWithAny(titleText, NO_SUBJECT)) {
       const next = doc.paragraphs.find((p) => p.index > title.index && textOf(p) !== "");
       if (!next || next.inTable || NOT_SUBJECT.test(textOf(next))) add(title, "trichYeu", `Thiếu trích yếu nội dung dưới tên loại "${titleText}".`, source("trichYeu"));
@@ -99,9 +110,9 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
       add(filled[filled.length - 1], "noiNhan", 'Thiếu "Nơi nhận" ở cuối văn bản.', source(gov ? "noiNhanTieuDe" : "noiNhanTu"));
     }
     if (noiNhan?.table) {
-      const sign = signCellOf(doc, noiNhan);
-      if (sign.length === 0) add(noiNhan, "nguoiKy", "Thiếu chức vụ và họ tên người ký bên cạnh nơi nhận.", source(gov ? "quyenHanChucVu" : "chucVu"));
-      else if (isSignerMissing(sign)) add(sign[sign.length - 1], "hoTen", "Thiếu họ và tên người ký dưới chức vụ.", source(gov ? "hoTenNguoiKy" : "hoTen"));
+      const cells = signCellsOf(doc, noiNhan);
+      if (cells.length === 0) add(noiNhan, "nguoiKy", "Thiếu chức vụ và họ tên người ký bên cạnh nơi nhận.", source(gov ? "quyenHanChucVu" : "chucVu"));
+      for (const sign of cells) if (isSignerMissing(sign)) add(sign[sign.length - 1], "hoTen", "Thiếu họ và tên người ký dưới chức vụ.", source(gov ? "hoTenNguoiKy" : "hoTen"));
     }
   }
   return issues;

@@ -1,6 +1,6 @@
 import { buildCheckDocument } from "../checker/documentModel";
 import { runChecks } from "../checker/engine";
-import { headerFooterRules } from "../checker/ruleSets";
+import { headerFooterRules, reviewRules } from "../checker/ruleSets";
 import { expectMatchesGolden } from "../ooxml/__golden__/golden";
 import { BODY_MARKER, type AssembleInput } from "../ooxml/documentAssembler";
 import { multiSignFromOptions } from "../ooxml/multiSignBlock";
@@ -34,7 +34,7 @@ function paragraphsOf(xml: string): ParagraphModel[] {
 function issuesOf(bodyXml: string) {
   const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyXml.replace(BODY_MARKER, "")}</w:body></w:document>`;
   const styles = parseStyleTable(`<w:styles>${toStyleDefinitionsXml(buildStyleSpecs(ND30))}</w:styles>`);
-  return runChecks(buildCheckDocument(extractDocModel({ documentXml: xml }), styles, []), ND30, headerFooterRules(ND30));
+  return runChecks(buildCheckDocument(extractDocModel({ documentXml: xml }), styles, []), ND30, [...headerFooterRules(ND30), ...reviewRules()]).filter((issue) => issue.ruleId !== "text.placeholder");
 }
 
 const sign = (parties: Parameters<typeof multiSignFromOptions>[2]["parties"], recipients: string[] = []) => multiSignFromOptions(ND30, {}, { parties, recipients, luu: "" });
