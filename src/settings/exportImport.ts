@@ -11,6 +11,8 @@ import { listIncoming, mergeIncoming, parseIncoming, type IncomingEntry } from "
 import { dossiers, type Dossier } from "./hoSoTrinh";
 import { meetings, type Meeting } from "./cuocHop";
 import { tasks, type Task } from "./nhiemVu";
+import { tthcFiles, type TthcFile } from "./hoSoTTHC";
+import { isoDocs, type IsoDoc } from "./taiLieuIso";
 import { specialDays, type SpecialDay } from "./ngayLamViec";
 import { rounds, type Round } from "../tongHop/tongHop";
 import { listOldNames, mergeOldNames, parseOldNames } from "./tenCu";
@@ -52,6 +54,9 @@ export interface ConfigFile {
   /** Cuộc họp và nhiệm vụ được giao (có từ 1.0.29). */
   meetings?: Meeting[];
   tasks?: Task[];
+  /** Hồ sơ thủ tục hành chính và danh mục tài liệu ISO (có từ 1.0.30). */
+  tthc?: TthcFile[];
+  isoDocs?: IsoDoc[];
 }
 
 function readJson(store: KeyValueStore, key: string): unknown {
@@ -113,6 +118,8 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     rounds: rounds.list(store),
     meetings: meetings.list(store),
     tasks: tasks.list(store),
+    tthc: tthcFiles.list(store),
+    isoDocs: isoDocs.list(store),
   };
   return JSON.stringify(file, null, 2);
 }
@@ -139,11 +146,14 @@ export interface ImportReport {
   /** Số cuộc họp, nhiệm vụ mới được thêm. */
   meetings: number;
   tasks: number;
+  /** Số hồ sơ thủ tục hành chính, tài liệu ISO mới được thêm. */
+  tthc: number;
+  isoDocs: number;
   /** Mục bị bỏ qua kèm lý do. */
   skipped: string[];
 }
 
-const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, dossiers: 0, specialDays: 0, rounds: 0, meetings: 0, tasks: 0, skipped: [] };
+const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, dossiers: 0, specialDays: 0, rounds: 0, meetings: 0, tasks: 0, tthc: 0, isoDocs: 0, skipped: [] };
 
 /**
  * Nhập cấu hình, gộp vào cấu hình hiện có: hồ sơ và preset trùng `id` được thay bằng bản trong file, mục mới được thêm,
@@ -254,6 +264,8 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   report.rounds = rounds.merge(store, rounds.parse(file.rounds));
   report.meetings = meetings.merge(store, meetings.parse(file.meetings));
   report.tasks = tasks.merge(store, tasks.parse(file.tasks));
+  report.tthc = tthcFiles.merge(store, tthcFiles.parse(file.tthc));
+  report.isoDocs = isoDocs.merge(store, isoDocs.parse(file.isoDocs));
   report.oldNames = mergeOldNames(store, parseOldNames(file.oldNames));
   if (STANDARDS.some((s) => s.id === file.defaultStandard)) saveDefaultStandard(store, file.defaultStandard as StandardId);
   return report;

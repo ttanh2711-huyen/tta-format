@@ -69,18 +69,64 @@ export interface TableDocxOptions {
   widths?: readonly number[];
   /** Chiều cao tối thiểu của hàng dữ liệu (chỗ ký tên). */
   minRowMm?: number;
+  /** Phần đầu bảng nhiều tầng, thay cho dòng đầu của `rows`; ô gộp `cols` cột, `rows` hàng. */
+  head?: ReadonlyArray<ReadonlyArray<HeadCell>>;
+  /** Cỡ chữ trong bảng (pt), mặc định 12. */
+  sizePt?: number;
+}
+
+export interface HeadCell {
+  text: string;
+  cols?: number;
+  rows?: number;
+}
+
+/** Đặt ô của phần đầu bảng vào lưới: mỗi hàng là các ô theo thứ tự cột, ô bị gộp dọc từ hàng trên có `cont`. */
+export function layoutHead(head: ReadonlyArray<ReadonlyArray<HeadCell>>): Array<Array<{ text: string; col: number; cols: number; merge?: "start" | "cont" }>> {
+  const open = new Map<number, { cols: number; left: number }>();
+  return head.map((cells) => {
+    const row: Array<{ text: string; col: number; cols: number; merge?: "start" | "cont" }> = [];
+    const queue = [...cells];
+    let col = 0;
+    for (;;) {
+      const above = open.get(col);
+      if (above) {
+        row.push({ text: "", col, cols: above.cols, merge: "cont" });
+        if (above.left === 1) open.delete(col);
+        else open.set(col, { ...above, left: above.left - 1 });
+        col += above.cols;
+        continue;
+      }
+      const cell = queue.shift();
+      if (!cell) {
+        // Hết ô mới nhưng bên phải còn ô gộp dọc thì đi tiếp.
+        const next = [...open.keys()].filter((c) => c > col).sort((a, b) => a - b)[0];
+        if (next === undefined) return row;
+        col = next;
+        continue;
+      }
+      const cols = cell.cols ?? 1;
+      const rows = cell.rows ?? 1;
+      row.push({ text: cell.text, col, cols, ...(rows > 1 ? { merge: "start" as const } : {}) });
+      if (rows > 1) open.set(col, { cols, left: rows - 1 });
+      col += cols;
+    }
+  });
 }
 
 /** Tài liệu Word (mặc định khổ ngang) có tiêu đề và một bảng kẻ ô (dòng đầu đậm), ví dụ sổ đăng ký văn bản đi (T27). */
 export function buildTableDocx(title: string, rows: readonly (readonly string[])[], options: TableDocxOptions = {}): Uint8Array {
   const { widths, minRowMm } = options;
   const border = ["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join("");
-  const cell = (text: string, bold: boolean, col: number): string =>
-    `<w:tc><w:tcPr>${widths ? `<w:tcW w:w="${widths[col] * 50}" w:type="pct"/>` : '<w:tcW w:w="0" w:type="auto"/>'}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${bold ? "<w:b/>" : ""}<w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p></w:tc>`;
+  const widthOf = (col: number, cols: number): number => (widths ?? []).slice(col, col + cols).reduce((sum, width) => sum + width, 0);
+  const cell = (text: string, bold: boolean, col: number, head?: { cols: number; merge?: "start" | "cont" }): string =>
+    `<w:tc><w:tcPr>${widths ? `<w:tcW w:w="${Math.round(widthOf(col, head?.cols ?? 1) * 50)}" w:type="pct"/>` : '<w:tcW w:w="0" w:type="auto"/>'}${head && head.cols > 1 ? `<w:gridSpan w:val="${head.cols}"/>` : ""}${head?.merge ? `<w:vMerge${head.merge === "start" ? ' w:val="restart"' : ""}/>` : ""}${head ? '<w:vAlign w:val="center"/>' : ""}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/>${head ? '<w:jc w:val="center"/>' : ""}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${bold ? "<w:b/>" : ""}<w:sz w:val="${Math.round((options.sizePt ?? 12) * 2)}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p></w:tc>`;
   const textTwips = (options.landscape ?? true) ? 14854 : 9922;
   const grid = widths ? `<w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${Math.round((width * textTwips) / 100)}"/>`).join("")}</w:tblGrid>` : "";
   const rowProps = `<w:trPr><w:cantSplit/>${minRowMm === undefined ? "" : `<w:trHeight w:val="${Math.round((minRowMm * 1440) / 25.4)}"/>`}</w:trPr>`;
-  const table = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblLayout w:type="${widths ? "fixed" : "autofit"}"/></w:tblPr>${grid}${rows.map((row, r) => `<w:tr>${r === 0 ? "<w:trPr><w:tblHeader/></w:trPr>" : rowProps}${row.map((text, col) => cell(text, r === 0, col)).join("")}</w:tr>`).join("")}</w:tbl>`;
+  const headProps = "<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>";
+  const headXml = options.head ? layoutHead(options.head).map((row) => `<w:tr>${headProps}${row.map((c) => cell(c.text, true, c.col, c)).join("")}</w:tr>`).join("") : "";
+  const table = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblLayout w:type="${widths ? "fixed" : "autofit"}"/></w:tblPr>${grid}${headXml}${(options.head ? [] : rows.slice(0, 1)).concat(rows.slice(1)).map((row, r) => `<w:tr>${r === 0 && !options.head ? "<w:trPr><w:tblHeader/></w:trPr>" : rowProps}${row.map((text, col) => cell(text, r === 0 && !options.head, col)).join("")}</w:tr>`).join("")}</w:tbl>`;
   const heading = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${escapeXml(title)}</w:t></w:r></w:p>`;
   return packDocx(documentOf(`${heading}${(options.intro ?? []).map((line) => paragraph(line)).join("")}${table}<w:p/>`, options.landscape ?? true));
 }

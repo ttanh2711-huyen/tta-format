@@ -37,7 +37,7 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 | **Khối** | Khối đầu, Khối cuối |
 | **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
 | **Kiểm tra** | Kiểm lỗi, Chỉnh toàn bộ, Phiếu trình, So bản, Tên cũ |
-| **Theo dõi** | Trình duyệt, Sổ văn bản, Nhiệm vụ, Tổng hợp, Tính hạn |
+| **Theo dõi** | Trình duyệt, Sổ văn bản, Nhiệm vụ, Hồ sơ TTHC, Tài liệu ISO, Tổng hợp, Tính hạn |
 | **Cơ quan** | Hồ sơ (cả xuất nhập cấu hình), Môi trường, Thử nghiệm |
 
 Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ tab và mục con bạn mở lần trước. Dùng phím mũi tên trái, phải, Home, End để chuyển tab hoặc mục con. Kết quả kiểm tra gom lỗi cùng loại thành một nhóm, xếp theo khu vực (trang, phông, đoạn văn, khối đầu, căn cứ, khối cuối, viết hoa); bấm nhóm để xem từng chỗ, sửa từng chỗ hoặc **Sửa cả nhóm**.
@@ -74,6 +74,14 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - Sau cuộc họp: bấm **Sửa** để ghi kết luận, ghi nhiệm vụ vào sổ, rồi tạo thông báo kết luận; bảng phân công lấy từ sổ.
   - Giấy mời và biên bản theo Mẫu 1.7, 1.9 Nghị định 30. Bố cục chương trình họp, thông báo kết luận và các văn bản họp theo chuẩn Đảng là cách trình bày đề xuất, cần đối chiếu cách làm của cơ quan.
 - **Nhiệm vụ** (tab Theo dõi): mở thông báo kết luận, kế hoạch hoặc công văn có bảng phân công, bấm **Đọc bảng phân công đang mở**, chọn nhiệm vụ rồi đưa vào sổ. Đọc lại cùng văn bản không ghi trùng. Nhiệm vụ có ngày hạn được nhắc ở tab Nhanh; hạn kiểu "Quý I", "thường xuyên" giữ nguyên chữ, không tự quy ra ngày nên không nhắc. Bảng tiến độ mở trong Word hoặc tải Excel.
+- **Hồ sơ TTHC** (tab Theo dõi): sổ để tự theo dõi và đối chiếu, không thay Hệ thống thông tin giải quyết thủ tục hành chính.
+  - Hạn trả: đếm ngày làm việc sau ngày nhận, trừ cuối tuần và ngày nghỉ đã nhập ở mục Tính hạn. Giấy hẹn ghi ngày khác thì nhập ngày trên giấy hẹn.
+  - Bổ sung hồ sơ: theo khoản 5 Điều 19 Nghị định 118/2025/NĐ-CP, thời hạn được tính lại từ đầu sau khi nhận đủ hồ sơ. Chỉ chọn **Tính tiếp, trừ thời gian chờ** khi pháp luật chuyên ngành của thủ tục đó quy định.
+  - Add-in nhắc: thông báo bổ sung quá 03 ngày làm việc, chờ bổ sung quá 15 ngày, văn bản xin lỗi chậm nhất 01 ngày trước ngày hết hạn, chỉ hẹn lại một lần.
+  - **Nhập từ Excel**: chép cả dòng tiêu đề, cần cột tên thủ tục, ngày nhận, ngày hẹn trả. Dán lại lần sau thì hồ sơ đã có chỉ được ghi thêm ngày trả.
+  - **Bảng tổng hợp theo kỳ**: 15 cột theo Biểu số 07a/BTP/KSTT, chốt số từ ngày 15 đến ngày 14 (Điều 12 Nghị định 09/2019/NĐ-CP). Biểu không có cột cho hồ sơ đóng, dừng nên số này được ghi riêng ở phần lưu ý; hỏi đầu mối tổng hợp cách ghi. Nên xuất bảng ngay khi chốt kỳ và so với số trên hệ thống trước khi gửi.
+  - Đừng ghi số căn cước, số tài khoản, hoàn cảnh của người dân; dữ liệu và tệp sao lưu không được mã hoá.
+- **Tài liệu ISO** (tab Theo dõi): danh mục quy trình, biểu mẫu nội bộ. Bấm **Ban hành lại** khi có bản mới, lần cũ được giữ trong lịch sử. Có chu kỳ rà soát thì ngày rà soát tới được tính sẵn và nhắc trước 15 ngày. **Ghi vào đầu trang** ghi mã hiệu, lần ban hành, ngày hiệu lực vào văn bản đang mở. Cách trình bày bảng là đề xuất, cơ quan có mẫu riêng thì theo mẫu đó.
 - **Tổng hợp** (tab Theo dõi): lập đợt (tên, kỳ, đơn vị tính, danh sách đơn vị), rồi dán bảng của từng đơn vị. Đơn vị chưa gửi, khác kỳ, khác đơn vị tính hoặc khác cột thì để trống và nêu lý do. Dòng tổng cộng chỉ gồm các đơn vị đã ghép và ghi rõ số đơn vị. Số phải ghi kiểu Việt Nam (`1.234,5`); số không rõ như `1,234` thì cột đó không cộng.
 - **Trình duyệt** (tab Theo dõi): mỗi văn bản ghi các lần trình, cấp duyệt, ngày trình, ngày trả, kết quả, lý do trả; xuất bảng theo dõi. Trong **Chi tiết** ghi ý kiến góp ý và cách xử lý để xuất bảng tiếp thu, giải trình.
 - **Tính hạn** (tab Theo dõi): nhập ngày nhận và số ngày làm việc. Add-in tự trừ thứ bảy, chủ nhật; ngày nghỉ lễ, nghỉ bù, làm bù bạn nhập theo thông báo hằng năm. Mặc định không tính ngày nhận; cách tính của từng thủ tục bạn đối chiếu với quy định của thủ tục đó.
