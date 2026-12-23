@@ -2,6 +2,7 @@ import { STANDARDS } from "../standards";
 import { HD05 } from "../standards/hd05/profile";
 import { ND30 } from "../standards/nd30/profile";
 import { findTemplate, templatesFor, visibleTemplates } from "./registry";
+import { copyFormOf } from "./banSao";
 import { findSmallForm } from "./smallForms";
 
 describe("registry loại văn bản", () => {
@@ -81,10 +82,11 @@ describe("registry loại văn bản", () => {
     for (const profile of [ND30, HD05]) for (const entry of templatesFor(profile).filter((e) => e.family === "form")) expect(findSmallForm(entry.docTypeId)).toBeDefined();
   });
 
-  it("chuẩn Chính quyền có bản sao y, trích sao, sao lục (ký hiệu SY, TrS, SL) dùng họ mẫu form; chuẩn Đảng không có", () => {
+  it("chuẩn Chính quyền có bản sao y, trích sao, sao lục (ký hiệu SY, TrS, SL) dùng họ mẫu bản sao; chuẩn Đảng không có", () => {
     for (const [key, abbr] of [["sao-y", "SY"], ["trich-sao", "TrS"], ["sao-luc", "SL"]] as const) {
-      expect(findTemplate(ND30, key)).toMatchObject({ family: "form", supported: true, abbr });
-      expect(findSmallForm(key)).toBeDefined();
+      expect(findTemplate(ND30, key)).toMatchObject({ family: "copy", supported: true, abbr, templateRef: "Mẫu 3.1" });
+      expect(findSmallForm(key)).toBeUndefined();
+      expect(copyFormOf(key)).toBeDefined();
       expect(findTemplate(HD05, key)).toBeUndefined();
     }
   });

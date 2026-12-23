@@ -37,7 +37,7 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 | **Khối** | Khối đầu, Khối cuối |
 | **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
 | **Kiểm tra** | Kiểm tra lỗi, Chỉnh toàn bộ |
-| **Cơ quan** | Hồ sơ (cả sổ đăng ký, xuất nhập cấu hình), Môi trường, Thử nghiệm |
+| **Cơ quan** | Hồ sơ (cả xuất nhập cấu hình), Sổ văn bản, Môi trường, Thử nghiệm |
 
 Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ tab và mục con bạn mở lần trước. Dùng phím mũi tên trái, phải, Home, End để chuyển tab hoặc mục con. Kết quả kiểm tra gom lỗi cùng loại thành một nhóm, xếp theo khu vực (trang, phông, đoạn văn, khối đầu, căn cứ, khối cuối, viết hoa); bấm nhóm để xem từng chỗ, sửa từng chỗ hoặc **Sửa cả nhóm**.
 
@@ -56,7 +56,7 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - **Định dạng cả văn bản**: áp cho mọi đoạn chưa dùng style chuẩn.
   - Tài liệu chưa có bộ style thì add-in tự cài trước. Hoàn tác bằng Ctrl+Z.
 - **Kiểm tra văn bản**: liệt kê lỗi thể thức theo chuẩn đang chọn; "Sửa" từng lỗi hoặc "Sửa tất cả" có xem trước và hoàn tác; "Sửa nhanh" chạy Chỉnh toàn bộ rồi Sửa tất cả chỉ bằng một nút (hoàn tác được); "Xuất báo cáo" để lưu danh sách lỗi, mở được thành tệp Word.
-- **Sổ đăng ký văn bản đi** (tab Cơ quan, mục Hồ sơ): mỗi lần tạo văn bản, add-in ghi một dòng (số, ký hiệu, ngày tháng, tên loại, trích yếu, nơi nhận, người ký); xem theo năm, xoá dòng, **Tải Excel (.xlsx)** hoặc **Mở bảng trong Word** để in, lưu.
+- **Sổ đăng ký văn bản đi** (tab Cơ quan, mục Sổ văn bản): mỗi lần tạo văn bản, add-in ghi một dòng (số, ký hiệu, ngày tháng, tên loại, trích yếu, nơi nhận, người ký); bấm **Ghi thêm** để điền người nhận bản lưu, số lượng bản, ngày chuyển, ký nhận, ghi chú. Bảng xuất đủ 10 cột theo Phụ lục IV Nghị định 30; xem theo năm, xoá dòng, **Tải Excel (.xlsx)** hoặc **Mở bảng trong Word** để in, lưu.
 - **Hồ sơ cơ quan**: lưu cơ quan, địa danh, ký hiệu, người ký để điền sẵn. Dùng **Xuất cấu hình** để sao lưu hoặc chuyển sang máy khác.
 - **Chuẩn Chính quyền hay Đảng**: chọn ở đầu bảng. Add-in tự nhận diện chuẩn của tài liệu từ quốc hiệu hoặc tiêu đề đầu văn bản; không chắc thì hỏi, không tự áp định dạng.
 

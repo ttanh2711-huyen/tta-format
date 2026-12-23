@@ -1,4 +1,5 @@
 import { checkDate, checkTitleParagraph, pad2, paragraphIssue, replaceFix, toTitleCase } from "../../checker/common";
+import { isSignerMissing } from "../../checker/componentRules";
 import type { Fix, Issue, CheckDocument, CheckParagraph } from "../../checker/types";
 import { findAcademicTitle, stripAcademicTitles } from "../../ooxml/footerBlock";
 import { QUOC_HIEU, TIEU_NGU } from "../../ooxml/headerBlock";
@@ -132,7 +133,8 @@ function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
       const [t, r, c] = k.split(":").map(Number);
       return t === tableIndex && r === row && c !== col;
     })?.[1];
-    if (!signCell || signCell.length < 2) continue;
+    // Dòng cuối vẫn là chức vụ thì chưa có họ tên: báo riêng ở `componentRules`, không xét chức vụ như họ tên.
+    if (!signCell || signCell.length < 2 || isSignerMissing(signCell)) continue;
     const name = signCell[signCell.length - 1];
     const positions = signCell.slice(0, -1);
 

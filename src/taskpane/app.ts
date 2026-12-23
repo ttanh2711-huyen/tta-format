@@ -21,6 +21,7 @@ import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
+import { mountRegisterPanel } from "../ui/RegisterPanel";
 import { mountSettingsPanel } from "../ui/SettingsPanel";
 import { addEntry, entryFromDocument } from "../settings/soDangKy";
 import { slideFrom, slideIn } from "../ui/slide";
@@ -128,6 +129,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
   const settingsEl = element("div", "settings-panel");
+  const registerEl = element("div", "register-panel");
   const environmentEl = element("div", "environment");
   const sampleEl = element("div", "sample");
 
@@ -215,6 +217,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       icon: ICONS.agency,
       sections: [
         { id: "profiles", label: "Hồ sơ", content: settingsEl },
+        { id: "register", label: "Sổ văn bản", content: registerEl },
         { id: "environment", label: "Môi trường", content: environmentEl },
         { id: "sample", label: "Thử nghiệm", content: sampleEl },
       ],
@@ -293,9 +296,11 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       header.commitNumber();
       addEntry(store, switcher.currentStandard(), entryFromDocument(doc));
       settings.refresh();
+      register.refresh();
     },
   });
   const extras = mountInsertPanel(extrasEl, { currentStandard: switcher.currentStandard, values: quick.values });
+  const register = mountRegisterPanel(registerEl, { currentStandard: switcher.currentStandard, store });
   const settings = mountSettingsPanel(settingsEl, {
     currentStandard: switcher.currentStandard,
     store,
@@ -308,6 +313,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       header.refresh();
       footer.refresh();
       wizard.refresh();
+      register.refresh();
     },
   });
   const report = mountReportPanel(reportEl, {
@@ -380,6 +386,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     footer.refresh();
     wizard.refresh();
     extras.refresh();
+    register.refresh();
     settings.refresh();
     settings.applyDefault();
     paintStandard();

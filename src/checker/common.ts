@@ -7,6 +7,12 @@ import type { Fix, Issue, CheckParagraph } from "./types";
 export const NEAR_RATIO = 0.15;
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
+/** Số ngày của tháng; không biết năm thì coi tháng 2 có 29 ngày. */
+export function daysInMonth(month: number, year?: number): number {
+  if (month === 2 && year !== undefined && !(year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))) return 28;
+  return DAYS[month - 1] ?? 0;
+}
+
 export function pad2(n: string): string {
   return n.length === 1 ? `0${n}` : n;
 }
@@ -119,12 +125,12 @@ export function checkDate(p: CheckParagraph, source: string): Issue[] {
   if (day !== "" && month !== "") {
     const d = Number(day);
     const mo = Number(month);
-    if (mo < 1 || mo > 12 || d < 1 || d > DAYS[mo - 1]) {
+    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(mo, year.length === 4 ? Number(year) : undefined)) {
       issues.push(
         paragraphIssue(p, {
           ruleId: "header.date.invalid",
           severity: "error",
-          message: `Ngày ${d} tháng ${mo} không tồn tại.`,
+          message: `Ngày ${d} tháng ${mo}${year.length === 4 ? ` năm ${year}` : ""} không tồn tại.`,
           reference: source,
           actual: `ngày ${day} tháng ${month}`,
         }),

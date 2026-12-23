@@ -4,7 +4,7 @@ import { QUOC_HIEU, buildHeaderBlock, headerInputFromOptions, MAX_PARENT_LINES, 
 import { buildPartyHeaderBlock, MAX_PARENT_LINES as MAX_PARTY_PARENT_LINES, partyHeaderFromOptions, validatePartyHeader, type PartyHeaderInput } from "../standards/hd05/headerBlock";
 import { buildPartyTitleBody, partyRecipientsRow, partySubjectRow, partyTitleFromOptions, validatePartyTitle, type PartyTitleInput, type PartyTitleVariant } from "../standards/hd05/titleBlock";
 import { placeDateText, soText } from "../rules/validators";
-import { lastNumber, nextNumber, recordNumber, yearOf } from "../settings/soVanBan";
+import { lastNumber, nextNumber, numberingType, recordNumber, yearOf } from "../settings/soVanBan";
 import { assumeHeader } from "../templates/assumptions";
 import { recipientPicker } from "./RecipientPicker";
 import { isReport, routeRecipients, type ReportLevel } from "../rules/reportRecipients";
@@ -311,7 +311,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
 
   /** Sổ số văn bản (T26): gợi ý số tiếp theo theo chuẩn, năm và loại. */
   function soContext(): { year: number; abbr: string | null } {
-    return { year: yearOf(number.year), abbr: number.typeAbbr.trim() === "" ? null : number.typeAbbr.trim() };
+    return { year: yearOf(number.year), abbr: numberingType(deps.currentStandard(), number.typeAbbr.trim() === "" ? null : number.typeAbbr.trim()) };
   }
 
   function soSuggestion(): HTMLElement {
@@ -319,7 +319,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
     const { year, abbr } = soContext();
     const next = nextNumber(deps.store, profile, year, abbr);
     const last = lastNumber(deps.store, profile, year, abbr);
-    const label = abbr ?? "công văn";
+    const label = abbr === "SAO" ? "bản sao (chung cho sao y, sao lục, trích sao)" : (abbr ?? "công văn");
     return create(
       "div",
       { className: "note" },

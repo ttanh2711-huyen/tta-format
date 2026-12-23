@@ -71,7 +71,7 @@ export interface CopyType {
   abbr: string;
 }
 
-/** Bản sao văn bản (Phụ lục III, Mục I). Ngoài phạm vi add-in, giữ lại để tra cứu. */
+/** Bản sao văn bản (Phụ lục III, Mục I); khối bản sao dựng ở `templates/banSao.ts` theo Mẫu 3.1. */
 export const COPY_TYPES: readonly CopyType[] = [
   { name: "Bản sao y", abbr: "SY" },
   { name: "Bản trích sao", abbr: "TrS" },

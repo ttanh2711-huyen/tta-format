@@ -23,6 +23,7 @@ export interface IssueCategory {
 }
 
 const CATEGORIES: ReadonlyArray<{ id: string; label: string; prefixes: readonly string[] }> = [
+  { id: "missing", label: "Thiếu thành phần thể thức", prefixes: ["missing"] },
   { id: "page", label: "Trang", prefixes: ["page"] },
   { id: "font", label: "Phông và cỡ chữ", prefixes: ["font"] },
   { id: "paragraph", label: "Đoạn văn và bố cục", prefixes: ["paragraph", "list", "structure"] },
@@ -38,6 +39,23 @@ const CATEGORIES: ReadonlyArray<{ id: string; label: string; prefixes: readonly 
 const OTHER = { id: "other", label: "Khác" };
 
 const TITLES: Readonly<Record<string, string>> = {
+  "missing.header": "Không thấy khối đầu văn bản",
+  "missing.title": "Thiếu quốc hiệu hoặc tiêu đề",
+  "missing.tieuNgu": "Thiếu tiêu ngữ",
+  "missing.so": "Thiếu số và ký hiệu",
+  "missing.date": "Thiếu địa danh, ngày tháng",
+  "missing.tenLoai": "Thiếu tên loại hoặc trích yếu V/v",
+  "missing.trichYeu": "Thiếu trích yếu nội dung",
+  "missing.kinhGui": "Thiếu Kính gửi",
+  "missing.noiNhan": "Thiếu Nơi nhận",
+  "missing.nguoiKy": "Thiếu chức vụ, họ tên người ký",
+  "missing.hoTen": "Thiếu họ tên người ký",
+  "page.number.missing": "Chưa có số trang",
+  "page.number.position": "Số trang đặt ở lề dưới",
+  "page.number.double": "Số trang có ở cả hai lề",
+  "page.number.format": "Căn giữa và cỡ chữ của số trang",
+  "page.number.first": "Số trang hiện ở trang thứ nhất",
+  "text.placeholder": "Chỗ chưa điền, chưa xử lý",
   "page.paper": "Khổ giấy",
   "page.orientation": "Hướng giấy",
   "page.margin.top": "Lề trên",

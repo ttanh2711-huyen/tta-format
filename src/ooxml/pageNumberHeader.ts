@@ -63,6 +63,18 @@ export function readPageNumberState(headerXml: string): PageNumberState {
   };
 }
 
+/**
+ * Số trang của một phần cho bộ kiểm tra. Trang đầu có hiện số không: phần đặt "trang đầu khác biệt" thì xem header trang đầu;
+ * không đặt thì hiện như các trang khác, trừ khi trường số trang tự ẩn ở trang 1 bằng IF. Không đọc được thiết lập "trang đầu
+ * khác biệt" (Word 2016 đến 2021) thì coi là không hiện, để không báo nhầm.
+ */
+export function pageNumberInfo(read: { header: string; footer: string; first: string; differentFirst: boolean | undefined }): { inHeader: boolean; centered: boolean; sizePt?: number; inFooter: boolean; firstPageShown: boolean } {
+  const primary = readPageNumberState(read.header);
+  const hiddenByField = /\bIF\b/.test(bodyPart(read.header) || read.header);
+  const firstPageShown = read.differentFirst === undefined ? false : read.differentFirst ? readPageNumberState(read.first).hasPage : primary.hasPage && !hiddenByField;
+  return { inHeader: primary.hasPage, centered: primary.centered, sizePt: primary.sizePt, inFooter: readPageNumberState(read.footer).hasPage, firstPageShown };
+}
+
 /** Mô tả ngắn trạng thái đọc được, dùng trong thông báo khi đọc lại chưa đúng. */
 export function describePageNumberState(state: PageNumberState): string {
   return `có trường PAGE: ${state.hasPage ? "có" : "không"}, căn giữa: ${state.centered ? "có" : "không"}, cỡ: ${state.sizePt ?? "không rõ"}`;

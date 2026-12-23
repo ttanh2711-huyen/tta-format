@@ -7,7 +7,7 @@ export function isFormatOnly(fix: Fix): boolean {
 
 /** Chỉ số đoạn mà cách sửa tác động; không có với cách sửa trang. */
 export function fixIndex(fix: Fix): number | undefined {
-  return fix.kind === "page" ? undefined : fix.index;
+  return fix.kind === "page" || fix.kind === "pageNumber" ? undefined : fix.index;
 }
 
 /**
@@ -36,6 +36,9 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
     const page = doc.pages[0];
     const textWidth = page ? page.widthMm - page.marginsMm.left - page.marginsMm.right : undefined;
     return { ...doc, tables: doc.tables?.map((table) => (table.firstParagraph === fix.index && textWidth !== undefined ? { ...table, widthMm: textWidth, indentMm: 0 } : table)) };
+  }
+  if (fix.kind === "pageNumber") {
+    return { ...doc, pageNumbers: doc.pageNumbers?.map((_, i) => ({ inHeader: true, centered: true, sizePt: fix.sizePt, inFooter: false, firstPageShown: i > 0 })) };
   }
   if (fix.kind === "page") {
     return {

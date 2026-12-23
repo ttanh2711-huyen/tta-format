@@ -3,7 +3,7 @@ import { buildTableDocx } from "../checker/exportDocx";
 import { buildXlsx, columnName } from "../ooxml/xlsx";
 import { HD05 } from "../standards/hd05/profile";
 import { ND30 } from "../standards/nd30/profile";
-import { addEntry, entryFromDocument, listEntries, MAX_ENTRIES, registerRows, REGISTER_HEADER, registerYears, removeEntry } from "./soDangKy";
+import { addEntry, entryFromDocument, listEntries, MAX_ENTRIES, registerRows, REGISTER_HEADER, registerYears, removeEntry, updateEntry } from "./soDangKy";
 import { exportConfig, importConfig } from "./exportImport";
 import { memoryStore } from "./storage";
 
@@ -44,13 +44,16 @@ describe("sổ đăng ký văn bản đi", () => {
     expect(entryFromDocument({ typeName: "", so: "", placeDate: "Cần Thơ, ngày tháng năm", subject: "", recipients: [], signer: "" }, at("2026-03-01T00:00:00Z")).year).toBe(2026);
   });
 
-  it("bảng xuất có tiêu đề cột và số thứ tự theo thứ tự ghi sổ (cũ trước)", () => {
+  it("bảng xuất đủ 10 cột của Phụ lục IV, theo thứ tự ghi sổ (cũ trước)", () => {
     const store = memoryStore();
-    addEntry(store, ND30, { ...sample, year: 2026, soKyHieu: "Số: 01" }, at("2026-01-01T00:00:00Z"));
+    const first = addEntry(store, ND30, { ...sample, year: 2026, soKyHieu: "Số: 01/CCTL-VP" }, at("2026-01-01T00:00:00Z"));
     addEntry(store, ND30, { ...sample, year: 2026, soKyHieu: "Số: 02" }, at("2026-01-02T00:00:00Z"));
+    updateEntry(store, ND30, first.id, { donViLuu: " VT ", soLuong: "03", ngayChuyen: "06/01/2026", kyNhan: "", ghiChu: "gửi trục liên thông" });
     const rows = registerRows(listEntries(store, ND30));
+    expect(REGISTER_HEADER).toHaveLength(10);
     expect(rows[0]).toEqual([...REGISTER_HEADER]);
-    expect(rows.slice(1).map((r) => [r[0], r[1]])).toEqual([["1", "Số: 01"], ["2", "Số: 02"]]);
+    expect(rows[1]).toEqual(["01/CCTL-VP", "05/01/2026", "Công văn V/v cử công chức dự tập huấn", sample.nguoiKy, sample.noiNhan, "VT", "03", "06/01/2026", "", "gửi trục liên thông"]);
+    expect(rows[2].slice(5)).toEqual(["", "", "", "", ""]);
   });
 });
 

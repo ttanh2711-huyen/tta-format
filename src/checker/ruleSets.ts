@@ -16,6 +16,8 @@ import { checkFirstCitations, checkRepeatedCitations } from "./citationRules";
 import { checkSignatureKeepWithBody } from "./layoutRules";
 import { checkPointLabels } from "./pointLabels";
 import { checkUrgencyMarks } from "./urgencyRules";
+import { checkMissingComponents, checkPageNumber } from "./componentRules";
+import { checkPlaceholders } from "./placeholderRules";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
 export function headerFooterRules(profile: StandardProfile): Rule[] {
@@ -32,7 +34,12 @@ export function advisoryRules(profile: StandardProfile): Rule[] {
   return profile.headerKind === "quocHieu" ? [...common, checkFirstCitations, checkRepeatedCitations, checkBasisOrder, checkEndMark] : common;
 }
 
-/** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối cùng các quy tắc gợi ý. */
+/** Thành phần còn thiếu, số trang và chỗ chưa điền, dùng cho cả hai chuẩn. */
+export function reviewRules(): Rule[] {
+  return [checkMissingComponents, checkPageNumber, checkPlaceholders];
+}
+
+/** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile): Rule[] {
-  return [...headerFooterRules(profile), ...advisoryRules(profile)];
+  return [...headerFooterRules(profile), ...advisoryRules(profile), ...reviewRules()];
 }

@@ -1,16 +1,25 @@
 import type { AssembleInput } from "../ooxml/documentAssembler";
 import { BODY_MARKER } from "../ooxml/documentAssembler";
 import { buildFooterBlock } from "../ooxml/footerBlock";
-import { buildHeaderBlock, escapeXml } from "../ooxml/headerBlock";
+import { buildHeaderBlock, escapeXml, textParagraph } from "../ooxml/headerBlock";
 import { styleIdFromName } from "../ooxml/styleXml";
 import { buildTitleBody } from "../ooxml/titleBlock";
 
 /**
  * Giấy tờ và mẫu nhỏ (T20): giấy mời (Mẫu 1.7), giấy giới thiệu (Mẫu 1.8), công điện (Mẫu 1.6), giấy nghỉ phép
- * (Mẫu 1.10), thư công (không có mẫu). Mỗi mẫu là khối đầu, tên loại và trích yếu, các mục cần điền (nhãn đậm) và khối
- * cuối thường. LƯU Ý: các mục và câu kết là bố cục theo cách trình bày thông dụng, chưa đối chiếu nguyên văn Phụ lục III;
- * giao diện ghi rõ điều này cho từng mẫu.
+ * (Mẫu 1.10), thư công (không có mẫu). Bốn mẫu đầu của chuẩn Chính quyền dựng theo đúng câu chữ của Phụ lục III (đối chiếu
+ * bản gốc Nghị định 30, tháng 12/2026): mỗi dòng của mẫu là một `FormLine`; chỗ phải tự điền ở giữa câu ghi "[…]" để bộ kiểm
+ * tra nhắc nếu còn sót. Các mẫu còn lại là khối đầu, tên loại và trích yếu, các mục cần điền (nhãn đậm) và khối cuối thường;
+ * giao diện ghi rõ nguồn bố cục của từng mẫu.
  */
+
+/** Một dòng của mẫu ở Phụ lục III; `{coQuan}` được thay bằng tên cơ quan ban hành. */
+export interface FormLine {
+  text: string;
+  /** Con trỏ đặt ở cuối dòng này sau khi tạo (mỗi mẫu đúng một dòng). */
+  cursor?: true;
+  center?: true;
+}
 
 export interface SmallForm {
   /** Mã loại trong `docTypes`. */
@@ -23,25 +32,63 @@ export interface SmallForm {
   source: string;
   /** Ghi chú cho chuẩn Đảng (Hướng dẫn 05 không có mẫu riêng cho giấy tờ); bỏ trống thì dùng `source`. */
   sourceParty?: string;
+  /** Nội dung theo mẫu gốc của Phụ lục III, dùng cho chuẩn Chính quyền thay cho `fields` và `closing`. */
+  nd30Lines?: readonly FormLine[];
+  /** Mẫu gốc không có trích yếu dưới tên loại (Mẫu 1.8, 1.10). */
+  nd30NoSubject?: true;
+  /** Mẫu 1.10: phần xác nhận nơi nghỉ phép dưới khối ký. */
+  nd30Confirmation?: true;
 }
 
-const UNVERIFIED = "bố cục theo cách trình bày thông dụng, chưa đối chiếu nguyên văn";
+const VERIFIED = "theo đúng câu chữ của Phụ lục III";
 const PARTY_NOTE = "Hướng dẫn 05 không có mẫu riêng cho giấy tờ này: bố cục đề xuất, cần bạn duyệt";
-
-const SAO_NOTE = "Phụ lục III chỉ nêu chữ viết tắt SY, TrS, SL (Mục I); bố cục bản sao là đề xuất, cần bạn duyệt";
 
 const CHI_BO_NOTE = "Bố cục theo cách trình bày thông dụng của văn bản chi bộ, đảng ủy cơ sở (nghị quyết hằng tháng, kiểm điểm cuối năm); là đề xuất, cần đối chiếu hướng dẫn hiện hành của cấp ủy cấp trên";
 const PARTY_ONLY = "Chỉ dùng cho chuẩn Đảng";
 
 export const SMALL_FORMS: readonly SmallForm[] = [
-  { docTypeId: "giay-moi", fields: ["Kính mời:", "Đến dự:", "Thời gian:", "Địa điểm:", "Nội dung:"], closing: "Rất mong sự có mặt của quý vị.", source: `Mẫu 1.7, ${UNVERIFIED} Phụ lục III` },
-  { docTypeId: "giay-gioi-thieu", fields: ["Kính gửi:", "Trân trọng giới thiệu ông (bà):", "Chức vụ:", "Được cử đến:", "Về việc:"], closing: "Đề nghị quý cơ quan tạo điều kiện để ông (bà) có tên trên hoàn thành nhiệm vụ.", source: `Mẫu 1.8, ${UNVERIFIED} Phụ lục III` },
-  { docTypeId: "cong-dien", fields: ["Kính gửi:", "Nội dung:"], closing: "", source: `Mẫu 1.6, ${UNVERIFIED} Phụ lục III` },
-  { docTypeId: "giay-nghi-phep", fields: ["Cấp cho ông (bà):", "Chức vụ:", "Đơn vị công tác:", "Được nghỉ phép từ ngày … đến ngày …:", "Nơi nghỉ phép:"], closing: "", source: `Mẫu 1.10, ${UNVERIFIED} Phụ lục III` },
+  { docTypeId: "giay-moi", fields: ["Kính mời:", "Đến dự:", "Thời gian:", "Địa điểm:", "Nội dung:"], closing: "Rất mong sự có mặt của quý vị.", source: `Mẫu 1.7, ${VERIFIED}`,
+    nd30Lines: [
+      { text: "{coQuan} trân trọng kính mời: ", cursor: true },
+      { text: "Tới dự " },
+      { text: "Chủ trì: " },
+      { text: "Thời gian: " },
+      { text: "Địa điểm: " },
+      { text: "[Các vấn đề cần lưu ý…]./." },
+    ],
+  },
+  { docTypeId: "giay-gioi-thieu", fields: ["Kính gửi:", "Trân trọng giới thiệu ông (bà):", "Chức vụ:", "Được cử đến:", "Về việc:"], closing: "Đề nghị quý cơ quan tạo điều kiện để ông (bà) có tên trên hoàn thành nhiệm vụ.", source: `Mẫu 1.8, ${VERIFIED}`,
+    nd30NoSubject: true,
+    nd30Lines: [
+      { text: "{coQuan} trân trọng giới thiệu:", center: true },
+      { text: "Ông (bà) ", cursor: true },
+      { text: "Chức vụ: " },
+      { text: "Được cử đến: " },
+      { text: "Về việc: " },
+      { text: "Đề nghị Quý cơ quan tạo điều kiện để ông (bà) có tên ở trên hoàn thành nhiệm vụ." },
+      { text: "Giấy này có giá trị đến hết ngày […]./." },
+    ],
+  },
+  { docTypeId: "cong-dien", fields: ["Kính gửi:", "Nội dung:"], closing: "", source: `Mẫu 1.6, ${VERIFIED}`,
+    nd30Lines: [
+      { text: "{coQuan} điện:", center: true },
+      { text: "- [tên cơ quan, tổ chức nhận điện…];", center: true },
+      { text: "- [tên cơ quan, tổ chức nhận điện…].", center: true },
+      { text: "", cursor: true },
+    ],
+  },
+  { docTypeId: "giay-nghi-phep", fields: ["Cấp cho ông (bà):", "Chức vụ:", "Đơn vị công tác:", "Được nghỉ phép từ ngày … đến ngày …:", "Nơi nghỉ phép:"], closing: "", source: `Mẫu 1.10, ${VERIFIED}`,
+    nd30NoSubject: true,
+    nd30Confirmation: true,
+    nd30Lines: [
+      { text: "Xét Đơn đề nghị nghỉ phép ngày […] của ông (bà) […], {coQuan} cấp cho:" },
+      { text: "Ông (bà): ", cursor: true },
+      { text: "Chức vụ: " },
+      { text: "Được nghỉ phép trong thời gian […] kể từ ngày […] đến hết ngày […] tại […]" },
+      { text: "Số ngày nghỉ phép nêu trên được tính vào thời gian [nghỉ hằng năm có lương hoặc nghỉ không hưởng lương…]./." },
+    ],
+  },
   { docTypeId: "thu-cong", fields: ["Kính gửi:", "Nội dung:"], closing: "Trân trọng.", source: "Phụ lục III không có mẫu: bố cục đề xuất, cần bạn duyệt" },
-  { docTypeId: "sao-y", fields: ["Sao y bản chính văn bản số … ngày … của …:", "Nội dung:"], closing: "", source: SAO_NOTE },
-  { docTypeId: "trich-sao", fields: ["Trích sao từ văn bản số … ngày … của …:", "Nội dung trích:"], closing: "", source: SAO_NOTE },
-  { docTypeId: "sao-luc", fields: ["Sao lục từ văn bản số … ngày … của …:", "Nội dung:"], closing: "", source: SAO_NOTE },
   {
     docTypeId: "nghi-quyet-chi-bo",
     fields: [
@@ -130,8 +177,34 @@ export function buildSmallFormBody(form: SmallForm, stylePrefix: string): string
   return form.fields.map((label, index) => field(label, style, index === 0)).join("") + closing;
 }
 
+/** Các dòng của mẫu gốc ở Phụ lục III, chữ thường, bằng style nội dung. */
+export function buildNd30FormLines(lines: readonly FormLine[], issuer: string, stylePrefix: string): string {
+  const style = styleIdFromName(`${stylePrefix}NoiDung`);
+  return lines
+    .map(({ text, cursor, center }) => {
+      const layout = center ? '<w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>' : "";
+      const words = text.replace("{coQuan}", issuer.replace(/\s+/g, " ").trim());
+      const run = words === "" ? "" : `<w:r><w:t xml:space="preserve">${escapeXml(words)}</w:t></w:r>`;
+      return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${layout}</w:pPr>${run}${cursor ? `<w:r><w:t>${BODY_MARKER}</w:t></w:r>` : ""}</w:p>`;
+    })
+    .join("");
+}
+
+/** Mẫu 1.10: xác nhận của cơ quan hoặc chính quyền địa phương nơi nghỉ phép, ở nửa trái, dưới khối ký. */
+function confirmationXml(width: number): string {
+  const half = width / 2;
+  const line = (text: string, size: number, style: { bold?: boolean; italic?: boolean; beforePt?: number }): string => textParagraph(text, size, { ...style, rightIndentMm: half });
+  return (
+    line("Xác nhận của cơ quan (tổ chức) hoặc chính quyền địa phương nơi nghỉ phép (nếu cần)", 11, { italic: true, beforePt: 12 }) +
+    line("(Chữ ký, dấu)", 11, { italic: true, beforePt: 6 }) +
+    line("Họ và tên", 13, { bold: true, beforePt: 48 })
+  );
+}
+
 /** Thân văn bản đầy đủ: khối đầu, tên loại và trích yếu, các mục của mẫu, khối cuối. */
 export function assembleSmallFormBody(input: AssembleInput, form: SmallForm, stylePrefix: string): string {
   if (!input.title || input.title.variant !== "named") throw new Error("Giấy tờ này phải dùng khối tên loại và trích yếu.");
-  return buildHeaderBlock(input.header) + buildTitleBody(input.title) + buildSmallFormBody(form, stylePrefix) + buildFooterBlock(input.footer);
+  const title = buildTitleBody(form.nd30NoSubject ? { ...input.title, subject: "", withoutSubject: true } : input.title);
+  const body = form.nd30Lines ? buildNd30FormLines(form.nd30Lines, input.header.issuer, stylePrefix) : buildSmallFormBody(form, stylePrefix);
+  return buildHeaderBlock(input.header) + title + body + buildFooterBlock(input.footer) + (form.nd30Confirmation ? confirmationXml(input.footer.textWidthMm) : "");
 }

@@ -7,7 +7,7 @@ import { checkCapitalization } from "./capitalization";
 import { buildCheckDocument } from "./documentModel";
 import { applyFix } from "./fixes";
 import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
-import { advisoryRules, allRules, headerFooterRules } from "./ruleSets";
+import { advisoryRules, allRules, headerFooterRules, reviewRules } from "./ruleSets";
 import { checkTableWidth } from "./tableRules";
 import type { CheckDocument, CheckParagraph, Fix, PageInfo } from "./types";
 
@@ -193,8 +193,8 @@ describe("bảng rộng hơn vùng chữ (table.width)", () => {
 });
 
 describe("bộ quy tắc", () => {
-  it("quy tắc gợi ý tách khỏi quy tắc thể thức; allRules gồm cả hai", () => {
-    expect(allRules(ND30)).toHaveLength(headerFooterRules(ND30).length + advisoryRules(ND30).length);
+  it("quy tắc gợi ý tách khỏi quy tắc thể thức; allRules gồm cả hai và nhóm soát trước khi trình", () => {
+    expect(allRules(ND30)).toHaveLength(headerFooterRules(ND30).length + advisoryRules(ND30).length + reviewRules().length);
     expect(advisoryRules(ND30)).toHaveLength(8);
     expect(advisoryRules(HD05)).toHaveLength(4);
   });

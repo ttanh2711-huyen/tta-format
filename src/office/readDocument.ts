@@ -1,5 +1,6 @@
 import { buildCheckDocument } from "../checker/documentModel";
-import type { CheckDocument, PageInfo } from "../checker/types";
+import type { CheckDocument, PageInfo, PageNumberInfo } from "../checker/types";
+import { pageNumberInfo } from "../ooxml/pageNumberHeader";
 import { pagesFromOoxml } from "../ooxml/sectionInfo";
 import { parseStyleTable } from "../ooxml/styleResolver";
 import { extractDocModel } from "../rules/docModel";
@@ -15,10 +16,41 @@ export function isReadDocumentSupported(): boolean {
 }
 
 /**
+ * Số trang của từng phần, đọc từ header và footer. Đọc riêng, có lỗi (header được bảo vệ, bản Word cũ) thì trả undefined để bộ
+ * kiểm tra bỏ qua mục số trang chứ không dừng cả lượt kiểm tra.
+ */
+async function readPageNumbers(): Promise<PageNumberInfo[] | undefined> {
+  try {
+    return await Word.run(async (context) => {
+      const sections = context.document.sections;
+      sections.load("items");
+      await context.sync();
+      const firstApi = Office.context.requirements.isSetSupported("WordApiDesktop", "1.3");
+      const reads = sections.items.map((section) => {
+        if (firstApi) section.pageSetup.load("differentFirstPageHeaderFooter");
+        return { section, header: section.getHeader("Primary").getOoxml(), footer: section.getFooter("Primary").getOoxml(), first: section.getHeader("FirstPage").getOoxml() };
+      });
+      await context.sync();
+      return reads.map(({ section, header, footer, first }) =>
+        pageNumberInfo({ header: header.value, footer: footer.value, first: first.value, differentFirst: firstApi ? section.pageSetup.differentFirstPageHeaderFooter : undefined }),
+      );
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readCheckDocument(): Promise<CheckDocument> {
+  const doc = await readBody();
+  const pageNumbers = await readPageNumbers();
+  return pageNumbers ? { ...doc, pageNumbers } : doc;
+}
+
+/**
  * Đọc tài liệu đang mở: OOXML của thân (đoạn, bảng, style) và thiết lập trang của từng phần qua API. Chỉ đọc,
  * không sửa gì. Chỉ số đoạn khớp `body.paragraphs` để nhảy tới vị trí lỗi.
  */
-export async function readCheckDocument(): Promise<CheckDocument> {
+async function readBody(): Promise<CheckDocument> {
   return Word.run(async (context) => {
     const ooxml = context.document.body.getOoxml();
     if (!Office.context.requirements.isSetSupported("WordApiDesktop", "1.3")) {

@@ -20,6 +20,8 @@ export interface TitleBlockInput {
   typeName?: string;
   /** Trích yếu: nội dung sau "V/v" của công văn, hoặc dòng trích yếu dưới tên loại. */
   subject: string;
+  /** Tên loại không có trích yếu (giấy giới thiệu, giấy nghỉ phép: Mẫu 1.8, 1.10): đường kẻ nằm ngay dưới tên loại. */
+  withoutSubject?: boolean;
   /** Các nơi nhận của "Kính gửi": công văn (trong bảng đầu) hoặc văn bản có tên loại như báo cáo gửi cấp trên (dưới trích yếu). */
   recipients: readonly string[];
   sizes: { tenLoai: number; trichYeu: number; kinhGui: number };
@@ -47,7 +49,7 @@ function recipientsOf(input: TitleBlockInput): string[] {
 export function validateTitleInput(input: TitleBlockInput): string[] {
   const errors: string[] = [];
   if (input.variant === "named" && clean(input.typeName ?? "") === "") errors.push("Hãy nhập tên loại văn bản.");
-  if (clean(input.subject) === "") errors.push("Hãy nhập trích yếu nội dung.");
+  if (clean(input.subject) === "" && !input.withoutSubject) errors.push("Hãy nhập trích yếu nội dung.");
   if (input.variant === "letter" && recipientsOf(input).length === 0) errors.push("Hãy nhập ít nhất một nơi nhận (Kính gửi).");
   return errors;
 }
@@ -100,10 +102,18 @@ function namedRecipients(input: TitleBlockInput): string {
 
 function namedBody(input: TitleBlockInput): string {
   const subject = clean(input.subject);
+  const typeName = clean(input.typeName ?? "").toUpperCase();
+  if (input.withoutSubject) {
+    return [
+      paragraph(typeName, { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
+      lineParagraph(textWidthMm(typeName, input.sizes.tenLoai, true) * input.titleLineRatio, mmToTwips(input.textWidthMm)),
+      namedRecipients(input),
+    ].join("");
+  }
   // Trích yếu dài xuống dòng: đường kẻ bằng tỉ lệ (mặc định 1/2) độ dài dòng chữ cuối cùng.
   const width = lastLineWidthMm(subject, input.sizes.trichYeu, true, input.textWidthMm);
   return [
-    paragraph(clean(input.typeName ?? "").toUpperCase(), { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
+    paragraph(typeName, { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
     paragraph(subject, { sizePt: input.sizes.trichYeu, bold: true }),
     lineParagraph(width * input.titleLineRatio, mmToTwips(input.textWidthMm)),
     namedRecipients(input),
