@@ -7,6 +7,8 @@ export interface QuickAction {
   hint: string;
   /** Biểu tượng nét vẽ; chỉ ô ("tiles") mới có. */
   icon?: readonly string[];
+  /** Việc chính của tab: nền màu nhấn. Chỉ một việc cho mỗi tab. */
+  primary?: boolean;
   onClick: () => void;
 }
 
@@ -29,7 +31,7 @@ export function mountQuickActions(container: HTMLElement, groups: readonly Quick
       const button = document.createElement("button");
       button.type = "button";
       button.id = `qa-${action.id}`;
-      button.className = group.kind === "tiles" ? "qa-tile" : "qa-chip";
+      button.className = group.kind === "tiles" ? `qa-tile${action.primary ? " primary" : ""}` : "qa-chip";
       button.title = action.hint;
       if (group.kind === "tiles" && action.icon) button.append(iconElement(action.icon, "qa-icon"));
       button.append(Object.assign(document.createElement("span"), { className: "qa-label", textContent: action.label }));

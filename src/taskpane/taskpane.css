@@ -1,35 +1,43 @@
 /*
- * TTA-Format: giao diện bảng add-in. Tối giản, một màu nhấn theo chuẩn văn bản đang chọn (data-standard trên thẻ gốc):
- * Chính quyền xanh, Đảng đỏ. Giao diện sáng hoặc tối theo Office/Windows (data-theme). Màu khai báo thành biến hex 6 ký tự
- * trong bốn khối `:root...` đầu tệp; a11y.test.ts đọc đúng các khối này để kiểm tra tương phản.
+ * TTA-Format: giao diện bảng add-in. Nền trung tính gần trắng, viền mảnh, bo góc lớn, một màu nhấn theo chuẩn văn bản
+ * đang chọn (data-standard trên thẻ gốc): Chính quyền xanh, Đảng đỏ. Màu nhấn chỉ dùng cho việc chính và mục đang chọn.
+ * Giao diện sáng hoặc tối theo Office/Windows (data-theme). Màu khai báo thành biến hex 6 ký tự trong bốn khối `:root...`
+ * đầu tệp; a11y.test.ts đọc đúng các khối này để kiểm tra tương phản.
+ *
+ * Thang màu trung tính, bo góc và nhịp chuyển động phỏng theo bộ token miễn phí của Arc UI (uiarc.dev, giấy phép MIT).
+ * Khác Arc: phông của Office (Segoe UI) thay Inter/Geist; viền ô nhập đậm hơn để đạt 3:1.
  */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   /* Nền và chữ trung tính */
-  --bg: #f4f5f7;
+  --bg: #fbfbfb;
   --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --border: #dde1e8;
-  --border-strong: #727c8d;
-  --text: #151a22;
-  --muted: #526071;
+  --surface-2: #f4f4f5;
+  --border: #e6e6e8;
+  --border-strong: #85858b;
+  --text: #171717;
+  --muted: #5a5a60;
   /* Màu nhấn của chuẩn Chính quyền (mặc định) */
-  --accent: #0a4fb4;
-  --accent-strong: #083f91;
-  --accent-soft: #e8f0fc;
+  --accent: #0b55c4;
+  --accent-strong: #08439c;
+  --accent-soft: #edf3fd;
   --accent-ink: #ffffff;
   /* Trạng thái */
   --ok: #116329;
-  --ok-bg: #e8f5ec;
+  --ok-bg: #ebf7ef;
   --warn: #7a4d00;
-  --warn-bg: #fff3d1;
-  --err: #a1242b;
-  --err-bg: #fcebec;
-  /* Chuyển động: giảm tốc mượt; lò xo nhẹ cho vật trượt */
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --spring: cubic-bezier(0.34, 1.28, 0.64, 1);
+  --warn-bg: #fff6df;
+  --err: #a8232b;
+  --err-bg: #fdefef;
+  /* Bo góc: ô điều khiển, thẻ */
+  --r-control: 10px;
+  --r-card: 14px;
+  /* Bóng: chỉ một mức, rất nhẹ */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  /* Chuyển động: vào nhanh, dừng êm, không nảy quá đà */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Chiều cao ribbon, để thanh mục con dính ngay dưới */
-  --ribbon-h: 47px;
+  --ribbon-h: 57px;
   color-scheme: light;
 }
 
@@ -37,35 +45,36 @@
 :root[data-standard="hd05"] {
   --accent: #b3171c;
   --accent-strong: #8f1217;
-  --accent-soft: #fdeeed;
+  --accent-soft: #fdf0ef;
 }
 
 /* Giao diện tối: theo giao diện Office hoặc Windows (app.ts đặt data-theme), không có công tắc riêng */
 :root[data-theme="dark"] {
-  --bg: #14171c;
-  --surface: #1c2027;
-  --surface-2: #252a33;
-  --border: #333a46;
-  --border-strong: #8a93a4;
-  --text: #e8ebf0;
-  --muted: #a6afbd;
+  --bg: #111113;
+  --surface: #18181b;
+  --surface-2: #222226;
+  --border: #2e2e33;
+  --border-strong: #8b8b93;
+  --text: #ededee;
+  --muted: #b0b0b6;
   --accent: #8db4ff;
   --accent-strong: #b3ceff;
-  --accent-soft: #1b2d4d;
+  --accent-soft: #1a2740;
   --accent-ink: #0a1220;
   --ok: #6fd08c;
   --ok-bg: #12301d;
   --warn: #f2c46b;
-  --warn-bg: #3a2e12;
-  --err: #ff8a8a;
-  --err-bg: #3d1a1d;
+  --warn-bg: #33290f;
+  --err: #ff8f8f;
+  --err-bg: #3a191c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 
 :root[data-theme="dark"][data-standard="hd05"] {
   --accent: #ff9d97;
   --accent-strong: #ffbab5;
-  --accent-soft: #3a1a1c;
+  --accent-soft: #351a1b;
   --accent-ink: #2b0b0d;
 }
 
@@ -111,19 +120,16 @@ a {
 
 main {
   flex: 1 0 auto;
-  padding: 0 8px 12px;
+  padding: 0 12px 16px;
 }
 
-/* ---------- Đầu trang: logo, tên, nút gạt chuẩn; vạch trên cùng mang màu của chuẩn ---------- */
+/* ---------- Đầu trang: logo, tên, nút gạt chuẩn ---------- */
 .app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px 4px;
-  border-top: 3px solid var(--accent);
-  background: var(--surface);
-  transition: border-color 0.35s var(--ease);
+  padding: 12px 12px 6px;
 }
 
 .brand {
@@ -182,8 +188,9 @@ main {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  min-width: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.1px;
   white-space: nowrap;
 }
@@ -191,7 +198,7 @@ main {
 .chip {
   color: var(--muted);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* Nút gạt hai chuẩn: viên thuốc màu của chuẩn trượt dưới chữ */
@@ -199,7 +206,7 @@ main {
   position: relative;
   display: inline-flex;
   flex: none;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
@@ -208,11 +215,13 @@ main {
 .seg button {
   position: relative;
   z-index: 1;
+  min-height: 24px;
   margin: 0;
-  padding: 3px 11px;
+  padding: 2px 11px;
   border: 0;
   border-radius: 999px;
   background: transparent;
+  box-shadow: none;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
@@ -220,12 +229,13 @@ main {
   transition: color 0.2s var(--ease);
 }
 
-.seg button:hover:not(:disabled) {
+.seg button:hover:not(:disabled):not([aria-pressed="true"]) {
   background: transparent;
   color: var(--text);
 }
 
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed="true"],
+.seg button[aria-pressed="true"]:hover:not(:disabled) {
   background: transparent;
   box-shadow: none;
   color: var(--accent-ink);
@@ -233,8 +243,8 @@ main {
 
 .seg-thumb {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  top: 3px;
+  bottom: 3px;
   left: 0;
   border-radius: 999px;
   background: var(--accent);
@@ -242,40 +252,41 @@ main {
 }
 
 .seg.ready .seg-thumb {
-  transition: transform 0.34s var(--spring), width 0.34s var(--spring), background-color 0.35s var(--ease);
+  transition: transform 0.28s var(--ease), width 0.28s var(--ease), background-color 0.35s var(--ease);
 }
 
-/* ---------- Ribbon: sáu tab, vạch chỉ báo trượt; dính ở đầu khi cuộn ---------- */
+/* ---------- Ribbon: sáu tab, nền chọn trượt sau tab đang mở; dính ở đầu khi cuộn ---------- */
 .ribbon {
   position: sticky;
   top: 0;
   z-index: 6;
-  background: var(--surface);
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .tabs {
   position: relative;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  padding: 0 4px;
+  isolation: isolate;
+  display: flex;
+  padding: 0 8px 8px;
 }
 
 .tab {
   position: relative;
   z-index: 1;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 44px;
+  gap: 3px;
+  min-height: 48px;
   margin: 0;
-  padding: 6px 0 7px;
+  padding: 6px 1px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: transparent;
+  box-shadow: none;
   color: var(--muted);
   font: inherit;
   font-size: 11px;
@@ -287,8 +298,14 @@ main {
 }
 
 .tab:hover:not(:disabled):not([aria-selected="true"]) {
-  background: transparent;
   color: var(--text);
+}
+
+/* Nền chung của nút khi rê chuột không được phủ lên nền chọn của tab. */
+.tab:hover:not(:disabled),
+.tab:active:not(:disabled) {
+  background: transparent;
+  transform: none;
 }
 
 .tab[aria-selected="true"] {
@@ -305,16 +322,17 @@ main {
   stroke-linejoin: round;
 }
 
-/* Vạch chỉ báo: Tabs.ts đặt vị trí và bề rộng */
+/* Nền chọn: Tabs.ts đặt vị trí và bề rộng */
 .tab-indicator {
   position: absolute;
+  top: 0;
+  bottom: 8px;
   left: 0;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--accent);
+  z-index: 0;
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
   pointer-events: none;
-  transition: transform 0.3s var(--ease), width 0.3s var(--ease), background-color 0.35s var(--ease);
+  transition: transform 0.28s var(--ease), width 0.28s var(--ease), background-color 0.35s var(--ease);
 }
 
 /* ---------- Mục con của tab: thanh chọn dạng viên thuốc, dính ngay dưới ribbon ---------- */
@@ -322,36 +340,37 @@ main {
   position: sticky;
   top: var(--ribbon-h);
   z-index: 5;
-  margin: 0 -8px 8px;
-  padding: 8px 8px 6px;
+  margin: 0 -12px;
+  padding: 10px 12px 8px;
   background: var(--bg);
 }
 
 .subnav {
   position: relative;
+  isolation: isolate;
   display: flex;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--surface-2);
 }
 
 .subnav .tab {
   flex: 1 1 0;
   flex-direction: row;
-  min-height: 28px;
+  min-height: 30px;
   padding: 4px;
-  border-radius: 7px;
+  border-radius: 9px;
   font-size: 12.5px;
 }
 
 .subnav .tab-indicator {
-  top: 2px;
-  bottom: 2px;
-  height: auto;
-  border-radius: 7px;
+  top: 3px;
+  bottom: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(20, 30, 50, 0.12), 0 0 0 1px var(--border);
+  box-shadow: var(--shadow);
 }
 
 /* Khung thấp: thanh mục con trôi theo nội dung để nhường chỗ */
@@ -366,12 +385,16 @@ main {
   display: none;
 }
 
+.notice > :not(:empty) {
+  margin: 8px 12px 0;
+}
+
 .status-bar {
   position: sticky;
   bottom: 0;
   z-index: 4;
   border-top: 1px solid var(--border);
-  background: var(--surface-2);
+  background: var(--bg);
 }
 
 #status {
@@ -385,12 +408,9 @@ main {
   display: none;
 }
 
-/* ---------- Mỗi mục là một thẻ ---------- */
+/* ---------- Mỗi mục nằm thẳng trên nền; chỉ các nhóm bên trong là thẻ, để không lồng hộp trong hộp ---------- */
 .sec {
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 4px 0 0;
 }
 
 /* Tiêu đề riêng của từng bảng đã có ở thanh mục con */
@@ -404,25 +424,42 @@ main {
 }
 
 .sec h3 {
-  margin: 12px 0 4px;
-  color: var(--muted);
+  margin: 14px 0 6px;
   font-size: 13px;
+  font-weight: 600;
 }
 
 /* Nhóm lồng bên trong (nhóm tuỳ chọn, hồ sơ, loại văn bản...) */
 .sec details {
-  margin: 6px 0;
+  margin: 8px 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+/* Nhóm nằm trong một nhóm khác: chỉ ngăn bằng nền nhạt */
+.sec details details {
+  border-radius: var(--r-control);
   background: var(--surface-2);
 }
 
 .sec details > summary {
   position: relative;
-  padding: 8px 30px 8px 10px;
+  min-height: 42px;
+  padding: 11px 34px 11px 14px;
+  border-radius: inherit;
   list-style: none;
   font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
+}
+
+.sec details > summary:hover {
+  background: var(--surface-2);
+}
+
+.sec details[open] > summary:hover {
+  background: transparent;
 }
 
 .sec details > summary::-webkit-details-marker {
@@ -433,32 +470,29 @@ main {
   content: "";
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 16px;
   width: 7px;
   height: 7px;
-  margin-top: -5px;
-  border-right: 2px solid var(--muted);
-  border-bottom: 2px solid var(--muted);
+  margin-top: -6px;
+  border-right: 1.75px solid var(--muted);
+  border-bottom: 1.75px solid var(--muted);
   transform: rotate(45deg);
   transition: transform 0.2s var(--ease), margin-top 0.2s var(--ease);
 }
 
 .sec details[open] > summary::after {
-  margin-top: -1px;
+  margin-top: -2px;
+  border-color: var(--accent);
   transform: rotate(-135deg);
 }
 
-.sec details[open] > summary {
-  border-bottom: 1px solid var(--border);
-}
-
 .sec details > :not(summary) {
-  margin-right: 10px;
-  margin-left: 10px;
+  margin-right: 14px;
+  margin-left: 14px;
 }
 
-.sec details > :last-child {
-  margin-bottom: 10px;
+.sec details > :last-child:not(summary) {
+  margin-bottom: 14px;
 }
 
 .sec details[open] > :not(summary) {
@@ -473,13 +507,11 @@ main {
 .rp-cat-title {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+  margin: 18px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .badge {
@@ -492,24 +524,15 @@ main {
   background: var(--surface-2);
   color: var(--muted);
   font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .sec details.rp-group {
-  margin: 4px 0;
-  border-left: 4px solid var(--border);
-  background: var(--surface);
+  margin: 6px 0;
 }
 
-.sec details.rp-group.error {
-  border-left-color: var(--err);
-}
 
-.sec details.rp-group.warning {
-  border-left-color: var(--warn);
-}
 
 .rp-group > summary {
   display: flex;
@@ -551,11 +574,13 @@ main {
 }
 
 .rp-items > li {
-  margin: 6px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-2);
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.rp-items > li:last-child {
+  padding-bottom: 0;
 }
 
 .rp-items .rp-actions {
@@ -569,18 +594,43 @@ main {
   font-size: 12.5px;
 }
 
+/* Ghi chú dài thu về hai dòng (foldNotes.ts gắn nút "Xem thêm") */
+.note.folded {
+  display: -webkit-box;
+  margin-bottom: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+button.note-more {
+  display: block;
+  min-height: 24px;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+button.note-more:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
 p:empty {
   display: none;
 }
 
 p.ok,
 p.warning,
-p.error,
-li.ok,
-li.warning,
-li.error {
-  padding: 6px 10px;
-  border-radius: 8px;
+p.error {
+  position: relative;
+  padding: 9px 12px 9px 36px;
+  border-radius: 12px;
+  font-size: 13px;
 }
 
 p.ok {
@@ -602,17 +652,18 @@ p.error {
 p.ok::before,
 p.warning::before,
 p.error::before {
-  display: inline-grid;
+  position: absolute;
+  top: 11px;
+  left: 12px;
+  display: grid;
   place-items: center;
   width: 16px;
   height: 16px;
-  margin-right: 6px;
   border-radius: 50%;
   color: var(--surface);
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
-  vertical-align: -2px;
 }
 
 p.ok::before {
@@ -631,11 +682,15 @@ p.error::before {
 }
 
 /* ---------- Nút và ô nhập ---------- */
+/* Khoảng cách nằm ở chính nút, để nút xuống hàng vẫn thẳng lề và không dính hàng trên */
 button {
-  padding: 6px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  min-height: 34px;
+  margin: 3px 6px 3px 0;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -654,6 +709,7 @@ button:active:not(:disabled) {
 button:disabled {
   border-color: var(--border);
   background: var(--surface-2);
+  box-shadow: none;
   color: var(--muted);
   cursor: default;
 }
@@ -694,11 +750,7 @@ button[aria-pressed="true"] {
 }
 
 #fa-main {
-  padding: 9px 16px;
-}
-
-button + button {
-  margin-left: 4px;
+  padding: 9px 18px;
 }
 
 input[type="text"],
@@ -706,10 +758,11 @@ input:not([type]),
 select,
 textarea {
   width: 100%;
-  margin: 3px 0;
-  padding: 6px 8px;
+  min-height: 34px;
+  margin: 4px 0;
+  padding: 6px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -719,6 +772,11 @@ input[type="text"]:focus,
 select:focus,
 textarea:focus {
   border-color: var(--accent);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 textarea {
@@ -736,6 +794,31 @@ label {
   margin: 2px 0;
 }
 
+/* Ô chọn kèm chữ: chữ xuống dòng thẳng hàng với chữ, không chui xuống dưới ô */
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+label > input[type="checkbox"],
+label > input[type="radio"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+}
+
+/* Nhóm lựa chọn ngắn (TM., KT., TL.…) xếp ngang cho đỡ dài */
+fieldset label:has(> input[type="radio"]) {
+  display: inline-flex;
+  margin-right: 18px;
+}
+
 label.hf-field {
   display: inline-block;
   margin-right: 8px;
@@ -745,7 +828,7 @@ fieldset {
   margin: 6px 0;
   padding: 4px 10px 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-card);
 }
 
 .fld {
@@ -772,15 +855,14 @@ fieldset {
 .qo-confirm,
 .fa-box {
   margin: 8px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--warn);
-  border-radius: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   background: var(--warn-bg);
   color: var(--text);
 }
 
 .fa-box {
-  border-color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -804,26 +886,27 @@ ol {
   list-style: none;
 }
 
-#sp-list li,
-#env-list li {
+#sp-list li {
   margin: 6px 0;
-  padding: 8px 10px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-card);
   background: var(--surface);
 }
 
-#env-list li.error {
-  border-left-color: var(--err);
+#env-list {
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
 }
 
-#env-list li.warning {
-  border-left-color: var(--warn);
+#env-list li {
+  padding: 10px 0;
 }
 
-#env-list li.ok {
-  border-left-color: var(--ok);
+#env-list li + li {
+  border-top: 1px solid var(--border);
 }
 
 #env-list li.error > strong {
@@ -843,14 +926,14 @@ ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin: 8px 0;
+  gap: 6px;
+  margin: 10px 0;
 }
 
 .rp-actions button {
   margin: 0;
-  padding: 5px 8px;
-  font-size: 0.92em;
+  padding: 5px 12px;
+  font-size: 13px;
 }
 
 .hf-agencies,
@@ -862,12 +945,30 @@ ol {
   margin: 8px 0;
 }
 
+/* Ô tuỳ chỉnh, đơn vị và nút Áp dụng nằm trên một hàng */
+.qo-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qo-custom input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.qo-custom button {
+  flex: none;
+  margin-right: 0;
+}
+
 .qo-title {
   font-weight: 600;
 }
 
 .qo-small {
-  padding: 2px 8px;
+  min-height: 28px;
+  padding: 2px 10px;
   font-size: 12.5px;
 }
 
@@ -889,10 +990,13 @@ ol {
   flex-direction: column;
   max-height: 320px;
   overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
 }
 
 .nw-kind-option {
   display: block;
+  flex: none;
   width: 100%;
   margin: 0;
   padding: 6px 8px;
@@ -900,6 +1004,7 @@ ol {
   border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--text);
   text-align: left;
   font: inherit;
@@ -925,52 +1030,128 @@ ol {
   font-size: 12px;
 }
 
-/* ---------- Tab Nhanh: ô cho việc chạy ngay, viên nhỏ để mở mục ---------- */
-.qa-title {
-  margin: 2px 0 6px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+/* ---------- Tab Nhanh: trang mẫu của chuẩn, việc chạy ngay, viên nhỏ để mở mục ---------- */
+#sec-home-actions {
+  padding-top: 12px;
 }
 
-.qa-title ~ .qa-title {
-  margin-top: 14px;
+button.page-spec {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  text-align: left;
+  font-weight: 400;
+}
+
+button.page-spec:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.ps-sheet {
+  flex: none;
+  width: 76px;
+  height: auto;
+}
+
+.ps-paper {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.ps-margin {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.55;
+}
+
+.ps-head {
+  fill: var(--accent);
+}
+
+.ps-title {
+  fill: var(--text);
+}
+
+.ps-text {
+  fill: var(--border-strong);
+  opacity: 0.45;
+}
+
+.ps-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.ps-name {
+  margin-bottom: 3px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+}
+
+.ps-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.ps-label {
+  color: var(--muted);
+}
+
+.ps-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.sec h3.qa-title {
+  margin: 18px 0 8px;
 }
 
 .qa-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 button.qa-tile {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 10px;
+  min-height: 52px;
   margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  padding: 8px 12px;
+  border-radius: var(--r-card);
   text-align: left;
   font-size: 13px;
-  line-height: 1.2;
-  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease), transform 0.18s var(--ease);
+  line-height: 1.25;
 }
 
 button.qa-tile:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 3px 10px rgba(20, 30, 50, 0.1);
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
 }
 
-button.qa-tile:active:not(:disabled) {
-  box-shadow: none;
-  transform: scale(0.98);
+button.qa-tile.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+button.qa-tile.primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
 }
 
 .qa-icon {
@@ -984,6 +1165,14 @@ button.qa-tile:active:not(:disabled) {
   stroke-linejoin: round;
 }
 
+.qa-label {
+  text-wrap: balance;
+}
+
+.primary .qa-icon {
+  stroke: currentColor;
+}
+
 .qa-chips {
   display: flex;
   flex-wrap: wrap;
@@ -991,25 +1180,18 @@ button.qa-tile:active:not(:disabled) {
 }
 
 button.qa-chip {
+  min-height: 30px;
   margin: 0;
-  padding: 5px 11px;
-  border: 1px solid var(--border);
+  padding: 4px 12px;
   border-radius: 999px;
-  background: var(--surface-2);
   font-size: 12.5px;
 }
 
-button.qa-chip:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* ---------- Chuyển động: mục hiện dần, ô nối tiếp nhau ---------- */
+/* ---------- Chuyển động: mục hiện dần một lần, ngắn ---------- */
 @keyframes tta-in {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -1018,56 +1200,34 @@ button.qa-chip:hover:not(:disabled) {
 }
 
 .sec:not([hidden]) {
-  animation: tta-in 0.2s var(--ease);
+  animation: tta-in 0.18s var(--ease);
 }
 
-.sec:not([hidden]) .qa-tile,
-.sec:not([hidden]) .qa-chip {
-  animation: tta-in 0.24s var(--ease) backwards;
-}
+/* Khung rất hẹp: bớt chữ phụ, thu nhãn tab để không dính nhau */
+@media (max-width: 300px) {
+  .app-header .chip,
+  .app-header .logo {
+    display: none;
+  }
 
-.qa-grid > :nth-child(2) {
-  animation-delay: 0.03s;
-}
+  button.page-spec {
+    gap: 12px;
+    padding: 12px;
+  }
 
-.qa-grid > :nth-child(3) {
-  animation-delay: 0.06s;
-}
+  .tabs {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
 
-.qa-grid > :nth-child(4) {
-  animation-delay: 0.09s;
-}
+  .ribbon .tab {
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
 
-.qa-grid > :nth-child(5) {
-  animation-delay: 0.12s;
-}
-
-.qa-grid > :nth-child(6) {
-  animation-delay: 0.15s;
-}
-
-.qa-chips > :nth-child(2) {
-  animation-delay: 0.18s;
-}
-
-.qa-chips > :nth-child(3) {
-  animation-delay: 0.2s;
-}
-
-.qa-chips > :nth-child(4) {
-  animation-delay: 0.22s;
-}
-
-.qa-chips > :nth-child(5) {
-  animation-delay: 0.24s;
-}
-
-.qa-chips > :nth-child(6) {
-  animation-delay: 0.26s;
-}
-
-.qa-chips > :nth-child(7) {
-  animation-delay: 0.28s;
+  .ps-sheet {
+    width: 48px;
+  }
 }
 
 /* ---------- Trợ năng: tăng tương phản, giảm chuyển động ---------- */
@@ -1084,5 +1244,13 @@ button.qa-chip:hover:not(:disabled) {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Chế độ tương phản cao của Windows: nền chọn bị bỏ màu nên thay bằng viền */
+@media (forced-colors: active) {
+  .tab-indicator,
+  .seg-thumb {
+    border: 2px solid Highlight;
   }
 }

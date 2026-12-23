@@ -15,6 +15,8 @@ import { mountHeaderRebuild } from "../ui/HeaderRebuild";
 import { mountInsertPanel } from "../ui/InsertPanel";
 import { mountNewDocWizard } from "../ui/NewDocWizard";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
+import { watchNotes } from "../ui/foldNotes";
+import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
@@ -139,9 +141,9 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       title: "Chạy ngay",
       kind: "tiles",
       actions: [
-        { id: "format-selection", label: "Định dạng phần tô đen", hint: "Bôi đen đoạn cần sửa rồi bấm", icon: ICONS.selection, onClick: () => go("format", "body", "fb-selection") },
-        { id: "check", label: "Kiểm tra văn bản", hint: "Liệt kê lỗi theo nhóm", icon: ICONS.check, onClick: () => go("check", "report", "rp-check") },
+        { id: "check", label: "Kiểm tra văn bản", hint: "Liệt kê lỗi theo nhóm", icon: ICONS.check, primary: true, onClick: () => go("check", "report", "rp-check") },
         { id: "quick-fix", label: "Sửa nhanh", hint: "Chuẩn hoá cả văn bản, hoàn tác được", icon: ICONS.sparkle, onClick: () => go("check", "report", "rp-quick") },
+        { id: "format-selection", label: "Định dạng phần tô đen", hint: "Bôi đen đoạn cần sửa rồi bấm", icon: ICONS.selection, onClick: () => go("format", "body", "fb-selection") },
         { id: "page", label: "Thiết lập trang", hint: "Khổ A4, lề theo chuẩn", icon: ICONS.page, onClick: () => go("format", "page", "ps-apply") },
         { id: "page-number", label: "Đánh số trang", hint: "Giữa lề trên, ẩn trang 1", icon: ICONS.pageNumber, onClick: () => go("format", "page", "ps-page-number") },
         { id: "styles", label: "Cài bộ style", hint: "Style của chuẩn vào văn bản", icon: ICONS.styles, onClick: () => go("format", "page", "ps-install-styles") },
@@ -268,6 +270,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     writeNoAsk: documentSupported ? writeDocumentNoAsk : undefined,
   });
   const quick = mountQuickOptions(quickEl, { currentStandard: switcher.currentStandard, store });
+  const pageSpec = mountPageSpec(homeEl, { currentStandard: switcher.currentStandard, values: quick.values, onEdit: () => go("format", "options") });
   const header = mountHeaderForm(headerEl, { currentStandard: switcher.currentStandard, values: quick.values, store });
   const footer = mountFooterForm(footerEl, { currentStandard: switcher.currentStandard, values: quick.values, store });
   const wizard = mountNewDocWizard(wizardEl, {
@@ -323,6 +326,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   function activate(id: string): void {
     for (const tab of ribbon) need(`panel-${tab.id}`).hidden = tab.id !== id;
     tabs.setActive(id);
+    // Tuỳ chọn có thể vừa đổi ở tab khác: vẽ lại trang mẫu khi quay về tab Nhanh.
+    if (id === "home") pageSpec.refresh();
     saveActiveTab(store, id);
   }
   activate(tabs.active());
@@ -360,6 +365,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     rebuild.refresh();
     report.refresh();
     quick.refresh();
+    pageSpec.refresh();
     header.refresh();
     footer.refresh();
     wizard.refresh();
@@ -370,6 +376,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   });
 
   watchControls(document.body);
+  watchNotes(panels);
   setStatus("Sẵn sàng.");
   void switcher.start().then(() => settings.applyDefault());
 }
