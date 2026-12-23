@@ -6,6 +6,7 @@ import { buildPartyTitleBody, partyRecipientsRow, partySubjectRow, partyTitleFro
 import { placeDateText, soText } from "../rules/validators";
 import { lastNumber, nextNumber, numberingType, recordNumber, yearOf } from "../settings/soVanBan";
 import { assumeHeader } from "../templates/assumptions";
+import { basisPicker } from "./BasisLibrary";
 import { recipientPicker } from "./RecipientPicker";
 import { isReport, routeRecipients, type ReportLevel } from "../rules/reportRecipients";
 import { listAgencies, removeAgency, saveAgency } from "../settings/agencies";
@@ -441,7 +442,8 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       const recipientsArea = area("hf-recipients", partyVariant === "toTrinh" ? "Nơi nhận Kính trình, mỗi nơi một dòng" : "Nơi nhận Kính gửi, mỗi nơi một dòng", title.recipients, (v) => (title.recipients = v));
       section.append(create("div", {}, recipientsArea), recipientPicker(deps.store, deps.currentStandard(), recipientsArea));
     } else if (isReport(title.typeName)) section.append(...reportRecipientsSection());
-    section.append(create("div", {}, area("hf-basis", "Căn cứ ban hành (nếu có), mỗi căn cứ một dòng", basis, (v) => (basis = v))));
+    const basisArea = area("hf-basis", "Căn cứ ban hành (nếu có), mỗi căn cứ một dòng", basis, (v) => (basis = v));
+    section.append(create("div", {}, basisArea), basisPicker(deps.store, basisArea));
     return section;
   }
 

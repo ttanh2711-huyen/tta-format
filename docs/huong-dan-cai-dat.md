@@ -56,6 +56,12 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - **Định dạng cả văn bản**: áp cho mọi đoạn chưa dùng style chuẩn.
   - Tài liệu chưa có bộ style thì add-in tự cài trước. Hoàn tác bằng Ctrl+Z.
 - **Kiểm tra văn bản**: liệt kê lỗi thể thức theo chuẩn đang chọn; "Sửa" từng lỗi hoặc "Sửa tất cả" có xem trước và hoàn tác; "Sửa nhanh" chạy Chỉnh toàn bộ rồi Sửa tất cả chỉ bằng một nút (hoàn tác được); "Xuất báo cáo" để lưu danh sách lỗi, mở được thành tệp Word.
+- **Thành phần còn thiếu** (tab Kiểm tra): báo thiếu quốc hiệu, tiêu ngữ, số, địa danh ngày tháng, tên loại, trích yếu, Kính gửi, Nơi nhận, họ tên người ký, số trang; báo chỗ còn `[…]`, `[TẠO]`, `[LÁCH]`.
+- **Tên cũ** (tab Kiểm tra): nhập mỗi dòng `Tên cũ => Tên mới`; khi kiểm tra, chỗ còn tên cũ được báo. Chỗ đang viện dẫn văn bản có số hiệu chỉ nhắc, không sửa. Sửa nhanh không tự đổi tên.
+- **Phiếu trình** (tab Kiểm tra): 11 mục tự kiểm trước khi trình. Bấm **Điền từ kết quả kiểm tra** để điền mục 5, 8, 9, 11; các mục còn lại bạn tự đánh giá. Mở thành bảng Word hoặc Excel để kèm hồ sơ.
+- **Căn cứ** (tab Soạn): kho căn cứ bạn tự nhập kèm ngày kiểm tra hiệu lực; nhắc khi chưa kiểm tra hoặc quá 180 ngày. Chọn nhiều căn cứ rồi chèn dưới đoạn đang đặt con trỏ, hoặc chọn ngay khi tạo quyết định. Add-in không tra cứu hiệu lực.
+- **Sổ văn bản đến** (tab Cơ quan, mục Sổ văn bản): nhập văn bản đến, thời hạn, tiến độ; xuất sổ đăng ký (10 cột) và sổ theo dõi giải quyết (7 cột) theo Phụ lục IV. Tab Nhanh nhắc văn bản quá hạn hoặc còn 3 ngày; chỉ nhắc khi đang mở bảng add-in.
+- **Bản sao y, sao lục, trích sao**: mở văn bản cần sao, chọn loại ở tab Soạn rồi bấm; khối bản sao đặt ngay sau văn bản theo Mẫu 3.1. Bản sao điện tử (Mẫu 3.2) do phần mềm ký số ghi.
 - **Sổ đăng ký văn bản đi** (tab Cơ quan, mục Sổ văn bản): mỗi lần tạo văn bản, add-in ghi một dòng (số, ký hiệu, ngày tháng, tên loại, trích yếu, nơi nhận, người ký); bấm **Ghi thêm** để điền người nhận bản lưu, số lượng bản, ngày chuyển, ký nhận, ghi chú. Bảng xuất đủ 10 cột theo Phụ lục IV Nghị định 30; xem theo năm, xoá dòng, **Tải Excel (.xlsx)** hoặc **Mở bảng trong Word** để in, lưu.
 - **Hồ sơ cơ quan**: lưu cơ quan, địa danh, ký hiệu, người ký để điền sẵn. Dùng **Xuất cấu hình** để sao lưu hoặc chuyển sang máy khác.
 - **Chuẩn Chính quyền hay Đảng**: chọn ở đầu bảng. Add-in tự nhận diện chuẩn của tài liệu từ quốc hiệu hoặc tiêu đề đầu văn bản; không chắc thì hỏi, không tự áp định dạng.

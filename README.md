@@ -9,14 +9,15 @@ Giao diện tiếng Việt. Không gửi nội dung văn bản ra ngoài (xem [d
 
 ## Giao diện
 
-Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon sáu tab **Nhanh** (việc hay làm, mỗi việc một lần bấm), **Soạn** (tạo mới, tạo mẫu, chèn thêm), **Khối** (khối đầu, khối cuối), **Định dạng** (nội dung, trang và style, tuỳ chọn), **Kiểm tra** (kiểm tra lỗi gom theo nhóm, chỉnh toàn bộ), **Cơ quan** (hồ sơ, môi trường, thử nghiệm); mỗi lần hiện một mục con, nhớ tab và mục đã mở. Xem thử giao diện ngoài Word: `npm run build:dev` rồi mở `dist/preview.html` qua một máy chủ tĩnh (trang này giả lập Office, không có trong bản phát hành).
+Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon sáu tab **Nhanh** (việc hay làm, mỗi việc một lần bấm), **Soạn** (tạo mới, tạo mẫu, chèn thêm, kho căn cứ), **Khối** (khối đầu, khối cuối), **Định dạng** (nội dung, trang và style, tuỳ chọn), **Kiểm tra** (kiểm tra lỗi gom theo nhóm, chỉnh toàn bộ, phiếu trình, tên cũ), **Cơ quan** (hồ sơ, sổ văn bản, môi trường, thử nghiệm); mỗi lần hiện một mục con, nhớ tab và mục đã mở. Xem thử giao diện ngoài Word: `npm run build:dev` rồi mở `dist/preview.html` qua một máy chủ tĩnh (trang này giả lập Office, không có trong bản phát hành).
 
 ## Tính năng chính
 
 - Thiết lập trang, cài bộ style `ND30_*` / `HD05_*`, định dạng thân và bảng, đánh số trang.
 - Dựng khối đầu, khối cuối và tạo văn bản mới theo loại (registry loại văn bản, danh sách đánh số Điều/Khoản/Điểm tự động).
 - **Chỉnh toàn bộ** nhiều bước có xem trước và khôi phục bản trước.
-- **Kiểm tra văn bản**: bộ quy tắc theo từng chuẩn, nút "Sửa" từng lỗi, "Sửa tất cả" có xem trước và hoàn tác, xuất báo cáo (.txt hoặc mở thành tệp Word), "Sửa nhanh" một nút (Chỉnh toàn bộ rồi Sửa tất cả); kiểm tra và sửa cả khối đầu, khối cuối.
+- **Kiểm tra văn bản**: bộ quy tắc theo từng chuẩn, nút "Sửa" từng lỗi, "Sửa tất cả" có xem trước và hoàn tác, xuất báo cáo (.txt hoặc mở thành tệp Word), "Sửa nhanh" một nút (Chỉnh toàn bộ rồi Sửa tất cả); kiểm tra và sửa cả khối đầu, khối cuối; báo thành phần thể thức còn thiếu, số trang, chỗ chưa điền (`[…]`, `[TẠO]`, `[LÁCH]`), tên cơ quan cũ theo danh sách bạn nhập và các lỗi soát nội dung (dấu cách, ngày, số thứ tự, dấu thanh, phụ lục).
+- **Trước khi trình**: phiếu kiểm 11 mục, kho căn cứ có ngày kiểm tra hiệu lực, sổ văn bản đi và đến theo Phụ lục IV Nghị định 30, nhắc văn bản đến hạn.
 - Dấu chỉ mức độ khẩn, phụ lục, các thành phần bổ sung của văn bản Đảng.
 - Hồ sơ cơ quan, preset, xuất và nhập cấu hình.
 

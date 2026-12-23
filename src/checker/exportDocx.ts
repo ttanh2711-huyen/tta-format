@@ -62,11 +62,11 @@ export function buildReportDocx(issues: readonly Issue[], header: ReportHeader):
 }
 
 /** Tài liệu Word (mặc định khổ ngang) có tiêu đề và một bảng kẻ ô (dòng đầu đậm), ví dụ sổ đăng ký văn bản đi (T27). */
-export function buildTableDocx(title: string, rows: readonly (readonly string[])[], options: { landscape?: boolean } = {}): Uint8Array {
+export function buildTableDocx(title: string, rows: readonly (readonly string[])[], options: { landscape?: boolean; intro?: readonly string[] } = {}): Uint8Array {
   const border = ["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join("");
   const cell = (text: string, bold: boolean): string =>
     `<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${bold ? "<w:b/>" : ""}<w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p></w:tc>`;
   const table = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblLayout w:type="autofit"/></w:tblPr>${rows.map((row, r) => `<w:tr>${r === 0 ? "<w:trPr><w:tblHeader/></w:trPr>" : ""}${row.map((text) => cell(text, r === 0)).join("")}</w:tr>`).join("")}</w:tbl>`;
   const heading = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${escapeXml(title)}</w:t></w:r></w:p>`;
-  return packDocx(documentOf(`${heading}${table}<w:p/>`, options.landscape ?? true));
+  return packDocx(documentOf(`${heading}${(options.intro ?? []).map((line) => paragraph(line)).join("")}${table}<w:p/>`, options.landscape ?? true));
 }

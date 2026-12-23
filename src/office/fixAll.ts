@@ -1,7 +1,7 @@
 import { runChecks } from "../checker/engine";
 import { MAX_FIX_ROUNDS, planFixes, type FixPlanOptions } from "../checker/fixAll";
 import { allRules, type RuleOptions } from "../checker/ruleSets";
-import type { Issue } from "../checker/types";
+import type { CheckDocument, Issue } from "../checker/types";
 import type { StandardProfile } from "../standards/types";
 import { applyFixes } from "./applyFix";
 import { readCheckDocument } from "./readDocument";
@@ -16,7 +16,13 @@ export interface FixAllRun {
 
 /** Đọc tài liệu và kiểm tra theo chuẩn, gồm cả quy tắc khối đầu, khối cuối. */
 export async function checkDocument(profile: StandardProfile, rules: RuleOptions = {}): Promise<Issue[]> {
-  return runChecks(await readCheckDocument(), profile, allRules(profile, rules));
+  return (await reviewDocument(profile, rules)).issues;
+}
+
+/** Đọc một lần rồi trả cả nội dung và kết quả kiểm tra (phiếu kiểm trước khi trình cần cả hai). */
+export async function reviewDocument(profile: StandardProfile, rules: RuleOptions = {}): Promise<{ doc: CheckDocument; issues: Issue[] }> {
+  const doc = await readCheckDocument();
+  return { doc, issues: runChecks(doc, profile, allRules(profile, rules)) };
 }
 
 /**

@@ -18,6 +18,8 @@ import { assemblePartyCongressBody, assemblePartyFormBody, assemblePartyJointBod
 import { assembleSmallFormBody, findSmallForm, formSource } from "../templates/smallForms";
 import { assembleCopyBody, buildCopyBlock, copyFormOf, COPY_SOURCE } from "../templates/banSao";
 import { appendToEnd } from "../office/insertExtras";
+import type { KeyValueStore } from "../settings/storage";
+import { basisPicker } from "./BasisLibrary";
 import { assembleRegulationBody, MAX_ARTICLES_PER_CHAPTER, MAX_CHAPTERS, regulationInputFromOptions, regulationNumberingXml, validateRegulation } from "../templates/quyChe";
 import { assembleDecisionBody, decisionInputFromOptions, decisionKindInfo, decisionNumberingXml, MAX_ARTICLES, validateDecision } from "../templates/quyetDinh";
 import { assemblePartyDocumentBody } from "../standards/hd05/assembleDocument";
@@ -34,6 +36,8 @@ export interface NewDocWizardDeps {
   /** Đặt sẵn Khối đầu theo loại văn bản được chọn. */
   presetHeader?: (preset: HeaderPreset) => void;
   collectFooter: (options?: { assumeDefaults?: boolean }) => FooterCollect;
+  /** Kho căn cứ để chọn vào ô căn cứ của quyết định. */
+  store?: KeyValueStore;
   /** Ghi chuẩn vào thuộc tính tài liệu sau khi tạo xong; bỏ trống nếu Word không hỗ trợ. */
   writeStandard?: (id: StandardId) => Promise<void>;
   /** Gọi sau khi tạo văn bản thành công (ghi số vào sổ số, ghi dòng vào sổ đăng ký văn bản đi). */
@@ -242,10 +246,12 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     }
     if (entry?.family !== "decision" || !entry.decisionKind) return;
     const info = decisionKindInfo(entry.decisionKind);
+    const basisArea = create("textarea", { id: "nw-basis", rows: 4, value: decision.basis, placeholder: "Căn cứ, mỗi căn cứ một dòng" });
     formBox.append(
       create("p", { className: "note", textContent: `Khối đầu đã chuyển sang "Văn bản có tên loại"; nhập trích yếu (ví dụ "Về việc ..."). Add-in tự ghi tên loại "${info.typeName.toUpperCase()}". Phần dưới tạo thẩm quyền ban hành, căn cứ, dòng "${info.verdict}" và các Điều đánh số tự động.` }),
       field(create("input", { type: "text", id: "nw-authority", value: decision.authority, placeholder: "Thẩm quyền ban hành, ví dụ Chủ tịch Ủy ban nhân dân thành phố" }), (v) => (decision.authority = v)),
-      field(create("textarea", { id: "nw-basis", rows: 4, value: decision.basis, placeholder: "Căn cứ, mỗi căn cứ một dòng" }), (v) => (decision.basis = v)),
+      field(basisArea, (v) => (decision.basis = v)),
+      ...(deps.store ? [basisPicker(deps.store, basisArea)] : []),
       field(create("input", { type: "text", id: "nw-articles", value: decision.articles, placeholder: `Số Điều (1 đến ${MAX_ARTICLES})`, inputMode: "numeric" }), (v) => (decision.articles = v)),
       field(create("input", { type: "text", id: "nw-khoan", value: decision.khoan, placeholder: "Số Khoản dựng sẵn mỗi Điều (0 đến 10)", inputMode: "numeric" }), (v) => (decision.khoan = v)),
       field(create("input", { type: "text", id: "nw-diem", value: decision.diem, placeholder: "Số Điểm dựng sẵn mỗi Khoản (0 đến 10)", inputMode: "numeric" }), (v) => (decision.diem = v)),
@@ -379,7 +385,15 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       const copyForm = copyFormOf(entry.docTypeId) ?? "";
       const block = { header: header.input, footer: footer.input };
       dropAssumed("trích yếu");
-      if (copy.append && (await hasContent())) {
+      let append = copy.append;
+      try {
+        // Word không cho biết tài liệu có nội dung hay không thì vẫn chỉ thêm vào cuối, không bao giờ thay văn bản đang mở.
+        if (append && isDocumentStandardSupported()) append = await hasContent();
+      } catch (error) {
+        show("error", `Không đọc được tài liệu đang mở: ${errorText(error)}`);
+        return;
+      }
+      if (append) {
         await appendCopy(buildCopyBlock(block, copyForm), copyForm, () => recordCreated(entry, header, footer), assumedAll);
         return;
       }

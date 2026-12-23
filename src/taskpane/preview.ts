@@ -20,6 +20,8 @@ globals.Word = { run: reject };
 /** Lỗi mẫu cho nút "Kiểm tra" của bản xem trước, để xem cách gom nhóm. */
 const at = (index: number, excerpt: string) => ({ kind: "paragraph" as const, index, excerpt });
 const SAMPLE_ISSUES: Issue[] = [
+  { ruleId: "missing.hoTen", severity: "error", message: "Thiếu họ và tên người ký dưới chức vụ.", reference: "Phụ lục I", location: at(14, "PHÓ CHI CỤC TRƯỞNG") },
+  { ruleId: "text.placeholder", severity: "error", message: 'Còn chỗ chưa xử lý "[…]"; hãy điền hoặc xoá.', reference: "Văn bản chưa hoàn chỉnh", location: at(9, "Tổng số […] hộ…"), actual: "[…]" },
   { ruleId: "page.margin.left", severity: "error", message: "Lề trái 25 mm không đúng; chuẩn cho phép 30-35 mm.", reference: "Phụ lục I, mục I.5", location: { kind: "page", section: 1 } },
   { ruleId: "font.size", severity: "error", message: "Cỡ chữ 12 pt ngoài quy định cho nội dung: 13-14 pt.", reference: "Phụ lục I", location: at(7, "Thực hiện Kế hoạch số 12/KH-UBND…"), fix: { kind: "font", index: 7, sizePt: 14, label: "Cỡ 14 pt" } },
   { ruleId: "font.size", severity: "error", message: "Cỡ chữ 12 pt ngoài quy định cho nội dung: 13-14 pt.", reference: "Phụ lục I", location: at(9, "Đề nghị các phòng, ban…"), fix: { kind: "font", index: 9, sizePt: 14, label: "Cỡ 14 pt" } },
@@ -30,5 +32,8 @@ const SAMPLE_ISSUES: Issue[] = [
   { ruleId: "footer.hoTen.bold", severity: "error", message: "Họ và tên người ký phải in đậm.", reference: "Phụ lục I", location: at(15, "Nguyễn Văn A"), fix: { kind: "font", index: 15, bold: true, label: "In đậm họ tên" } },
 ];
 
-mountApp({ check: () => Promise.resolve(SAMPLE_ISSUES) });
+mountApp({
+  check: () => Promise.resolve(SAMPLE_ISSUES),
+  review: () => Promise.resolve({ doc: { pages: [], paragraphs: [{ index: 0, inTable: false, resolved: { kind: "paragraph", text: "Kết quả rất tốt." } }] }, issues: SAMPLE_ISSUES }),
+});
 setStatus("Xem trước giao diện (không có Word).");

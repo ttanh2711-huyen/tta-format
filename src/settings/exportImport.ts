@@ -6,6 +6,8 @@ import { loadDefaultStandard, saveDefaultStandard } from "./defaultStandard";
 import { defaultsKey, isPreset, readUserPresets, writeUserPresets, type Preset } from "./presets";
 import { allProfiles, isAgencyProfile, replaceProfiles, validateProfile, type AgencyProfile } from "./profile";
 import { listCounters, recordNumber, type Counter } from "./soVanBan";
+import { listBases, mergeBases, parseBases, type LegalBasis } from "./canCu";
+import { listIncoming, mergeIncoming, parseIncoming, type IncomingEntry } from "./soVanBanDen";
 import { listOldNames, mergeOldNames, parseOldNames } from "./tenCu";
 import type { OldName } from "../checker/contentRules";
 import type { KeyValueStore } from "./storage";
@@ -34,6 +36,10 @@ export interface ConfigFile {
   register?: Partial<Record<StandardId, RegisterEntry[]>>;
   /** Tên cơ quan, địa danh cũ cần nhắc (có từ 1.0.27). */
   oldNames?: OldName[];
+  /** Kho căn cứ pháp lý (có từ 1.0.27). */
+  bases?: LegalBasis[];
+  /** Sổ văn bản đến (có từ 1.0.27). */
+  incoming?: Partial<Record<StandardId, IncomingEntry[]>>;
 }
 
 function readJson(store: KeyValueStore, key: string): unknown {
@@ -71,6 +77,11 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     const list = listEntries(store, standard);
     if (list.length > 0) register[standard.id] = list;
   }
+  const incoming: NonNullable<ConfigFile["incoming"]> = {};
+  for (const standard of STANDARDS) {
+    const list = listIncoming(store, standard);
+    if (list.length > 0) incoming[standard.id] = list;
+  }
   const file: ConfigFile = {
     format: CONFIG_FORMAT,
     version: CONFIG_VERSION,
@@ -83,6 +94,8 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     counters,
     register,
     oldNames: listOldNames(store),
+    bases: listBases(store),
+    incoming,
   };
   return JSON.stringify(file, null, 2);
 }
@@ -98,13 +111,15 @@ export interface ImportReport {
   counters: number;
   /** Số dòng sổ đăng ký văn bản đi mới được thêm. */
   registerEntries: number;
-  /** Số tên cũ mới được thêm. */
+  /** Số tên cũ, căn cứ, dòng sổ văn bản đến mới được thêm. */
   oldNames: number;
+  bases: number;
+  incomingEntries: number;
   /** Mục bị bỏ qua kèm lý do. */
   skipped: string[];
 }
 
-const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, skipped: [] };
+const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, skipped: [] };
 
 /**
  * Nhập cấu hình, gộp vào cấu hình hiện có: hồ sơ và preset trùng `id` được thay bằng bản trong file, mục mới được thêm,
@@ -206,6 +221,9 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   for (const [standard, c] of counterOut) recordNumber(store, standard, c.year, c.typeKey === "-" ? null : c.typeKey, c.last);
   const registerIn = typeof file.register === "object" && file.register !== null ? (file.register as Record<string, unknown>) : {};
   for (const standard of STANDARDS) report.registerEntries += mergeEntries(store, standard, parseEntries(registerIn[standard.id]));
+  report.bases = mergeBases(store, parseBases(file.bases));
+  const incomingIn = typeof file.incoming === "object" && file.incoming !== null ? (file.incoming as Record<string, unknown>) : {};
+  for (const standard of STANDARDS) report.incomingEntries += mergeIncoming(store, standard, parseIncoming(incomingIn[standard.id]));
   report.oldNames = mergeOldNames(store, parseOldNames(file.oldNames));
   if (STANDARDS.some((s) => s.id === file.defaultStandard)) saveDefaultStandard(store, file.defaultStandard as StandardId);
   return report;

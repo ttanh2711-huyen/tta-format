@@ -727,6 +727,12 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Bộ macro VBA `vba/TTA_Config.bas`, `vba/TTA_Format.bas` sinh từ hồ sơ chuẩn (`src/vba/`), mã chỉ ASCII (chuỗi có dấu giải mã bằng `U()`, thông báo bằng MessageBoxW); macro chọn chuẩn, thiết lập trang, cài style (cả Exactly), định dạng nội dung theo vai trò đoạn, số trang, khối đầu, khối cuối, kiểm tra cơ bản; hướng dẫn `vba/HUONG-DAN.md`
 - [ ] Thủ công: chưa thử add-in trên Word 2016, 2019, 2021; chưa nhập và chạy macro trên Word 2007, 2010, 2013 (không có máy)
 
+### T30: Ba đợt sau rà soát (1.0.27)
+- [x] Đợt 1: báo thành phần thể thức còn thiếu và số trang; chỗ chưa điền; Mẫu 1.6, 1.7, 1.8, 1.10, 3.1 theo bản gốc; sổ văn bản đi 10 cột
+- [x] Đợt 2: tên cũ do người dùng nhập, dấu cách, ngày không có trong lịch, số thứ tự, dấu thanh, phụ lục được nhắc mà không có
+- [x] Đợt 3: kho căn cứ, phiếu kiểm trước khi trình, sổ văn bản đến có nhắc hạn
+- [ ] Thủ công trong Word: đọc và sửa số trang qua header, footer; đặt khối bản sao cuối văn bản nhiều trang; chèn căn cứ tại con trỏ; tìm và thay dấu cách thừa
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận
