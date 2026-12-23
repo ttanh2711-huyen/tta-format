@@ -8,7 +8,7 @@ Add-in "TTA-Format" dùng cá nhân, chạy trong Microsoft Word. Tóm tắt: **
 - Ghi vào tài liệu đang mở đúng những gì bạn yêu cầu (định dạng, khối đầu, khối cuối, số trang…). Ghi thêm một thuộc tính nhỏ trong tài liệu cho biết chuẩn đang dùng (Chính quyền hoặc Đảng).
 - Khi bạn chọn tệp gốc để so với bản sửa, tệp đó chỉ được đọc trong bộ nhớ của bảng add-in, không sửa, không lưu lại và mất khi đóng bảng.
 - Khi tạo hàng loạt, văn bản đang mở và danh sách bạn dán chỉ được xử lý trong bộ nhớ; tệp `.zip` tạo ra do bạn bấm tải về. Danh sách không được lưu lại.
-- Lưu cài đặt (hồ sơ cơ quan, preset, chuẩn mặc định, danh sách cơ quan, danh bạ nơi nhận, sổ số văn bản, sổ đăng ký văn bản đi, sổ văn bản đến, kho căn cứ, danh sách tên cũ, hồ sơ trình duyệt và ý kiến góp ý, ngày nghỉ, số liệu các đợt tổng hợp) trong **bộ nhớ cục bộ (localStorage) của Word trên máy này**. Không có tài khoản, không đồng bộ lên máy chủ. Bạn chủ động xuất ra file để sao lưu hoặc chuyển máy.
+- Lưu cài đặt (hồ sơ cơ quan, preset, chuẩn mặc định, danh sách cơ quan, danh bạ nơi nhận, sổ số văn bản, sổ đăng ký văn bản đi, sổ văn bản đến, kho căn cứ, danh sách tên cũ, hồ sơ trình duyệt và ý kiến góp ý, ngày nghỉ, số liệu các đợt tổng hợp, thông tin cuộc họp gồm danh sách người dự, sổ nhiệm vụ được giao) trong **bộ nhớ cục bộ (localStorage) của Word trên máy này**. Không có tài khoản, không đồng bộ lên máy chủ. Bạn chủ động xuất ra file để sao lưu hoặc chuyển máy.
 
 ## Add-in kết nối mạng ở đâu
 

@@ -23,6 +23,8 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon bảy tab **Nhan
 - **Trước khi trình**: phiếu kiểm 11 mục, kho căn cứ có ngày kiểm tra hiệu lực, sổ văn bản đi và đến theo Phụ lục IV Nghị định 30, nhắc văn bản đến hạn.
 - **Tổng hợp báo cáo** nhiều đơn vị từ bảng dán của Excel: báo nơi chưa gửi, khác kỳ, khác đơn vị tính, khác cột.
 - **Tạo hàng loạt**: một văn bản mẫu có trường `{{Tên cột}}` và một danh sách, ra nhiều tệp `.docx`.
+- **Cuộc họp**: nhập thông tin một lần, tạo giấy mời, chương trình, danh sách ký tên, biên bản, thông báo kết luận.
+- **Nhiệm vụ được giao**: đọc bảng phân công của văn bản đang mở vào sổ, nhắc hạn, xuất bảng tiến độ.
 - **Trình duyệt**: theo dõi từng lần trình, lý do trả lại; bảng tiếp thu, giải trình ý kiến góp ý.
 - **Tính hạn theo ngày làm việc**, ngày nghỉ do người dùng nhập; dòng thông tin tài liệu ISO ở đầu trang; nhắc sao lưu các sổ.
 - Dấu chỉ mức độ khẩn, phụ lục, các thành phần bổ sung của văn bản Đảng.

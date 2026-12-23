@@ -8,7 +8,7 @@ import { styleIdFromName } from "../ooxml/styleXml";
  * tự điền số liệu, căn cứ, tên cơ quan nào.
  */
 
-export type OutlineId = "to-trinh" | "bao-cao" | "ke-hoach";
+export type OutlineId = "to-trinh" | "bao-cao" | "ke-hoach" | "ket-luan-hop";
 
 export interface TableSpec {
   headers: readonly string[];
@@ -18,9 +18,11 @@ export interface TableSpec {
   rows: number;
   /** Cột căn giữa (đếm từ 0). */
   center: readonly number[];
+  /** Chữ của từng ô, đủ `rows` hàng; bỏ trống thì cột đầu là số thứ tự, các ô khác ghi "[…]". */
+  cells?: readonly (readonly string[])[];
 }
 
-type OutlineLine = { heading: string } | { sub: string } | { text: string } | { table: TableSpec };
+export type OutlineLine = { heading: string } | { sub: string } | { text: string; /** Nhãn in đậm đứng trước. */ label?: string } | { table: TableSpec };
 
 export interface Outline {
   id: OutlineId;
@@ -34,7 +36,7 @@ export const MAX_TASK_ROWS = 50;
 /** Bảng phân công nhiệm vụ: đủ cột chủ trì, phối hợp, thời hạn, sản phẩm. */
 export function taskTable(rows: number): TableSpec {
   const count = Number.isFinite(rows) ? Math.min(MAX_TASK_ROWS, Math.max(1, Math.floor(rows))) : 1;
-  return { headers: TASK_HEADERS, widths: [7, 33, 16, 16, 12, 16], rows: count, center: [0, 4] };
+  return { headers: TASK_HEADERS, widths: [7, 29, 15, 15, 18, 16], rows: count, center: [0, 4] };
 }
 
 const DATA_TABLE: TableSpec = {
@@ -126,7 +128,7 @@ export function buildTableXml(spec: TableSpec, stylePrefix: string): string {
   const row = (texts: readonly string[], header: boolean): string => `<w:tr><w:trPr><w:cantSplit/>${header ? "<w:tblHeader/>" : ""}</w:trPr>${texts.map((text, col) => cell(text, col, header)).join("")}</w:tr>`;
   const total = 9000;
   const grid = spec.widths.map((width) => `<w:gridCol w:w="${Math.round((width * total) / 100)}"/>`).join("");
-  const rows = Array.from({ length: spec.rows }, (_, i) => row(spec.headers.map((_header, col) => (col === 0 ? String(i + 1) : "[…]")), false)).join("");
+  const rows = Array.from({ length: spec.rows }, (_, i) => row(spec.cells?.[i] ?? spec.headers.map((_header, col) => (col === 0 ? String(i + 1) : "[…]")), false)).join("");
   return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${row(spec.headers, true)}${rows}</w:tbl>`;
 }
 
@@ -136,27 +138,29 @@ export interface OutlineOptions {
   exactPt?: number;
   /** Đặt chữ đánh dấu ở chỗ điền đầu tiên để trình tạo văn bản đưa con trỏ tới đó. */
   marker?: boolean;
+  /** Dòng cuối giữ cùng trang với khối ký đứng ngay sau. */
+  keepLast?: boolean;
 }
 
-export function buildOutlineXml(outline: Outline, options: OutlineOptions): string {
+export function buildOutlineXml(outline: Pick<Outline, "lines">, options: OutlineOptions): string {
   const style = styleIdFromName(`${options.stylePrefix}NoiDung`);
   const spacing = options.exactPt === undefined ? "" : `<w:spacing w:line="${Math.round(options.exactPt * 20)}" w:lineRule="exact"/>`;
   const paragraph = (content: string, keepNext = false): string => `<w:p><w:pPr><w:pStyle w:val="${style}"/>${keepNext ? "<w:keepNext/>" : ""}${spacing}</w:pPr>${content}</w:p>`;
-  let marked = !options.marker;
+  // Con trỏ đặt ở chỗ điền đầu tiên; không còn chỗ nào phải điền thì ở dòng chữ cuối.
+  const texts = outline.lines.flatMap((line, i) => ("text" in line ? [{ i, text: line.text }] : []));
+  const markAt = options.marker ? (texts.find(({ text }) => text.includes("[")) ?? texts[texts.length - 1])?.i : undefined;
   return outline.lines
-    .map((line) => {
+    .map((line, i) => {
       if ("table" in line) return buildTableXml(line.table, options.stylePrefix);
       if ("heading" in line) return paragraph(run(line.heading, true), true);
       if ("sub" in line) return paragraph(run(line.sub, true), true);
       // Dấu "./." kết thúc nội dung chỉ có ở văn bản theo Nghị định 30.
       const text = options.stylePrefix === "ND30_" ? line.text : line.text.replace(/\.\/\.$/u, ".");
-      if (marked) return paragraph(run(text));
-      marked = true;
-      const at = text.indexOf("[");
-      return paragraph(`${run(text.slice(0, at))}${run(text.slice(at))}<w:r><w:t>${BODY_MARKER}</w:t></w:r>`);
+      const lead = line.label === undefined ? "" : run(`${line.label} `, true);
+      return paragraph(`${lead}${run(text)}${i === markAt ? `<w:r><w:t>${BODY_MARKER}</w:t></w:r>` : ""}`, options.keepLast === true && i === outline.lines.length - 1);
     })
     .join("");
 }
 
 /** Khung nội dung thay cho đoạn chỗ nội dung khi tạo văn bản mới. */
-export const outlineForNewDocument = (outline: Outline, stylePrefix: string, body: BodyParagraph): string => buildOutlineXml(outline, { stylePrefix, exactPt: body.exactPt, marker: true });
+export const outlineForNewDocument = (outline: Pick<Outline, "lines">, stylePrefix: string, body: BodyParagraph): string => buildOutlineXml(outline, { stylePrefix, exactPt: body.exactPt, marker: true, keepLast: true });

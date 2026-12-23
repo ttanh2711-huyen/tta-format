@@ -31,6 +31,8 @@ import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
 import { mountDossierPanel } from "../ui/DossierPanel";
 import { mountHangLoatPanel, type HangLoatDeps } from "../ui/HangLoatPanel";
+import { mountMeetingPanel } from "../ui/MeetingPanel";
+import { mountTaskPanel, type TaskPanelDeps } from "../ui/TaskPanel";
 import { mountIsoPanel } from "../ui/IsoPanel";
 import { mountTongHopPanel } from "../ui/TongHopPanel";
 import { mountWorkdayPanel } from "../ui/WorkdayPanel";
@@ -123,7 +125,7 @@ function need(id: string): HTMLElement {
  * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Theo dõi, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
  * Nhanh gom các việc hay làm, mỗi việc một lần bấm.
  */
-export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"] } = {}): void {
+export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"]; readDoc?: TaskPanelDeps["readDoc"] } = {}): void {
   const store = browserStore(() => setStatus("Word không lưu được dữ liệu trên máy (bộ nhớ đầy hoặc bị chặn). Dữ liệu vừa nhập sẽ mất khi đóng bảng: hãy xuất cấu hình ở tab Cơ quan để sao lưu, rồi xoá bớt đợt tổng hợp cũ."));
   applyTheme();
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
@@ -150,6 +152,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const settingsEl = element("div", "settings-panel");
   const registerEl = element("div", "register-panel");
   const batchEl = element("div", "hang-loat");
+  const meetingEl = element("div", "meeting-panel");
+  const taskEl = element("div", "task-panel");
   const dossierEl = element("div", "dossier-panel");
   const mergeEl = element("div", "tong-hop");
   const workdayEl = element("div", "workday-panel");
@@ -191,6 +195,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "compare", label: "So bản gốc", hint: "Tô vàng phần sửa, lập bảng thay đổi", onClick: () => go("check", "compare") },
         { id: "register", label: "Sổ văn bản", hint: "Văn bản đến, văn bản đi, nhắc hạn", onClick: () => go("track", "register") },
         { id: "dossiers", label: "Trình duyệt", hint: "Đang ở cấp nào, lý do trả lại, bảng tiếp thu ý kiến", onClick: () => go("track", "dossiers") },
+        { id: "meetings", label: "Cuộc họp", hint: "Giấy mời, chương trình, ký tên, biên bản, kết luận", onClick: () => go("compose", "meetings") },
+        { id: "tasks", label: "Nhiệm vụ", hint: "Việc được giao, nhắc hạn, bảng tiến độ", onClick: () => go("track", "tasks") },
         { id: "merge", label: "Tổng hợp báo cáo", hint: "Ghép bảng của nhiều đơn vị, báo nơi chưa gửi", onClick: () => go("track", "merge") },
         { id: "batch", label: "Tạo hàng loạt", hint: "Một mẫu và danh sách, ra nhiều văn bản", onClick: () => go("compose", "batch") },
         { id: "workday", label: "Tính hạn", hint: "Theo ngày làm việc, trừ ngày nghỉ", onClick: () => go("track", "workday") },
@@ -213,6 +219,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "extras", label: "Chèn thêm", content: extrasEl },
         { id: "basis", label: "Căn cứ", content: basisEl },
         { id: "batch", label: "Hàng loạt", content: batchEl },
+        { id: "meetings", label: "Cuộc họp", content: meetingEl },
       ],
     },
     {
@@ -254,6 +261,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       sections: [
         { id: "dossiers", label: "Trình duyệt", content: dossierEl },
         { id: "register", label: "Sổ văn bản", content: registerEl },
+        { id: "tasks", label: "Nhiệm vụ", content: taskEl },
         { id: "merge", label: "Tổng hợp", content: mergeEl },
         { id: "workday", label: "Tính hạn", content: workdayEl },
       ],
@@ -359,7 +367,31 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       register.refresh();
     },
   });
-  mountHangLoatPanel(batchEl, { readParts: options.readParts });
+  const batch = mountHangLoatPanel(batchEl, { readParts: options.readParts });
+  const taskPanel = mountTaskPanel(taskEl, {
+    store,
+    readDoc: options.readDoc,
+    onChange: () => {
+      meetingPanel.refresh();
+      due.refresh();
+    },
+  });
+  const meetingPanel = mountMeetingPanel(meetingEl, {
+    store,
+    onCreate: (content) => {
+      wizard.prepare(content);
+      go("compose", "new");
+    },
+    onBatch: (list) => {
+      batch.setList(list);
+      go("compose", "batch");
+    },
+    onTasks: (id) => {
+      taskPanel.openMeeting(id);
+      go("track", "tasks");
+    },
+    onChange: () => taskPanel.refresh(),
+  });
   mountIsoPanel(isoEl);
   const basis = mountBasisLibrary(basisEl, {
     currentStandard: switcher.currentStandard,
@@ -386,6 +418,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       basis.refresh();
       dossierPanel.refresh();
       mergePanel.refresh();
+      taskPanel.refresh();
+      meetingPanel.refresh();
       workday.refresh();
       due.refresh();
     },

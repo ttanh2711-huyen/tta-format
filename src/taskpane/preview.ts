@@ -1,3 +1,6 @@
+import { buildCheckDocument } from "../checker/documentModel";
+import { parseStyleTable } from "../ooxml/styleResolver";
+import { extractDocModel } from "../rules/docModel";
 import type { Issue } from "../checker/types";
 import { mountApp, setStatus } from "./app";
 
@@ -34,7 +37,10 @@ const SAMPLE_ISSUES: Issue[] = [
 
 const SAMPLE_TEMPLATE = "<w:document><w:body><w:p><w:r><w:t>Kính gửi: Ủy ban nhân dân {{Tên</w:t></w:r><w:r><w:t> xã}}</w:t></w:r></w:p><w:p><w:r><w:t>Đề nghị gửi báo cáo trước ngày {{Thời hạn}}.</w:t></w:r></w:p></w:body></w:document>";
 
+const SAMPLE_TASKS = `<w:document><w:body><w:p><w:r><w:t>Số: 12/TB-MAU</w:t></w:r></w:p><w:tbl>${[["TT", "Nhiệm vụ", "Chủ trì", "Phối hợp", "Thời hạn", "Sản phẩm"], ["1", "Rà soát tuyến đê mẫu", "Phòng A", "Phòng B", "05/01/2027", "Báo cáo"], ["2", "Cập nhật số liệu mẫu", "Phòng B", "", "Quý I/2027", "Bảng số liệu"]].map((row) => `<w:tr>${row.map((text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`).join("")}</w:tr>`).join("")}</w:tbl></w:body></w:document>`;
+
 mountApp({
+  readDoc: () => Promise.resolve(buildCheckDocument(extractDocModel({ documentXml: SAMPLE_TASKS }), parseStyleTable(""), [])),
   readParts: () => Promise.resolve([{ name: "word/document.xml", data: new TextEncoder().encode(SAMPLE_TEMPLATE) }]),
   readOpen: () => Promise.resolve(["I. Tình hình chung", "Trong quý, đơn vị kiểm tra 12 tuyến đê.", "II. Kết quả thực hiện", "Đã xử lý 5 điểm sạt lở và bàn giao cho xã quản lý."].map((text, index) => ({ index, text }))),
   check: () => Promise.resolve(SAMPLE_ISSUES),

@@ -5,7 +5,7 @@ import { summarizeReport } from "../pipeline/runner";
 import type { FormatValues } from "../settings/formatOptions";
 import type { StyleSpec } from "../ooxml/styleSpecs";
 import { assembleDocumentBody, markerParagraph, type BodyParagraph } from "../ooxml/documentAssembler";
-import { findOutline, outlineForNewDocument } from "../templates/khungNoiDung";
+import { findOutline, outlineForNewDocument, type OutlineLine } from "../templates/khungNoiDung";
 import { QUOC_HIEU } from "../ooxml/headerBlock";
 import { PLACEHOLDERS } from "../templates/assumptions";
 import { mergeNoiNhan } from "../rules/reportRecipients";
@@ -57,6 +57,17 @@ export interface CreatedDocument {
   luu: string;
 }
 
+/** Nội dung dựng sẵn từ nơi khác (thông tin cuộc họp), thay cho khung hoặc mẫu trống của loại văn bản. */
+export interface PreparedContent {
+  /** Lấy từ đâu, hiện cho người dùng. */
+  source: string;
+  entryKey: string;
+  subject: string;
+  lines: (context: { party: boolean; issuer: string }) => readonly OutlineLine[];
+  /** Ô khối ký của biên bản. */
+  signLines?: (party: boolean) => string;
+}
+
 type DocumentParts = Pick<LetterContext, "buildBody" | "headText" | "signerName" | "numberingXml" | "markerStyle">;
 
 function create<K extends keyof HTMLElementTagNameMap>(
@@ -85,11 +96,14 @@ function errorText(error: unknown): string {
  * hiện tại (thiết lập trang, cài style, dựng nội dung, đánh số trang). Tài liệu đã có nội dung thì hỏi trước,
  * và chụp bản gốc để khôi phục.
  */
-export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps): { refresh: () => void } {
+export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps): { refresh: () => void; prepare: (content: PreparedContent) => void } {
   let busy = false;
   let snapshot: DocumentSnapshot | null = null;
 
   let entryKey = "cong-van";
+  let prepared: PreparedContent | undefined;
+  /** Chuẩn đã dùng để điền ô khối ký từ `prepared`; đổi chuẩn thì điền lại vì tên người ký khác nhau. */
+  let signedFor = "";
   const decision = { authority: "", basis: "", articles: "3", khoan: "2", diem: "0" };
   const regulation = { chapters: "3", articles: "2", sections: false, attached: "", khoan: "1", diem: "0" };
   const signed = { lines: "", recipients: "", articles: "5" };
@@ -124,6 +138,11 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     const party = profile.headerKind === "dang";
     note.textContent = `Điền Khối đầu và Khối cuối bên dưới (mục nào để trống sẽ được điền tạm để bạn sửa trong văn bản) rồi bấm: add-in thiết lập trang${party ? " (lề đối xứng nếu bật in hai mặt)" : ""}, cài style, dựng khối đầu, ${party ? "thể loại hoặc Kính gửi, căn cứ" : "Kính gửi"}, chỗ nội dung, khối cuối và đánh số trang. Sau đó bạn gõ nội dung vào chỗ con trỏ.`;
     if (!visibleTemplates(profile).some((item) => item.key === entryKey && item.supported)) entryKey = "cong-van";
+    if (prepared && prepared.entryKey !== entryKey) prepared = undefined;
+    if (prepared?.signLines && signedFor !== profile.id) {
+      signed.lines = prepared.signLines(party);
+      signedFor = profile.id;
+    }
     const entry = findTemplate(profile, entryKey);
     create_.textContent = party ? "Tạo văn bản Đảng" : entry?.family === "congVan" || !entry ? "Tạo công văn" : `Tạo ${entry.label.toLowerCase()}`;
     renderForm(profile);
@@ -143,6 +162,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       if (!item.supported) option.append(create("span", { className: "nw-kind-reason", textContent: `Chưa hỗ trợ: ${item.reason ?? ""}` }));
       option.addEventListener("click", () => {
         entryKey = item.key;
+        dropPrepared();
         applyPreset(item);
         refresh();
       });
@@ -155,7 +175,16 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         // Ô đã có sẵn giá trị thì chữ gợi ý (placeholder) không hiện; hiện thành nhãn để biết ô đó là gì.
         return create("div", { className: "nw-field" }, create("label", { className: "nw-label", htmlFor: el.id, textContent: el.placeholder }), el);
       };
-    const outline = entry && findOutline(entry.docTypeId);
+    if (prepared) {
+      formBox.append(
+        create("p", { id: "nw-prepared", className: "ok", textContent: `Nội dung lấy từ ${prepared.source}. Trích yếu và loại văn bản đã điền sẵn; xem lại số, ngày ở Khối đầu và nơi nhận ở Khối cuối rồi bấm tạo. Chỗ chưa có thông tin ghi "[…]".` }),
+        button("Bỏ nội dung này", () => {
+          dropPrepared();
+          refresh();
+        }, { id: "nw-drop-prepared" }),
+      );
+    }
+    const outline = prepared ? undefined : entry && findOutline(entry.docTypeId);
     if (outline) {
       const use = create("input", { type: "checkbox", id: "nw-outline", checked: useOutline });
       use.addEventListener("change", () => (useOutline = use.checked));
@@ -163,6 +192,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       formBox.append(create("label", {}, use, " Dựng sẵn khung nội dung"), create("p", { className: "note", textContent: `Các mục: ${headings.join("; ")}. Chỗ phải điền ghi "[…]". Bố cục theo cách bạn đang dùng, bỏ chọn thì để trống phần nội dung.` }));
     }
     if (entry?.family === "form") {
+      if (prepared) return;
       const smallForm = findSmallForm(entry.docTypeId);
       const exact = profile.headerKind === "quocHieu" ? smallForm?.nd30Lines : undefined;
       const what = exact
@@ -268,11 +298,34 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     );
   }
 
+  function dropPrepared(): void {
+    if (prepared?.signLines) signed.lines = "";
+    prepared = undefined;
+    signedFor = "";
+  }
+
+  /** Nhận nội dung dựng sẵn: chọn loại, điền trích yếu và khối ký; người dùng xem lại rồi bấm tạo. */
+  function prepare(content: PreparedContent): void {
+    dropPrepared();
+    prepared = content;
+    entryKey = content.entryKey;
+    const entry = findTemplate(deps.currentStandard(), entryKey);
+    if (entry) applyPreset(entry, content.subject);
+    refresh();
+  }
+
+  /** XML nội dung dựng sẵn, có chữ đánh dấu chỗ con trỏ. */
+  function preparedXml(profile: StandardProfile, issuer: string): string | undefined {
+    const spacing = deps.styleSpecs().find((spec) => spec.name === `${profile.styles.prefix}NoiDung`)?.paragraph.lineSpacing;
+    const lines = prepared?.lines({ party: profile.headerKind === "dang", issuer: issuer.replace(/\s+/g, " ").trim() });
+    return lines && outlineForNewDocument({ lines }, profile.styles.prefix, { exactPt: spacing?.kind === "exactly" ? spacing.pt : undefined });
+  }
+
   /** Đưa loại vừa chọn vào Khối đầu: dạng khối, tên loại, chữ viết tắt gợi ý. */
-  function applyPreset(entry: TemplateEntry): void {
+  function applyPreset(entry: TemplateEntry, subject?: string): void {
     const form = entry.family === "congVan" ? "congVan" : entry.family === "toTrinh" ? "toTrinh" : "titled";
     const typeName = entry.family === "decision" && entry.decisionKind ? decisionKindInfo(entry.decisionKind).typeName : entry.typeName;
-    deps.presetHeader?.({ form, typeName, abbr: entry.abbr });
+    deps.presetHeader?.({ form, typeName, abbr: entry.abbr, subject });
   }
 
   async function hasContent(): Promise<boolean> {
@@ -312,7 +365,8 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
   }
 
   /** Thay đoạn chỗ nội dung bằng khung nội dung của loại văn bản, nếu người dùng để dựng sẵn. */
-  function withOutline(entry: TemplateEntry | undefined, profile: StandardProfile, body: BodyParagraph, xml: string): string {
+  function withOutline(entry: TemplateEntry | undefined, profile: StandardProfile, body: BodyParagraph, xml: string, content?: string): string {
+    if (content !== undefined) return xml.replace(markerParagraph(body), () => content);
     const outline = useOutline && entry ? findOutline(entry.docTypeId) : undefined;
     return outline ? xml.replace(markerParagraph(body), () => outlineForNewDocument(outline, profile.styles.prefix, body)) : xml;
   }
@@ -338,6 +392,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     }
     // Báo cáo gửi ngang cấp: không có "Kính gửi", cơ quan nhận đưa xuống "Nơi nhận" (thay "Như trên").
     if (footer.ok && header.noiNhan.length > 0) footer.input = { ...footer.input, recipients: mergeNoiNhan(footer.input.recipients, header.noiNhan) };
+    const content = preparedXml(profile, header.kind === "dang" ? header.input.issuerLines.join(" ") : header.input.issuer);
     let parts: DocumentParts;
     if (multiSign && header.ok && header.kind === "quocHieu") {
       if (header.titleInput?.variant !== "named") {
@@ -353,7 +408,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         return;
       }
       if (entry.family === "minutes") {
-        parts = { buildBody: () => assembleMinutesBody(document, profile.styles.prefix, sign, MINUTES_VARIANTS[entry.docTypeId]), headText: QUOC_HIEU, signerName: "" };
+        parts = { buildBody: () => assembleMinutesBody(document, profile.styles.prefix, sign, MINUTES_VARIANTS[entry.docTypeId], content), headText: QUOC_HIEU, signerName: "" };
       } else {
         const agreement = { parties: parties.length, articleCount: Number(signed.articles), stylePrefix: profile.styles.prefix, firstLineIndentMm: typeof deps.values().firstLineIndent === "number" ? (deps.values().firstLineIndent as number) : profile.styles.defaults.firstLineIndentMm };
         const problems = [...validateAgreement(agreement)];
@@ -376,7 +431,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       }
       const document = { header: header.input, title: { ...header.titleInput, typeName: entry.family === "joint" ? header.titleInput.typeName : entry.typeName } };
       if (entry.family === "joint") parts = { buildBody: (body) => assemblePartyJointBody(document, sign, body), headText: profile.identifyingTitle, signerName: "" };
-      else parts = { buildBody: () => assemblePartyMinutesBody(document, profile.styles.prefix, sign, MINUTES_VARIANTS[entry.docTypeId]), headText: profile.identifyingTitle, signerName: "" };
+      else parts = { buildBody: () => assemblePartyMinutesBody(document, profile.styles.prefix, sign, MINUTES_VARIANTS[entry.docTypeId], content), headText: profile.identifyingTitle, signerName: "" };
     } else if (!footer.ok) {
       return;
     } else if (header.kind === "dang" && footer.kind === "dang" && entry?.family === "congress") {
@@ -396,7 +451,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         return;
       }
       const document = { header: header.input, title: { ...header.titleInput, typeName: entry.typeName }, footer: footer.input };
-      parts = { buildBody: () => assemblePartyFormBody(document, smallForm, profile.styles.prefix), headText: profile.identifyingTitle, signerName: footer.input.signerName };
+      parts = { buildBody: () => assemblePartyFormBody(document, smallForm, profile.styles.prefix, content), headText: profile.identifyingTitle, signerName: footer.input.signerName };
     } else if (header.kind === "quocHieu" && footer.kind === "quocHieu" && entry?.family === "copy") {
       const copyForm = copyFormOf(entry.docTypeId) ?? "";
       const block = { header: header.input, footer: footer.input };
@@ -422,7 +477,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         return;
       }
       const document = { header: header.input, title: { ...header.titleInput, typeName: entry.typeName }, footer: footer.input };
-      parts = { buildBody: () => assembleSmallFormBody(document, smallForm, profile.styles.prefix), headText: QUOC_HIEU, signerName: footer.input.signerName };
+      parts = { buildBody: () => assembleSmallFormBody(document, smallForm, profile.styles.prefix, content), headText: QUOC_HIEU, signerName: footer.input.signerName };
     } else if (header.kind === "quocHieu" && footer.kind === "quocHieu" && entry?.family === "regulation") {
       if (header.titleInput?.variant !== "named") {
         show("error", "Ở Khối đầu hãy chọn \"Văn bản có tên loại\" và nhập trích yếu.");
@@ -461,7 +516,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       parts = { buildBody: () => assembleDecisionBody(document, decisionInput), headText: QUOC_HIEU, signerName: footer.input.signerName, numberingXml: decisionNumberingXml(decisionInput) };
     } else if (header.kind === "quocHieu" && footer.kind === "quocHieu") {
       const document = { header: header.input, title: header.titleInput, footer: footer.input };
-      parts = { buildBody: (body) => withOutline(entry, profile, body, assembleDocumentBody(document, body)), headText: QUOC_HIEU, signerName: footer.input.signerName };
+      parts = { buildBody: (body) => withOutline(entry, profile, body, assembleDocumentBody(document, body), content), headText: QUOC_HIEU, signerName: footer.input.signerName };
     } else if (header.kind === "dang" && footer.kind === "dang" && entry?.family === "regulation") {
       if (!header.titleInput || header.titleInput.variant === "congVan") {
         show("error", "Ở Khối đầu hãy chọn thể loại (không phải công văn) và nhập trích yếu.");
@@ -483,7 +538,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       };
     } else if (header.kind === "dang" && footer.kind === "dang") {
       const document = { header: header.input, title: header.titleInput, footer: footer.input };
-      parts = { buildBody: (body) => withOutline(entry, profile, body, assemblePartyDocumentBody(document, body)), headText: profile.identifyingTitle, signerName: footer.input.signerName };
+      parts = { buildBody: (body) => withOutline(entry, profile, body, assemblePartyDocumentBody(document, body), content), headText: profile.identifyingTitle, signerName: footer.input.signerName };
     } else {
       show("error", "Khối đầu và Khối cuối không cùng một chuẩn; hãy tải lại add-in.");
       return;
@@ -587,5 +642,5 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
   }
 
   refresh();
-  return { refresh };
+  return { refresh, prepare };
 }

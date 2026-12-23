@@ -13,6 +13,9 @@ export interface TableExport {
   landscape?: boolean;
   /** Các dòng đứng trên bảng trong bản Word. */
   intro?: () => string[];
+  /** Bề rộng cột (phần trăm) và chiều cao hàng tối thiểu của bản Word. */
+  widths?: readonly number[];
+  minRowMm?: number;
   onError: (text: string) => void;
 }
 
@@ -21,7 +24,7 @@ export function exportButtons(table: TableExport): HTMLElement {
   const word = button(
     "Mở bảng trong Word",
     () => {
-      const base64 = toBase64(buildTableDocx(table.title, table.rows(), { landscape: table.landscape ?? true, intro: table.intro?.() }));
+      const base64 = toBase64(buildTableDocx(table.title, table.rows(), { landscape: table.landscape ?? true, intro: table.intro?.(), widths: table.widths, minRowMm: table.minRowMm }));
       void Word.run(async (context) => {
         context.application.createDocument(base64).open();
         await context.sync();

@@ -7,11 +7,22 @@ import { buildTitleBody } from "../ooxml/titleBlock";
 
 /**
  * Biên bản (T19, Mẫu 1.9): tên loại "BIÊN BẢN" và trích yếu, các mục Thời gian, Địa điểm, Thành phần, Chủ trì, Thư ký,
- * Nội dung, rồi khối ký nhiều bên (mặc định chủ tọa và thư ký), không bắt buộc "Nơi nhận". Con trỏ nằm sau nhãn đầu tiên.
+ * Nội dung, câu kết thúc cuộc họp, rồi khối ký nhiều bên (thư ký bên trái, chủ tọa bên phải), không bắt buộc "Nơi nhận". Con trỏ nằm sau nhãn đầu tiên.
  */
 
-/** Nhãn các mục đầu biên bản, theo thứ tự. */
-export const MINUTES_FIELDS: readonly string[] = ["Thời gian:", "Địa điểm:", "Thành phần tham dự:", "Chủ trì (chủ tọa):", "Thư ký:", "Nội dung:"];
+/** Các mục của biên bản theo đúng câu chữ Mẫu 1.9 (đối chiếu bản gốc Nghị định 30, tháng 12/2026). */
+export const MINUTES_FIELDS: readonly string[] = [
+  "Thời gian bắt đầu:",
+  "Địa điểm:",
+  "Thành phần tham dự:",
+  "Chủ trì (chủ tọa):",
+  "Thư ký (người ghi biên bản):",
+  "Nội dung:",
+  "Cuộc họp kết thúc vào […] giờ […], ngày […] tháng […] năm […]./.",
+];
+
+/** Các mục của biên bản theo chuẩn Đảng (Hướng dẫn 05 không có mẫu câu chữ). */
+export const PARTY_MINUTES_FIELDS: readonly string[] = ["Thời gian:", "Địa điểm:", "Thành phần tham dự:", "Chủ trì (chủ tọa):", "Thư ký:", "Nội dung:"];
 
 /**
  * Các mục riêng của từng loại biên bản (theo mã loại). Biên bản sinh hoạt chi bộ (T27): bố cục theo cách ghi thông dụng
@@ -39,27 +50,28 @@ export const MINUTES_SIGNERS: Readonly<Record<string, readonly string[]>> = {
   "bien-ban-sinh-hoat-chi-bo": ["Thư ký", "Chủ trì"],
 };
 
-function field(label: string, styleId: string, marker: boolean): string {
+function field(label: string, styleId: string, marker: boolean, keepNext: boolean): string {
   const run = marker ? `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:t>${BODY_MARKER}</w:t></w:r>` : "";
-  return `<w:p><w:pPr><w:pStyle w:val="${styleId}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r>${run}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="${styleId}"/>${keepNext ? "<w:keepNext/>" : ""}</w:pPr><w:r><w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r>${run}</w:p>`;
 }
 
 /** Các mục đầu biên bản bằng style nội dung của chuẩn; chữ đánh dấu chỗ nội dung nằm sau nhãn đầu. */
 export function buildMinutesBody(stylePrefix: string, fields: readonly string[] = MINUTES_FIELDS): string {
   const style = styleIdFromName(`${stylePrefix}NoiDung`);
-  return fields.map((label, index) => field(label, style, index === 0)).join("");
+  // Dòng cuối giữ cùng trang với khối ký.
+  return fields.map((label, index) => field(label, style, index === 0, index === fields.length - 1)).join("");
 }
 
-/** Hai bên ký mặc định của biên bản. */
+/** Hai bên ký mặc định của biên bản, theo vị trí ở Mẫu 1.9: thư ký bên trái, chủ tọa bên phải. */
 export function defaultMinutesParties(): MultiSignInput["parties"] {
   return [
-    { title: "Chủ tọa", positionLines: [], signerName: "" },
     { title: "Thư ký", positionLines: [], signerName: "" },
+    { title: "Chủ tọa", positionLines: [], signerName: "" },
   ];
 }
 
-/** Thân văn bản đầy đủ: khối đầu, tên loại, các mục biên bản, khối ký nhiều bên. */
-export function assembleMinutesBody(input: Pick<AssembleInput, "header" | "title">, stylePrefix: string, sign: MultiSignInput, fields?: readonly string[]): string {
+/** Thân văn bản đầy đủ: khối đầu, tên loại, các mục biên bản (hoặc nội dung đã dựng sẵn), khối ký nhiều bên. */
+export function assembleMinutesBody(input: Pick<AssembleInput, "header" | "title">, stylePrefix: string, sign: MultiSignInput, fields?: readonly string[], contentXml?: string): string {
   if (!input.title || input.title.variant !== "named") throw new Error("Biên bản phải dùng khối tên loại và trích yếu.");
-  return buildHeaderBlock(input.header) + buildTitleBody(input.title) + buildMinutesBody(stylePrefix, fields) + buildMultiSignBlock(sign);
+  return buildHeaderBlock(input.header) + buildTitleBody(input.title) + (contentXml ?? buildMinutesBody(stylePrefix, fields)) + buildMultiSignBlock(sign);
 }

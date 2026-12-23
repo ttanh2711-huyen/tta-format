@@ -12,7 +12,7 @@ export interface HangLoatDeps {
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
 
 /** Mục "Hàng loạt": từ văn bản đang mở và danh sách dán từ Excel, tạo mỗi dòng một văn bản. */
-export function mountHangLoatPanel(container: HTMLElement, deps: HangLoatDeps = {}): void {
+export function mountHangLoatPanel(container: HTMLElement, deps: HangLoatDeps = {}): { setList: (text: string) => void } {
   const readParts = deps.readParts ?? readOpenParts;
   const { element: message, show } = messageLine("hl-message");
   let text = "";
@@ -163,4 +163,11 @@ export function mountHangLoatPanel(container: HTMLElement, deps: HangLoatDeps = 
     text = area.value;
     readList();
   });
+  return {
+    setList: (value) => {
+      area.value = value;
+      text = value;
+      readList();
+    },
+  };
 }

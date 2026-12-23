@@ -1,5 +1,6 @@
 import { exportConfig } from "../settings/exportImport";
 import { dossiers } from "../settings/hoSoTrinh";
+import { tasks } from "../settings/nhiemVu";
 import { isoDay, vnDay } from "../settings/ngay";
 import { backupState, markBackup, SNOOZE_DAYS, snoozeBackup } from "../settings/saoLuu";
 import { dueEntries, dueState, dueText } from "../settings/soVanBanDen";
@@ -8,10 +9,10 @@ import type { StandardProfile } from "../standards/types";
 import { button, create } from "./dom";
 
 /**
- * Nhắc ở đầu tab Nhanh: văn bản đến và hồ sơ trình quá hạn hoặc sắp đến hạn, và lâu chưa sao lưu các sổ. Chỉ hiện khi có; add-in
+ * Nhắc ở đầu tab Nhanh: văn bản đến, hồ sơ trình và nhiệm vụ quá hạn hoặc sắp đến hạn, và lâu chưa sao lưu các sổ. Chỉ hiện khi có; add-in
  * không chạy nền nên chỉ nhắc khi mở bảng.
  */
-export function mountDueBanner(container: HTMLElement, deps: { currentStandard: () => StandardProfile; store: KeyValueStore; onOpen: (what: "register" | "dossiers") => void }): { refresh: () => void } {
+export function mountDueBanner(container: HTMLElement, deps: { currentStandard: () => StandardProfile; store: KeyValueStore; onOpen: (what: "register" | "dossiers" | "tasks") => void }): { refresh: () => void } {
   const box = create("section", { id: "due-banner", hidden: true });
   box.setAttribute("aria-label", "Việc cần giải quyết");
   const backup = create("section", { id: "backup-banner", className: "due", hidden: true });
@@ -21,16 +22,19 @@ export function mountDueBanner(container: HTMLElement, deps: { currentStandard: 
   function renderDue(today: string): void {
     const incoming = dueEntries(deps.store, deps.currentStandard(), today);
     const trinh = dossiers.list(deps.store).map((d) => ({ name: `Trình duyệt: ${d.ten}`, thoiHan: d.han, xong: d.xong }));
+    const jobs = tasks.list(deps.store).map((t) => ({ name: `Nhiệm vụ: ${t.noiDung}`, thoiHan: t.han, xong: t.xong }));
     const den = (list: typeof incoming.overdue): typeof trinh => list.map((e) => ({ name: e.soKyHieu || e.trichYeu, thoiHan: e.thoiHan, xong: e.xong }));
     const byDue = (a: { thoiHan: string }, b: { thoiHan: string }): number => a.thoiHan.localeCompare(b.thoiHan);
-    const waiting = { overdue: trinh.filter((d) => dueState(d, today) === "overdue"), soon: trinh.filter((d) => dueState(d, today) === "soon") };
-    const overdue = [...den(incoming.overdue), ...waiting.overdue].sort(byDue);
-    const soon = [...den(incoming.soon), ...waiting.soon].sort(byDue);
+    const split = (list: typeof trinh): { overdue: typeof trinh; soon: typeof trinh } => ({ overdue: list.filter((d) => dueState(d, today) === "overdue"), soon: list.filter((d) => dueState(d, today) === "soon") });
+    const waiting = split(trinh);
+    const todo = split(jobs);
+    const overdue = [...den(incoming.overdue), ...waiting.overdue, ...todo.overdue].sort(byDue);
+    const soon = [...den(incoming.soon), ...waiting.soon, ...todo.soon].sort(byDue);
     const all = [...overdue, ...soon];
     box.hidden = all.length === 0;
     if (all.length === 0) return;
     box.className = overdue.length > 0 ? "due overdue" : "due";
-    const title = [overdue.length > 0 ? `${overdue.length} văn bản quá hạn` : "", soon.length > 0 ? `${soon.length}${overdue.length > 0 ? "" : " văn bản"} sắp đến hạn` : ""].filter(Boolean).join(", ");
+    const title = [overdue.length > 0 ? `${overdue.length} việc quá hạn` : "", soon.length > 0 ? `${soon.length}${overdue.length > 0 ? "" : " việc"} sắp đến hạn` : ""].filter(Boolean).join(", ");
     box.replaceChildren(
       create("strong", { textContent: title }),
       create("ul", {}, ...all.slice(0, 3).map((e) => create("li", { textContent: `${e.name}: ${dueText(e, today)}` }))),
@@ -39,6 +43,7 @@ export function mountDueBanner(container: HTMLElement, deps: { currentStandard: 
         { className: "rp-actions" },
         ...(incoming.overdue.length + incoming.soon.length > 0 ? [button("Xem sổ văn bản đến", () => deps.onOpen("register"), { id: "due-open" })] : []),
         ...(waiting.overdue.length + waiting.soon.length > 0 ? [button("Xem hồ sơ trình", () => deps.onOpen("dossiers"), { id: "due-open-dossiers" })] : []),
+        ...(todo.overdue.length + todo.soon.length > 0 ? [button("Xem nhiệm vụ", () => deps.onOpen("tasks"), { id: "due-open-tasks" })] : []),
       ),
     );
   }
@@ -58,7 +63,7 @@ export function mountDueBanner(container: HTMLElement, deps: { currentStandard: 
     });
     backup.replaceChildren(
       create("strong", { textContent: state.last === "" ? "Các sổ chưa sao lưu lần nào" : `Đã ${state.days} ngày chưa sao lưu` }),
-      create("p", { textContent: `Sổ văn bản, hồ sơ trình và kho căn cứ chỉ nằm trên máy này${state.last === "" ? "" : `; lần gần nhất ${vnDay(state.last)}`}.` }),
+      create("p", { textContent: `Sổ văn bản, hồ sơ trình, nhiệm vụ và kho căn cứ chỉ nằm trên máy này${state.last === "" ? "" : `; lần gần nhất ${vnDay(state.last)}`}.` }),
       create(
         "div",
         { className: "rp-actions" },

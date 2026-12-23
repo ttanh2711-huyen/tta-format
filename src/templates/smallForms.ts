@@ -202,9 +202,9 @@ function confirmationXml(width: number): string {
 }
 
 /** Thân văn bản đầy đủ: khối đầu, tên loại và trích yếu, các mục của mẫu, khối cuối. */
-export function assembleSmallFormBody(input: AssembleInput, form: SmallForm, stylePrefix: string): string {
+export function assembleSmallFormBody(input: AssembleInput, form: SmallForm, stylePrefix: string, contentXml?: string): string {
   if (!input.title || input.title.variant !== "named") throw new Error("Giấy tờ này phải dùng khối tên loại và trích yếu.");
   const title = buildTitleBody(form.nd30NoSubject ? { ...input.title, subject: "", withoutSubject: true } : input.title);
-  const body = form.nd30Lines ? buildNd30FormLines(form.nd30Lines, input.header.issuer, stylePrefix) : buildSmallFormBody(form, stylePrefix);
+  const body = contentXml ?? (form.nd30Lines ? buildNd30FormLines(form.nd30Lines, input.header.issuer, stylePrefix) : buildSmallFormBody(form, stylePrefix));
   return buildHeaderBlock(input.header) + title + body + buildFooterBlock(input.footer) + (form.nd30Confirmation ? confirmationXml(input.footer.textWidthMm) : "");
 }

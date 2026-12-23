@@ -392,6 +392,16 @@ main {
   font-size: 11.5px;
 }
 
+/* Sáu mục: không ép nhãn, thiếu chỗ thì cuộn ngang ở mọi bề rộng */
+.subnav:has(> .tab:nth-of-type(6)) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subnav:has(> .tab:nth-of-type(6)) .tab {
+  flex: 1 0 auto;
+}
+
 /* Khung hẹp: còn thiếu chỗ thì cuộn ngang chứ không bị cắt; rất hẹp thì nhãn nhỏ lại */
 @media (max-width: 345px) {
   .subnav {
@@ -841,6 +851,7 @@ button[aria-pressed="true"] {
 
 input[type="text"],
 input[type="date"],
+input[type="time"],
 input[type="number"],
 input:not([type]),
 select,
@@ -858,6 +869,7 @@ textarea {
 
 input[type="text"]:focus,
 input[type="date"]:focus,
+input[type="time"]:focus,
 input[type="number"]:focus,
 select:focus,
 textarea:focus {

@@ -1,6 +1,8 @@
 import { STANDARDS } from "../standards";
+import { meetings } from "./cuocHop";
 import { dossiers } from "./hoSoTrinh";
 import { daysBetween, isIsoDay } from "./ngay";
+import { tasks } from "./nhiemVu";
 import { shiftDay } from "./ngayLamViec";
 import { listEntries } from "./soDangKy";
 import { listIncoming } from "./soVanBanDen";
@@ -24,7 +26,9 @@ export const snoozeBackup = (store: KeyValueStore, today: string): void => store
 
 /** Số dòng trong các sổ mà mất thì không dựng lại được. */
 export const bookEntries = (store: KeyValueStore): number =>
-  STANDARDS.reduce((sum, standard) => sum + listEntries(store, standard).length + listIncoming(store, standard).length, 0) + listBases(store).length + dossiers.list(store).length + rounds.list(store).length;
+  STANDARDS.reduce((sum, standard) => sum + listEntries(store, standard).length + listIncoming(store, standard).length, 0) +
+  listBases(store).length +
+  [dossiers, rounds, meetings, tasks].reduce((sum, list) => sum + list.list(store).length, 0);
 
 export interface BackupState {
   due: boolean;

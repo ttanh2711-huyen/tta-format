@@ -9,6 +9,8 @@ import { listCounters, recordNumber, type Counter } from "./soVanBan";
 import { listBases, mergeBases, parseBases, type LegalBasis } from "./canCu";
 import { listIncoming, mergeIncoming, parseIncoming, type IncomingEntry } from "./soVanBanDen";
 import { dossiers, type Dossier } from "./hoSoTrinh";
+import { meetings, type Meeting } from "./cuocHop";
+import { tasks, type Task } from "./nhiemVu";
 import { specialDays, type SpecialDay } from "./ngayLamViec";
 import { rounds, type Round } from "../tongHop/tongHop";
 import { listOldNames, mergeOldNames, parseOldNames } from "./tenCu";
@@ -47,6 +49,9 @@ export interface ConfigFile {
   dossiers?: Dossier[];
   specialDays?: SpecialDay[];
   rounds?: Round[];
+  /** Cuộc họp và nhiệm vụ được giao (có từ 1.0.29). */
+  meetings?: Meeting[];
+  tasks?: Task[];
 }
 
 function readJson(store: KeyValueStore, key: string): unknown {
@@ -106,6 +111,8 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     dossiers: dossiers.list(store),
     specialDays: specialDays.list(store),
     rounds: rounds.list(store),
+    meetings: meetings.list(store),
+    tasks: tasks.list(store),
   };
   return JSON.stringify(file, null, 2);
 }
@@ -129,11 +136,14 @@ export interface ImportReport {
   dossiers: number;
   specialDays: number;
   rounds: number;
+  /** Số cuộc họp, nhiệm vụ mới được thêm. */
+  meetings: number;
+  tasks: number;
   /** Mục bị bỏ qua kèm lý do. */
   skipped: string[];
 }
 
-const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, dossiers: 0, specialDays: 0, rounds: 0, skipped: [] };
+const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, bases: 0, incomingEntries: 0, dossiers: 0, specialDays: 0, rounds: 0, meetings: 0, tasks: 0, skipped: [] };
 
 /**
  * Nhập cấu hình, gộp vào cấu hình hiện có: hồ sơ và preset trùng `id` được thay bằng bản trong file, mục mới được thêm,
@@ -242,6 +252,8 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   const known = new Set(specialDays.list(store).map((d) => d.ngay));
   report.specialDays = specialDays.merge(store, specialDays.parse(file.specialDays).filter((d) => !known.has(d.ngay)));
   report.rounds = rounds.merge(store, rounds.parse(file.rounds));
+  report.meetings = meetings.merge(store, meetings.parse(file.meetings));
+  report.tasks = tasks.merge(store, tasks.parse(file.tasks));
   report.oldNames = mergeOldNames(store, parseOldNames(file.oldNames));
   if (STANDARDS.some((s) => s.id === file.defaultStandard)) saveDefaultStandard(store, file.defaultStandard as StandardId);
   return report;

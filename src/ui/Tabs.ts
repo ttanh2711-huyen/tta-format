@@ -76,6 +76,10 @@ export function mountTabs(container: HTMLElement, tabs: readonly TabSpec[], init
     if (!button || button.offsetWidth === 0) return;
     indicator.style.width = `${button.offsetWidth}px`;
     indicator.style.transform = `translateX(${button.offsetLeft}px)`;
+    // Thanh cuộn ngang ở khung hẹp: tab đang chọn luôn nằm trọn trong khung, kèm một phần tab bên cạnh.
+    const peek = 24;
+    if (button.offsetLeft - peek < list.scrollLeft) list.scrollLeft = button.offsetLeft - peek;
+    else if (button.offsetLeft + button.offsetWidth + peek > list.scrollLeft + list.clientWidth) list.scrollLeft = button.offsetLeft + button.offsetWidth + peek - list.clientWidth;
   }
 
   function paint(): void {
