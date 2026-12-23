@@ -83,6 +83,10 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Tạo giấy mời, chương trình, biên bản, thông báo kết luận từ mục Cuộc họp | Có (nội dung, bộ kiểm lỗi, bản in thử bằng LibreOffice) | [ ] | [ ] | Khối ký không rơi một mình sang trang sau; con trỏ ở chỗ `[…]` đầu tiên |
 | Mỗi nơi một giấy mời qua mục Hàng loạt | Có (danh sách, trường) | [ ] | [ ] | Tạo giấy mời mẫu, lưu, rồi tạo hàng loạt |
 | Đọc bảng phân công vào sổ nhiệm vụ | Có (ô gộp, dòng nhóm, chỗ trống) | [ ] | [ ] | Thử với bảng tự kẻ của cơ quan |
+| Hồ sơ TTHC: hạn, bổ sung, hẹn lại, kết thúc | Có (ngày nghỉ, hai cách tính, ba mốc nhắc) | [ ] | [ ] | So hạn với giấy hẹn thật |
+| Bảng tổng hợp Biểu 07a, sổ Mẫu số 08 | Có (cân số giữa các cột và hai kỳ liền nhau, bản in thử bằng LibreOffice) | [ ] | [ ] | So với số trên hệ thống một cửa |
+| Nhập hồ sơ TTHC, danh mục ISO dán từ Excel | Có | [ ] | [ ] | Dùng tệp xuất thật của hệ thống |
+| Tài liệu ISO: ban hành lại, rà soát, ghi đầu trang | Có (trừ ghi đầu trang) | [ ] | [ ] | Mở đúng tệp rồi mới ghi đầu trang |
 
 ## 5. Trợ năng và xử lý lỗi
 

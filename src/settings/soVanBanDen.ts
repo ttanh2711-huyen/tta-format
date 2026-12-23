@@ -119,10 +119,10 @@ export function mergeIncoming(store: KeyValueStore, profile: StandardProfile, in
 export const SOON_DAYS = 3;
 export type DueState = "none" | "overdue" | "soon" | "later";
 
-export function dueState(entry: Pick<IncomingEntry, "thoiHan" | "xong">, today: string): DueState {
+export function dueState(entry: Pick<IncomingEntry, "thoiHan" | "xong">, today: string, soonDays: number = SOON_DAYS): DueState {
   if (entry.xong || !isIsoDay(entry.thoiHan)) return "none";
   const left = daysBetween(today, entry.thoiHan);
-  return left < 0 ? "overdue" : left <= SOON_DAYS ? "soon" : "later";
+  return left < 0 ? "overdue" : left <= soonDays ? "soon" : "later";
 }
 
 export function dueText(entry: Pick<IncomingEntry, "thoiHan" | "xong">, today: string): string {
@@ -131,12 +131,6 @@ export function dueText(entry: Pick<IncomingEntry, "thoiHan" | "xong">, today: s
   const left = daysBetween(today, entry.thoiHan);
   if (left < 0) return `quá hạn ${-left} ngày (hạn ${vnDay(entry.thoiHan)})`;
   return left === 0 ? `đến hạn hôm nay (${vnDay(entry.thoiHan)})` : `còn ${left} ngày (hạn ${vnDay(entry.thoiHan)})`;
-}
-
-/** Văn bản quá hạn và sắp đến hạn, hạn gần nhất trước. */
-export function dueEntries(store: KeyValueStore, profile: StandardProfile, today: string): { overdue: IncomingEntry[]; soon: IncomingEntry[] } {
-  const all = readAll(store, profile).sort((a, b) => a.thoiHan.localeCompare(b.thoiHan));
-  return { overdue: all.filter((e) => dueState(e, today) === "overdue"), soon: all.filter((e) => dueState(e, today) === "soon") };
 }
 
 /* ---------------------------------------------------------------- Bảng để xuất */

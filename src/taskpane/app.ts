@@ -33,6 +33,8 @@ import { mountDossierPanel } from "../ui/DossierPanel";
 import { mountHangLoatPanel, type HangLoatDeps } from "../ui/HangLoatPanel";
 import { mountMeetingPanel } from "../ui/MeetingPanel";
 import { mountTaskPanel, type TaskPanelDeps } from "../ui/TaskPanel";
+import { mountTthcPanel } from "../ui/TthcPanel";
+import { mountIsoListPanel } from "../ui/IsoListPanel";
 import { mountIsoPanel } from "../ui/IsoPanel";
 import { mountTongHopPanel } from "../ui/TongHopPanel";
 import { mountWorkdayPanel } from "../ui/WorkdayPanel";
@@ -154,6 +156,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const batchEl = element("div", "hang-loat");
   const meetingEl = element("div", "meeting-panel");
   const taskEl = element("div", "task-panel");
+  const tthcEl = element("div", "tthc-panel");
+  const isoListEl = element("div", "iso-list-panel");
   const dossierEl = element("div", "dossier-panel");
   const mergeEl = element("div", "tong-hop");
   const workdayEl = element("div", "workday-panel");
@@ -197,6 +201,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "dossiers", label: "Trình duyệt", hint: "Đang ở cấp nào, lý do trả lại, bảng tiếp thu ý kiến", onClick: () => go("track", "dossiers") },
         { id: "meetings", label: "Cuộc họp", hint: "Giấy mời, chương trình, ký tên, biên bản, kết luận", onClick: () => go("compose", "meetings") },
         { id: "tasks", label: "Nhiệm vụ", hint: "Việc được giao, nhắc hạn, bảng tiến độ", onClick: () => go("track", "tasks") },
+        { id: "tthc", label: "Hồ sơ TTHC", hint: "Hạn theo ngày làm việc, bổ sung hồ sơ, bảng tổng hợp kỳ", onClick: () => go("track", "tthc") },
+        { id: "iso", label: "Tài liệu ISO", hint: "Mã hiệu, lần ban hành, lịch rà soát", onClick: () => go("track", "iso") },
         { id: "merge", label: "Tổng hợp báo cáo", hint: "Ghép bảng của nhiều đơn vị, báo nơi chưa gửi", onClick: () => go("track", "merge") },
         { id: "batch", label: "Tạo hàng loạt", hint: "Một mẫu và danh sách, ra nhiều văn bản", onClick: () => go("compose", "batch") },
         { id: "workday", label: "Tính hạn", hint: "Theo ngày làm việc, trừ ngày nghỉ", onClick: () => go("track", "workday") },
@@ -262,6 +268,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "dossiers", label: "Trình duyệt", content: dossierEl },
         { id: "register", label: "Sổ văn bản", content: registerEl },
         { id: "tasks", label: "Nhiệm vụ", content: taskEl },
+        { id: "tthc", label: "Hồ sơ TTHC", content: tthcEl },
+        { id: "iso", label: "Tài liệu ISO", content: isoListEl },
         { id: "merge", label: "Tổng hợp", content: mergeEl },
         { id: "workday", label: "Tính hạn", content: workdayEl },
       ],
@@ -360,11 +368,15 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const due = mountDueBanner(homeEl, { currentStandard: switcher.currentStandard, store, onOpen: (what) => go("track", what) });
   const dossierPanel = mountDossierPanel(dossierEl, { store, onChange: () => due.refresh() });
   const mergePanel = mountTongHopPanel(mergeEl, { store });
+  const tthcPanel = mountTthcPanel(tthcEl, { store, onChange: () => due.refresh() });
+  const isoListPanel = mountIsoListPanel(isoListEl, { store, onChange: () => due.refresh() });
   const workday = mountWorkdayPanel(workdayEl, {
     store,
     onChange: () => {
       dossierPanel.refresh();
       register.refresh();
+      tthcPanel.refresh();
+      due.refresh();
     },
   });
   const batch = mountHangLoatPanel(batchEl, { readParts: options.readParts });
@@ -419,6 +431,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       dossierPanel.refresh();
       mergePanel.refresh();
       taskPanel.refresh();
+      tthcPanel.refresh();
+      isoListPanel.refresh();
       meetingPanel.refresh();
       workday.refresh();
       due.refresh();

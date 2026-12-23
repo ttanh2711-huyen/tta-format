@@ -755,6 +755,14 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [ ] Đối chiếu bố cục chương trình họp, thông báo kết luận với mẫu của cơ quan
 - [ ] Thủ công trong Word: xem `docs/test-matrix.md`
 
+### T34: Gói 5, hồ sơ TTHC và tài liệu ISO (1.0.30)
+- [x] Sổ hồ sơ TTHC (`src/settings/hoSoTTHC.ts`, `src/ui/TthcPanel.ts`): hạn theo Điều 19 Nghị định 118/2025/NĐ-CP, nhắc hạn, sổ theo Mẫu số 08 Thông tư 13/2026/TT-BTP
+- [x] Bảng tổng hợp theo kỳ (`src/settings/tongHopTTHC.ts`): Biểu số 07a/BTP/KSTT, đầu bảng nhiều tầng
+- [x] Danh mục tài liệu ISO (`src/settings/taiLieuIso.ts`, `src/ui/IsoListPanel.ts`); nhập bảng dán từ Excel (`src/tongHop/nhapSo.ts`)
+- [ ] Đối chiếu cách ghi hồ sơ đóng, dừng với đầu mối tổng hợp; đối chiếu danh mục ISO với mẫu của cơ quan
+- [ ] Thử tệp Excel xuất thật từ hệ thống một cửa
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

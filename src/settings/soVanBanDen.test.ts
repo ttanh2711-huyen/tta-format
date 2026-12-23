@@ -1,7 +1,7 @@
 import { HD05 } from "../standards/hd05/profile";
 import { ND30 } from "../standards/nd30/profile";
 import { exportConfig, importConfig } from "./exportImport";
-import { dueEntries, dueState, dueText, emptyIncoming, INCOMING_HEADER, incomingRows, incomingYears, listIncoming, nextIncomingNumber, removeIncoming, saveIncoming, TRACKING_HEADER, trackingRows, validateIncoming, type IncomingInput } from "./soVanBanDen";
+import { dueState, dueText, emptyIncoming, INCOMING_HEADER, incomingRows, incomingYears, listIncoming, nextIncomingNumber, removeIncoming, saveIncoming, TRACKING_HEADER, trackingRows, validateIncoming, type IncomingInput } from "./soVanBanDen";
 import { memoryStore } from "./storage";
 
 const TODAY = "2026-12-23";
@@ -36,13 +36,6 @@ describe("sổ văn bản đến", () => {
     expect(state("2026-12-01", true)).toBe("none");
     expect(dueText({ thoiHan: "2026-12-20", xong: false }, TODAY)).toBe("quá hạn 3 ngày (hạn 20/12/2026)");
     expect(dueText({ thoiHan: TODAY, xong: false }, TODAY)).toBe("đến hạn hôm nay (23/12/2026)");
-    const store = memoryStore();
-    saveIncoming(store, ND30, input({ thoiHan: "2026-12-25", soKyHieu: "sắp" }));
-    saveIncoming(store, ND30, input({ thoiHan: "2026-12-21", soKyHieu: "quá 2" }));
-    saveIncoming(store, ND30, input({ thoiHan: "2026-12-20", soKyHieu: "quá 3" }));
-    const due = dueEntries(store, ND30, TODAY);
-    expect(due.overdue.map((e) => e.soKyHieu)).toEqual(["quá 3", "quá 2"]);
-    expect(due.soon.map((e) => e.soKyHieu)).toEqual(["sắp"]);
   });
 
   it("bảng xuất đủ cột của Phụ lục IV: sổ đăng ký 10 cột, sổ theo dõi 7 cột", () => {

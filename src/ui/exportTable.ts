@@ -1,4 +1,4 @@
-import { buildTableDocx } from "../checker/exportDocx";
+import { buildTableDocx, type HeadCell } from "../checker/exportDocx";
 import { buildXlsx } from "../ooxml/xlsx";
 import { toBase64 } from "../ooxml/zipStore";
 import { button, create } from "./dom";
@@ -16,6 +16,9 @@ export interface TableExport {
   /** Bề rộng cột (phần trăm) và chiều cao hàng tối thiểu của bản Word. */
   widths?: readonly number[];
   minRowMm?: number;
+  /** Phần đầu bảng nhiều tầng và cỡ chữ của bản Word. */
+  head?: ReadonlyArray<ReadonlyArray<HeadCell>>;
+  sizePt?: number;
   onError: (text: string) => void;
 }
 
@@ -24,7 +27,7 @@ export function exportButtons(table: TableExport): HTMLElement {
   const word = button(
     "Mở bảng trong Word",
     () => {
-      const base64 = toBase64(buildTableDocx(table.title, table.rows(), { landscape: table.landscape ?? true, intro: table.intro?.(), widths: table.widths, minRowMm: table.minRowMm }));
+      const base64 = toBase64(buildTableDocx(table.title, table.rows(), { landscape: table.landscape ?? true, intro: table.intro?.(), widths: table.widths, minRowMm: table.minRowMm, head: table.head, sizePt: table.sizePt }));
       void Word.run(async (context) => {
         context.application.createDocument(base64).open();
         await context.sync();

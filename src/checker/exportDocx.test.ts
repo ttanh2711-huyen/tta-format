@@ -1,5 +1,5 @@
 import AdmZip from "adm-zip";
-import { buildReportDocx, crc32, toBase64 } from "./exportDocx";
+import { buildReportDocx, buildTableDocx, crc32, layoutHead, toBase64 } from "./exportDocx";
 import type { Issue } from "./types";
 
 const issue = (over: Partial<Issue> = {}): Issue => ({ ruleId: "r", severity: "error", message: "Sai <phông> & cỡ", reference: "Điều 1", location: { kind: "paragraph", index: 2, excerpt: "Đoạn a" }, ...over });
@@ -35,5 +35,25 @@ describe("báo cáo .docx", () => {
   it("base64 giải mã lại đúng tệp zip", () => {
     const bytes = buildReportDocx([issue()], header);
     expect(Buffer.from(toBase64(bytes), "base64").equals(Buffer.from(bytes))).toBe(true);
+  });
+});
+
+describe("bảng có phần đầu nhiều tầng", () => {
+  const head = [
+    [{ text: "TT", rows: 2 }, { text: "Nhóm", cols: 2 }, { text: "Cuối", rows: 2 }],
+    [{ text: "A" }, { text: "B" }],
+  ];
+  it("ô gộp dọc được nối ở hàng dưới, đủ cột ở mọi hàng", () => {
+    expect(layoutHead(head).map((row) => row.map((c) => `${c.col}:${c.cols}${c.merge ?? ""}`))).toEqual([
+      ["0:1start", "1:2", "3:1start"],
+      ["0:1cont", "1:1", "2:1", "3:1cont"],
+    ]);
+  });
+  it("thay dòng đầu của bảng và lặp lại ở trang sau", () => {
+    const xml = new AdmZip(Buffer.from(buildTableDocx("Bảng", [["bỏ"], ["1", "2", "3", "4"]], { head, widths: [10, 30, 30, 30] }))).readAsText("word/document.xml");
+    expect(xml).not.toContain("bỏ");
+    expect(xml.match(/<w:tblHeader\/>/g)).toHaveLength(2);
+    expect(xml).toContain('<w:gridSpan w:val="2"/>');
+    expect(xml.match(/<w:vMerge/g)).toHaveLength(4);
   });
 });

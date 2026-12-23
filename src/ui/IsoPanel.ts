@@ -3,21 +3,24 @@ import { writeIsoLine } from "../office/isoHeader";
 import { isoLine } from "../ooxml/isoLine";
 import { button, create, errorText, field, messageLine } from "./dom";
 
+const FIRST_PAGE = " Nếu văn bản đặt đầu trang riêng cho trang 1 thì hãy xem lại trang 1, bản Word này không cho add-in đọc thiết lập đó.";
+
+/** Ghi (hoặc bỏ, khi `line` là null) dòng ISO ở đầu trang của văn bản đang mở rồi báo kết quả. */
+export async function writeIsoHeader(line: string | null, show: (kind: "ok" | "warning" | "error", text: string) => void): Promise<void> {
+  try {
+    const { headers, firstPageUnknown } = await writeIsoLine(line);
+    const text = headers === 0 ? "Đầu trang không có dòng thông tin ISO do add-in ghi." : line === null ? "Đã bỏ dòng thông tin ISO ở đầu trang." : "Đã ghi dòng thông tin ISO ở đầu trang.";
+    show(headers === 0 || firstPageUnknown ? "warning" : "ok", `${text}${firstPageUnknown && headers > 0 ? FIRST_PAGE : ""}`);
+  } catch (error) {
+    show("error", `Không ghi được đầu trang: ${errorText(error)}`);
+  }
+}
+
 /** Nhóm "Thông tin tài liệu ISO" ở mục Chèn thêm: mã hiệu, lần ban hành, ngày hiệu lực ở đầu trang của biểu mẫu nội bộ. */
 export function mountIsoPanel(container: HTMLElement): void {
   const value = { maHieu: "", lan: "", ngay: isoDay(new Date()) };
   const { element: message, show } = messageLine("iso-message");
-  const FIRST_PAGE = " Nếu văn bản đặt đầu trang riêng cho trang 1 thì hãy xem lại trang 1, bản Word này không cho add-in đọc thiết lập đó.";
-
-  async function write(line: string | null): Promise<void> {
-    try {
-      const { headers, firstPageUnknown } = await writeIsoLine(line);
-      const text = headers === 0 ? "Đầu trang không có dòng thông tin ISO do add-in ghi." : line === null ? "Đã bỏ dòng thông tin ISO ở đầu trang." : "Đã ghi dòng thông tin ISO ở đầu trang.";
-      show(headers === 0 || firstPageUnknown ? "warning" : "ok", `${text}${firstPageUnknown && headers > 0 ? FIRST_PAGE : ""}`);
-    } catch (error) {
-      show("error", `Không ghi được đầu trang: ${errorText(error)}`);
-    }
-  }
+  const write = (line: string | null): Promise<void> => writeIsoHeader(line, show);
 
   container.append(
     create(
