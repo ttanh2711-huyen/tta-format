@@ -4,6 +4,7 @@ import { findAcademicTitle, stripAcademicTitles } from "../../ooxml/footerBlock"
 import { TIEU_NGU } from "../../ooxml/headerBlock";
 import type { StandardProfile } from "../types";
 import { checkPartyExtras } from "./extras";
+import { agencyCodeAdvice, authorityAdvice, placeAdvice, positionAdvice, REF_AGENCY_CODE, REF_AUTHORITY, REF_PLACE, REF_POSITION, REF_UPPER_LINE, upperLineAdvice } from "./quyCach";
 import { HEADER_MARKS } from "./rules";
 
 /**
@@ -38,6 +39,23 @@ function checkSo(p: CheckParagraph, source: string): Issue[] {
     const message = `Số và ký hiệu "${raw}" ghi theo cách của Chính quyền; chuẩn Đảng ghi "Số 05-HD/VPTW" (không dấu hai chấm, dấu "-" trước tên loại).`;
     return [paragraphIssue(p, { ruleId: "header.so.format", severity: "error", message, reference: source, actual: raw })];
   }
+  const agency = parts[3];
+  const code = agencyCodeAdvice(agency);
+  if (code?.expected !== undefined) {
+    const fixed = `${raw.slice(0, raw.length - agency.length)}${code.expected}`;
+    // Sửa cả quy cách trong một lần; lỗi quy cách vẫn báo nhưng không kèm cách sửa riêng, tránh thay hai lần cùng một dòng.
+    const format = checkSoFormat(p, fixed, source).map((issue) => ({ ...issue, fix: undefined }));
+    return [paragraphIssue(p, { ruleId: "header.so.agency", severity: "error", message: code.message, reference: REF_AGENCY_CODE, actual: agency, expected: code.expected, fix: replaceFix(p, format[0]?.expected ?? fixed, `Đổi ký hiệu thành ${code.expected}`) }), ...format];
+  }
+  return checkSoFormat(p, raw, source);
+}
+
+/** Quy cách số, dấu "-" và "/"; `raw` có thể đã thay ký hiệu cơ quan cho đúng. */
+function checkSoFormat(p: CheckParagraph, raw: string, source: string): Issue[] {
+  const head = /^Số(\s*:)?\s*/.exec(raw);
+  const rest = raw.slice(head?.[0].length ?? 0);
+  const parts = /^(\d*)\s*-\s*([^/]*?)\s*\/\s*(.*)$/.exec(rest);
+  if (!head || !parts) return [];
   const [, number, type, agency] = parts;
   const problems: string[] = [];
   if (head[1]) problems.push("không dùng dấu hai chấm sau \"Số\"");
@@ -98,6 +116,11 @@ function checkHeader(doc: CheckDocument, profile: StandardProfile): Issue[] {
     }
     issues.push(...checkSo(p, profile.elements.soKyHieu.source));
     issues.push(...checkDate(p, date.source));
+    const place = placeAdvice(DATE_PATTERN.exec(text)?.[1] ?? "");
+    if (place) {
+      const fix = place.expected === undefined ? undefined : replaceFix(p, `${place.expected}, ${text.slice(text.indexOf(",") + 1).trim()}`, `Ghi địa danh "${place.expected}"`);
+      issues.push(paragraphIssue(p, { ruleId: "header.place", severity: "warning", message: place.message, reference: REF_PLACE, actual: text.split(",")[0], expected: place.expected, fix }));
+    }
     if (DATE_PATTERN.test(text) && p.resolved.italic !== true) {
       issues.push(paragraphIssue(p, { ruleId: "header.date.italic", severity: "error", message: "Địa danh và ngày tháng phải in nghiêng.", reference: date.source, fix: fontFix(p, { italic: true }, "In nghiêng ngày tháng") }));
     }
@@ -126,6 +149,11 @@ function checkHeader(doc: CheckDocument, profile: StandardProfile): Issue[] {
       continue;
     }
     if (star === 0) continue;
+    const upper = upperLineAdvice(left.slice(0, star).map((p) => p.resolved.text));
+    if (upper) {
+      const line = left[upper.line];
+      issues.push(paragraphIssue(line, { ruleId: "header.coQuanCapTren", severity: upper.expected === undefined ? "warning" : "error", message: upper.message, reference: REF_UPPER_LINE, actual: line.resolved.text.trim(), expected: upper.expected, ...(upper.expected === undefined ? {} : { fix: replaceFix(line, upper.expected, `Ghi "${upper.expected}"`) }) }));
+    }
     const name = left[star - 1];
     const nameText = name.resolved.text.trim();
     if (nameText !== nameText.toUpperCase()) {
@@ -213,9 +241,33 @@ function checkRecipients(items: CheckParagraph[], profile: StandardProfile): Iss
   return issues;
 }
 
+/** Tên cơ quan ban hành: các dòng trên dấu * ở ô trái khối đầu, bỏ dòng cơ quan cấp trên. */
+function issuerName(cells: Map<string, CheckParagraph[]>): string {
+  for (const cell of cells.values()) {
+    const texts = cell.map((p) => p.resolved.text.trim());
+    const star = texts.indexOf(HEADER_MARKS.agencyStar);
+    if (star > 0) return texts.slice(star > 1 ? 1 : 0, star).join(" ");
+  }
+  return "";
+}
+
+/** Quyền hạn ký đúng với cơ quan ban hành (thay mặt, ký thay) và chức vụ không ghi kèm tên cơ quan. */
+function checkAuthority(lines: CheckParagraph[], issuer: string): Issue[] {
+  const first = lines[0];
+  const text = first.resolved.text.trim();
+  const authority = authorityAdvice(text, issuer);
+  if (authority) return [paragraphIssue(first, { ruleId: "footer.quyenHan.thayMat", severity: "error", message: authority.message, reference: REF_AUTHORITY, actual: text })];
+  // Có quyền hạn ở dòng đầu thì dòng thứ hai cũng là chức vụ; các dòng sau có thể là chức danh thứ hai.
+  return lines.slice(0, Math.min(lines.length - 1, AUTHORITY_ABBR.test(text) ? 2 : 1)).flatMap((line) => {
+    const advice = positionAdvice(line.resolved.text, issuer);
+    if (!advice?.expected) return [];
+    return [paragraphIssue(line, { ruleId: "footer.chucVu.agency", severity: "warning", message: advice.message, reference: REF_POSITION, actual: line.resolved.text.trim(), expected: advice.expected, fix: replaceFix(line, advice.expected, `Chỉ ghi "${advice.expected}"`) })];
+  });
+}
+
 /** Ô chữ ký: quyền hạn, chức vụ (in hoa, không đậm), họ tên người ký. */
-function checkSignature(lines: CheckParagraph[], profile: StandardProfile): Issue[] {
-  const issues: Issue[] = [];
+function checkSignature(lines: CheckParagraph[], profile: StandardProfile, issuer: string): Issue[] {
+  const issues: Issue[] = checkAuthority(lines, issuer);
   const chucVu = profile.elements.chucVu;
   const quyenHan = profile.elements.quyenHan;
   const hoTen = profile.elements.hoTen;
@@ -263,6 +315,7 @@ function checkSignature(lines: CheckParagraph[], profile: StandardProfile): Issu
 function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
   const issues: Issue[] = [];
   const cells = tableCells(doc);
+  const issuer = issuerName(cells);
   const noiNhanTu = profile.elements.noiNhanTu;
 
   for (const [key, cell] of cells) {
@@ -287,7 +340,7 @@ function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
     if (!signCell) continue;
     const confirm = /^Xác nhận chữ ký/.test(signCell[signCell.length - 1].resolved.text.trim());
     const lines = confirm ? signCell.slice(0, -1) : signCell;
-    if (lines.length >= 2) issues.push(...checkSignature(lines, profile));
+    if (lines.length >= 2) issues.push(...checkSignature(lines, profile, issuer));
   }
   return issues;
 }

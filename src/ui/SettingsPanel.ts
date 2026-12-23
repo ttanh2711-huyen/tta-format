@@ -1,6 +1,6 @@
 import { exportConfig, importConfig } from "../settings/exportImport";
 import { defaultProfile, deleteProfile, listProfiles, saveProfile, setDefaultProfile, type AgencyProfile } from "../settings/profile";
-import { listCounters, removeCounter, setLastNumber } from "../settings/soVanBan";
+import { addTerm, changeTerm, CONGRESS_KEY, listCounters, listTerms, NO_TERM, periodLabel, removeCounter, removeTerm, setLastNumber, usesTerms } from "../settings/soVanBan";
 import { isoDay } from "../settings/ngay";
 import { markBackup } from "../settings/saoLuu";
 import type { KeyValueStore } from "../settings/storage";
@@ -13,6 +13,8 @@ export interface SettingsPanelDeps {
   useProfile: (profile: AgencyProfile) => void;
   /** Gọi sau khi nhập cấu hình để các bảng khác đọc lại. */
   onImported: () => void;
+  /** Gọi khi sửa nhiệm kỳ hoặc sổ số, để số gợi ý ở Khối đầu tính lại. */
+  onNumbering?: () => void;
   /** Gọi khi người dùng tải bản sao lưu về. */
   onBackup?: () => void;
 }
@@ -113,28 +115,78 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
     );
   }
 
-  /** Sổ số văn bản (T26): xem và sửa số cuối cùng đã dùng của từng loại, từng năm. */
-  function numberBook(standard: StandardProfile): HTMLElement {
-    const counters = listCounters(deps.store, standard);
-    const list = create("ul", { id: "sp-book" });
-    for (const counter of counters) {
-      const input = create("input", { type: "text", value: String(counter.last), inputMode: "numeric" });
-      input.style.width = "60px";
-      input.setAttribute("aria-label", `Số cuối đã dùng của ${counter.typeKey === "-" ? "công văn" : counter.typeKey} năm ${counter.year}`);
+  /** Nhiệm kỳ cấp uỷ (văn bản Đảng): ngày bắt đầu từng nhiệm kỳ; số văn bản quay về 01 khi sang nhiệm kỳ mới. */
+  function termBook(standard: StandardProfile): HTMLElement {
+    const terms = listTerms(deps.store, standard);
+    const done = (problem: string, ok: string): void => {
+      if (problem === "") {
+        render();
+        deps.onNumbering?.();
+      }
+      show(problem === "" ? "ok" : "error", problem === "" ? ok : problem);
+    };
+    const list = create("ul", { id: "sp-terms" });
+    for (const start of terms) {
+      const input = create("input", { type: "date", value: start });
+      input.setAttribute("aria-label", "Ngày bắt đầu nhiệm kỳ");
       list.append(
         create(
           "li",
           {},
-          `${counter.typeKey === "-" ? "Công văn" : counter.typeKey} năm ${counter.year}: số cuối `,
+          "Nhiệm kỳ từ ",
+          input,
+          button("Lưu ngày", () => done(changeTerm(deps.store, standard, start, input.value), "Đã sửa ngày bắt đầu nhiệm kỳ.")),
+          button("Xoá", () => {
+            removeTerm(deps.store, standard, start);
+            done("", "Đã xoá nhiệm kỳ; các số của nhiệm kỳ này vẫn giữ trong sổ.");
+          }),
+        ),
+      );
+    }
+    const loose = listCounters(deps.store, standard).some((c) => c.year === NO_TERM);
+    const next = create("input", { type: "date", id: "sp-term-start" });
+    next.setAttribute("aria-label", "Ngày bắt đầu nhiệm kỳ mới");
+    const carry = create("input", { type: "checkbox", id: "sp-term-carry", checked: true });
+    return create(
+      "div",
+      { className: "hf-box" },
+      create("p", { className: "note", textContent: "Số văn bản Đảng ghi liên tục từ 01 cho mỗi tên loại trong một nhiệm kỳ cấp uỷ, sang năm mới không quay về 01 (Hướng dẫn 05, Mục I.3.1.1). Nhiệm kỳ tính từ khi bế mạc đại hội; hội nghị cấp uỷ lần thứ nhất họp trong đại hội thì tính từ ngày khai mạc hội nghị đó; cấp uỷ được chỉ định trước đại hội thì tính từ ngày quyết định chỉ định có hiệu lực." }),
+      terms.length === 0 ? create("p", { className: "note", textContent: "Chưa nhập nhiệm kỳ nào: add-in đếm tiếp một mạch." }) : list,
+      create("label", { className: "fld" }, create("span", { textContent: terms.length === 0 ? "Ngày bắt đầu nhiệm kỳ hiện tại" : "Ngày bắt đầu nhiệm kỳ mới" }), next),
+      ...(loose ? [create("label", {}, carry, " Các số đang ghi thuộc nhiệm kỳ này")] : []),
+      button("Thêm nhiệm kỳ", () => done(addTerm(deps.store, standard, next.value, loose && carry.checked), "Đã thêm nhiệm kỳ."), { id: "sp-term-add" }),
+    );
+  }
+
+  /** Sổ số văn bản (T26): xem và sửa số cuối cùng đã dùng của từng loại, từng năm hoặc nhiệm kỳ. */
+  function numberBook(standard: StandardProfile): HTMLElement {
+    const counters = listCounters(deps.store, standard);
+    const list = create("ul", { id: "sp-book" });
+    const party = usesTerms(standard);
+    for (const counter of counters) {
+      const kind = counter.typeKey === "-" ? "công văn" : party && counter.typeKey === CONGRESS_KEY ? "văn bản đại hội" : counter.typeKey;
+      const label = `${kind}, ${periodLabel(standard, counter.year)}`;
+      const input = create("input", { type: "text", value: String(counter.last), inputMode: "numeric" });
+      input.style.width = "60px";
+      input.setAttribute("aria-label", `Số cuối đã dùng của ${label}`);
+      list.append(
+        create(
+          "li",
+          {},
+          `${label.charAt(0).toUpperCase()}${label.slice(1)}: số cuối `,
           input,
           button("Lưu", () => {
             const ok = setLastNumber(deps.store, standard, counter.year, counter.typeKey === "-" ? null : counter.typeKey, Number(input.value));
             show(ok ? "ok" : "error", ok ? "Đã sửa số cuối." : "Số phải là số nguyên từ 1 trở lên.");
-            if (ok) render();
+            if (ok) {
+              render();
+              deps.onNumbering?.();
+            }
           }),
           button("Xoá", () => {
             removeCounter(deps.store, standard, counter.year, counter.typeKey === "-" ? null : counter.typeKey);
             render();
+            deps.onNumbering?.();
           }),
         ),
       );
@@ -142,7 +194,8 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
     return create(
       "div",
       {},
-      create("p", { className: "note", textContent: "Add-in ghi số văn bản mỗi lần tạo hoặc chèn khối đầu để gợi ý số kế tiếp. Số đánh liên tục từ 1 trong năm cho từng loại; sửa ở đây nếu số thực tế khác." }),
+      ...(party ? [termBook(standard)] : []),
+      create("p", { className: "note", textContent: `Add-in ghi số văn bản mỗi lần tạo hoặc chèn khối đầu để gợi ý số kế tiếp. Số đánh liên tục từ 1 trong ${party ? "nhiệm kỳ" : "năm"} cho từng loại; sửa ở đây nếu số thực tế khác.` }),
       counters.length === 0 ? create("p", { className: "note", textContent: "Chưa có số nào được ghi." }) : list,
     );
   }

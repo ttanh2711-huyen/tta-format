@@ -68,6 +68,9 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Tên ngày lễ (`cap.holiday`, `cap.holidayDate`): "ngày Quốc khánh 2-9", Sửa nhanh | Có (mô hình, giả lập) | [ ] | [ ] | Gõ "Ngày Quốc Khánh 2/9" giữa câu, chạy Sửa nhanh; "Ngày" đầu câu giữ hoa? |
 | Kính gửi từ hai nơi: gạch đầu dòng, dấu cuối `;` và `.` (`header.kinhGui.dash`, `header.kinhGui.punctuation`); tờ trình, báo cáo tạo mới có gạch đầu dòng dưới dấu hai chấm | Có (mô hình) | [ ] | Không áp dụng | Công văn có hai nơi nhận ở khối đầu: nhận diện đúng ô bên cạnh nhãn? |
 | Danh sách người kèm chức vụ (`punct.list.person`); nội dung kết thúc `./.` (`body.endMark`, mọi loại văn bản) | Có (mô hình, giả lập) | [ ] | [ ] | Sửa nhanh cắt đúng chỗ, giữ định dạng chữ? |
+| Văn bản Đảng: dòng cơ quan cấp trên, ký hiệu ĐU và CB, địa danh, T/M và K/T, viết tắt lần đầu, vị trí dấu khẩn và dự thảo | Có (mô hình, ví dụ của bản gốc) | Không áp dụng | [ ] | Chạy trên vài văn bản chi bộ, đảng uỷ thật; xem có báo nhầm không |
+| Ghi chỉ dẫn ở góc phải trang đầu; số trang các trang sau vẫn đúng | Có (Word giả lập) | Không áp dụng | [ ] | Trang 1 có và chưa có đầu trang riêng; in thử, đo 10 mm |
+| Số văn bản Đảng theo nhiệm kỳ: gộp số cũ, thêm, sửa, xoá nhiệm kỳ | Có | Không áp dụng | [ ] | So số gợi ý với sổ văn thư |
 | Bảng rộng hơn vùng chữ (`table.width`), Sửa nhanh AutoFit Window | Có (mô hình); `autoFitWindow` chưa chạy trong Word | [ ] | [ ] | Bảng 224 mm trong vùng chữ 160 mm: sau sửa còn đúng số cột, cột ghi chú nằm trong lề? |
 
 ## 4. Thành phần bổ sung và cấu hình

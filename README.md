@@ -20,6 +20,7 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon bảy tab **Nhan
 - **Khung nội dung** cho tờ trình, báo cáo, kế hoạch và **bảng phân công nhiệm vụ**; chỗ chưa điền được báo khi kiểm tra.
 - **So bản gốc với bản sửa**: tô vàng phần thêm hoặc sửa, lập bảng tóm tắt thay đổi. Đọc tệp ngay trên máy.
 - **Soát số liệu** (cộng lại dòng tổng, đơn vị tính, mốc chốt số, lời văn khác bảng) và **đối chiếu căn cứ** với kho căn cứ.
+- **Văn bản Đảng**: nhắc theo Hướng dẫn 05-HD/VPTW dòng cơ quan cấp trên, ký hiệu đảng uỷ và chi bộ, địa danh, quyền hạn ký, viện dẫn và viết tắt lần đầu; đánh số theo nhiệm kỳ cấp uỷ.
 - **Trước khi trình**: phiếu kiểm 11 mục, kho căn cứ có ngày kiểm tra hiệu lực, sổ văn bản đi và đến theo Phụ lục IV Nghị định 30, nhắc văn bản đến hạn.
 - **Tổng hợp báo cáo** nhiều đơn vị từ bảng dán của Excel: báo nơi chưa gửi, khác kỳ, khác đơn vị tính, khác cột.
 - **Tạo hàng loạt**: một văn bản mẫu có trường `{{Tên cột}}` và một danh sách, ra nhiều tệp `.docx`.

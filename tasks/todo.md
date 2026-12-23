@@ -763,6 +763,13 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [ ] Thử tệp Excel xuất thật từ hệ thống một cửa
 - [ ] Thủ công trong Word: xem `docs/test-matrix.md`
 
+### T35: Mẹo văn bản Đảng, đối chiếu Hướng dẫn 05 (1.0.31)
+- [x] Số văn bản theo nhiệm kỳ cấp uỷ, đại hội một dãy số (`src/settings/soVanBan.ts`); số phụ lục chữ số Ả-rập
+- [x] Quy cách dùng chung cho biểu mẫu và bộ kiểm tra (`src/standards/hd05/quyCach.ts`): dòng cơ quan cấp trên, ký hiệu, địa danh, quyền hạn, chức vụ
+- [x] Viện dẫn (I.6.1.4), viết tắt lần đầu (`src/checker/abbreviationRules.ts`), vị trí dấu khẩn, dự thảo, tài liệu hội nghị
+- [x] Ghi chỉ dẫn ở góc phải trang đầu (`src/office/firstPageMark.ts`)
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

@@ -15,6 +15,9 @@ import type { StandardProfile } from "../types";
 
 export const NO_PUBLIC_NOTE = "Không phổ biến trên phương tiện thông tin đại chúng";
 const DRAFT_PATTERN = /^Dự thảo(\s+lần\s+\d+)?$/i;
+/** Chỉ dẫn phạm vi lưu hành và tài liệu hội nghị (mục II.4.1 và Phụ lục 2). */
+export const CIRCULATION_NOTES = ["TÀI LIỆU HỘI NGHỊ", "XEM XONG TRẢ LẠI", "TÀI LIỆU THU HỒI", "LƯU HÀNH NỘI BỘ"] as const;
+const REF_POSITION = "HD 05, Phần II, Mục II.4";
 
 function clean(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -49,7 +52,7 @@ export function buildContactInfo(lines: readonly string[], sizePt: number): stri
   return rule + rows.join("");
 }
 
-/** Trang phụ lục của Đảng: "Phụ lục I" (nhãn tự đánh số), tên phụ lục in hoa đậm, chỉ dẫn nghiêng; bắt đầu trang mới. */
+/** Trang phụ lục của Đảng: "Phụ lục 1" (chữ số Ả-rập, mục II.1.1; nhãn tự đánh số), tên phụ lục in hoa đậm, chỉ dẫn nghiêng; bắt đầu trang mới. */
 export interface PartyAppendixInput {
   title: string;
   reference: string;
@@ -58,7 +61,7 @@ export interface PartyAppendixInput {
 }
 
 function levels(start: number): LevelSpec[] {
-  return [{ id: "phuLuc", fmt: "upperRoman", text: "Phụ lục %1", bold: true, labelOnly: true, start }];
+  return [{ id: "phuLuc", fmt: "decimal", text: "Phụ lục %1", bold: true, labelOnly: true, start }];
 }
 
 export function partyAppendixNumberingXml(start: number): string {
@@ -92,9 +95,22 @@ export function checkPartyExtras(doc: CheckDocument, profile: StandardProfile): 
   const circulation = profile.elements.phamViLuuHanh;
   if (!draft || !circulation) return [];
   const issues: Issue[] = [];
+  const so = doc.paragraphs.find((p) => p.inTable && /^Số[\s:\d]*[-/]/u.test(p.resolved.text.trim()))?.index;
   for (const p of doc.paragraphs) {
     const text = p.resolved.text.trim();
+    if (CIRCULATION_NOTES.some((note) => note === text.toUpperCase())) {
+      const size = p.resolved.sizePt;
+      const { min } = circulation.sizePt;
+      const wrong = [text !== text.toUpperCase() ? "in hoa" : "", p.resolved.bold !== true ? "in đậm" : "", size !== undefined && size !== min ? `cỡ ${min} pt` : ""].filter(Boolean);
+      if (wrong.length > 0) {
+        const fix = { kind: "font" as const, index: p.index, bold: true, sizePt: min, label: "In đậm, đặt cỡ chữ cho chỉ dẫn" };
+        issues.push(paragraphIssue(p, { ruleId: "extras.circulation.format", severity: "error", message: `Chỉ dẫn "${text}" phải ${wrong.join(", ")}.`, reference: circulation.source, ...(text === text.toUpperCase() ? { fix } : {}) }));
+      }
+      if (so !== undefined && p.index > so) issues.push(paragraphIssue(p, { ruleId: "extras.circulation.position", severity: "warning", message: `Chỉ dẫn "${text}" đặt ở góc phải trang đầu, cách mép trên 10 mm, không đặt dưới số và ký hiệu.`, reference: REF_POSITION }));
+      continue;
+    }
     if (DRAFT_PATTERN.test(text)) {
+      if (so !== undefined && p.index < so) issues.push(paragraphIssue(p, { ruleId: "extras.draft.position", severity: "warning", message: "Chỉ dẫn dự thảo đặt dưới số và ký hiệu văn bản.", reference: REF_POSITION }));
       if (p.resolved.italic !== true) issues.push(paragraphIssue(p, { ruleId: "extras.draft.italic", severity: "error", message: "Chỉ dẫn dự thảo phải in nghiêng.", reference: draft.source, fix: { kind: "font", index: p.index, italic: true, label: "In nghiêng chỉ dẫn dự thảo" } }));
       const size = p.resolved.sizePt;
       if (size !== undefined && (size < draft.sizePt.min || size > draft.sizePt.max)) {

@@ -7,6 +7,7 @@ import type { AgencyProfile } from "../settings/profile";
 import type { KeyValueStore } from "../settings/storage";
 import { assumeFooter } from "../templates/assumptions";
 import { recipientPicker } from "./RecipientPicker";
+import { authorityAdvice, positionAdvice } from "../standards/hd05/quyCach";
 import type { StandardProfile } from "../standards/types";
 
 export interface FooterFormDeps {
@@ -119,6 +120,7 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
       const radio = create("input", { type: "radio", name: "ff-authority", id: `ff-authority-${choice.abbr || "none"}`, value: choice.abbr, checked: authority === choice.abbr });
       radio.addEventListener("change", () => {
         authority = choice.abbr;
+        refreshHint();
       });
       const label = create("label", { title: choice.meaning }, radio, ` ${choice.abbr || "Không"}`);
       label.style.marginRight = "8px";
@@ -153,6 +155,7 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
       group("ky", "Người ký", signer),
     );
     signer.append(authoritySection(profile));
+    if (party) signer.append(create("p", { className: "note", textContent: "T/M: thay mặt cấp uỷ, uỷ ban kiểm tra, hội đồng, kể cả khi phó bí thư ký (dòng 1 ghi tên tập thể, dòng 2 ghi chức vụ). K/T: cấp phó ký ở ban, văn phòng theo chế độ thủ trưởng. T/L: được ban thường vụ hoặc thủ trưởng uỷ quyền." }));
     positionLines.forEach((line, index) => {
       signer.append(create("div", {}, text(`ff-position-${index}`, `Chức vụ, dòng ${index + 1}`, line, (v) => (positionLines[index] = v))));
     });
@@ -165,6 +168,7 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
         if (positionLines.length > 1) positionLines = positionLines.slice(0, -1);
         render();
       }, { id: "ff-remove-position", disabled: positionLines.length <= 1 }),
+      create("div", { id: "ff-hint" }),
       create("div", {}, text("ff-second-title", "Chức danh thứ hai, dưới chữ ký (nếu có, ví dụ Thủ tướng)", secondTitle, (v) => (secondTitle = v))),
       create("div", {}, text("ff-name", "Họ và tên người ký (không ghi học hàm, học vị)", signerName, (v) => (signerName = v))),
     );
@@ -203,7 +207,20 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
     advanced.push(insertButton);
     if (confirmTitle !== null) openGroups.add("nang-cao");
     body.append(group("nang-cao", "Nâng cao: chèn riêng khối cuối", ...advanced));
+    refreshHint();
   }
+
+  /** Nhắc quyền hạn, chức vụ của văn bản Đảng ngay khi nhập (phó bí thư không ký K/T, chức vụ không kèm tên cấp uỷ). */
+  function refreshHint(): void {
+    const target = body.querySelector<HTMLElement>("#ff-hint");
+    if (!target || deps.currentStandard().headerKind !== "dang") return;
+    const positions = positionLines.map((line) => line.trim()).filter((line) => line !== "");
+    const first = `${authority} ${positions[0] ?? ""}`.trim();
+    const advice = positions.length === 0 ? undefined : (authorityAdvice(first) ?? positions.slice(0, authority === "" ? 1 : 2).map((line) => positionAdvice(line)).find((a) => a !== undefined));
+    target.className = advice ? "warning" : "";
+    target.textContent = advice?.message ?? "";
+  }
+  body.addEventListener("input", refreshHint);
 
   render();
   return {

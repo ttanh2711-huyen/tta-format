@@ -1,6 +1,6 @@
 import { buildCheckDocument } from "../../../checker/documentModel";
 import { runChecks } from "../../../checker/engine";
-import { headerFooterRules, reviewRules } from "../../../checker/ruleSets";
+import { advisoryRules, headerFooterRules, reviewRules } from "../../../checker/ruleSets";
 import { expectMatchesGolden } from "../../../ooxml/__golden__/golden";
 import { BODY_MARKER } from "../../../ooxml/documentAssembler";
 import { multiSignFromOptions } from "../../../ooxml/multiSignBlock";
@@ -38,7 +38,9 @@ function issuesOf(bodyXml: string) {
   const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyXml.replace(BODY_MARKER, "")}</w:body></w:document>`;
   const styles = parseStyleTable(`<w:styles>${toStyleDefinitionsXml(buildStyleSpecs(HD05))}</w:styles>`);
   const page = { widthMm: 210, heightMm: 297, marginsMm: { ...HD05.pageDefaults.marginsMm }, headerDistanceMm: HD05.pageDefaults.headerDistanceMm, footerDistanceMm: HD05.pageDefaults.footerDistanceMm, mirrorMargins: false };
-  return runChecks(buildCheckDocument(extractDocModel({ documentXml: xml }), styles, [page]), HD05, [...headerFooterRules(HD05), ...reviewRules()]).filter((issue) => issue.ruleId !== "text.placeholder");
+  return runChecks(buildCheckDocument(extractDocModel({ documentXml: xml }), styles, [page]), HD05, [...headerFooterRules(HD05), ...advisoryRules(HD05), ...reviewRules()])
+    // Ở đây phần nội dung bị bỏ trống nên không có đoạn cuối để giữ cùng chữ ký (footer.keepWithBody).
+    .filter((issue) => issue.ruleId !== "text.placeholder" && issue.ruleId !== "footer.keepWithBody");
 }
 
 const sign = (parties: Parameters<typeof multiSignFromOptions>[2]["parties"], recipients: string[] = []) => multiSignFromOptions(HD05, {}, { parties, recipients, luu: "" });
