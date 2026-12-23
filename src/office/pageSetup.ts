@@ -1,5 +1,5 @@
 import { mmToPt } from "../standards/units";
-import { findPageSetupMismatches, type PageSetupSettings } from "./pageSetupPlan";
+import { findPageSetupMismatches, targetForSection, type PageSetupSettings, type SectionTarget } from "./pageSetupPlan";
 
 export interface ApplyOptions {
   /** Đặt phông mặc định (style Normal) thành tên này; bỏ qua nếu không truyền. */
@@ -8,6 +8,8 @@ export interface ApplyOptions {
 
 export interface ApplyResult {
   sections: number;
+  /** Số phần đang để ngang, được giữ nguyên hướng. */
+  landscape: number;
   /** Chênh lệch giữa giá trị đã đặt và giá trị Word đọc lại; rỗng nếu khớp. */
   mismatches: string[];
   /** Ghi chú về bước đặt phông mặc định (bước phụ, lỗi ở bước này không làm hỏng thiết lập trang). */
@@ -67,19 +69,34 @@ async function readMismatches(context: Word.RequestContext, items: Word.Section[
   return mismatches;
 }
 
+/** Hướng giấy đang có của từng phần: trang rộng hơn cao là trang ngang. */
+async function readLandscape(context: Word.RequestContext, items: Word.Section[]): Promise<boolean[]> {
+  for (const section of items) section.pageSetup.load("pageWidth,pageHeight");
+  await context.sync();
+  return items.map((section) => section.pageSetup.pageWidth > section.pageSetup.pageHeight);
+}
+
+/** Lề của một phần theo hướng giấy của phần đó. */
+export function marginsPt(target: SectionTarget): { topMargin: number; bottomMargin: number; leftMargin: number; rightMargin: number } {
+  const m = target.marginsMm;
+  return { topMargin: mmToPt(m.top), bottomMargin: mmToPt(m.bottom), leftMargin: mmToPt(m.left), rightMargin: mmToPt(m.right) };
+}
+
 /** Chỉ đọc: trang hiện tại có khớp thiết lập không (mỗi phần một lần so). Rỗng nghĩa là đã đúng. */
-export async function checkPageSetup(settings: PageSetupSettings): Promise<{ sections: number; mismatches: string[] }> {
+export async function checkPageSetup(settings: PageSetupSettings): Promise<{ sections: number; landscape: number; mismatches: string[] }> {
   return Word.run(async (context) => {
     const sections = context.document.sections;
     sections.load("items");
     await context.sync();
-    return { sections: sections.items.length, mismatches: await readMismatches(context, sections.items, settings) };
+    const landscape = (await readLandscape(context, sections.items)).filter(Boolean).length;
+    return { sections: sections.items.length, landscape, mismatches: await readMismatches(context, sections.items, settings) };
   });
 }
 
 /**
  * Áp dụng kế hoạch lên **mọi phần** của tài liệu rồi đọc lại để xác nhận. Khổ giấy đặt và đồng bộ
  * trước, lề đặt sau, vì đổi khổ giấy có thể làm Word tính lại lề (kết quả spike T3, phép thử p02).
+ * Phần đang để ngang (bảng, biểu nhiều cột) giữ nguyên hướng, chỉ xoay lề theo.
  */
 export async function applyPageSetup(settings: PageSetupSettings, options: ApplyOptions = {}): Promise<ApplyResult> {
   return Word.run(async (context) => {
@@ -88,27 +105,24 @@ export async function applyPageSetup(settings: PageSetupSettings, options: Apply
     await context.sync();
     const items = sections.items;
 
-    for (const section of items) {
-      section.pageSetup.set({ paperSize: settings.paperSize, orientation: settings.orientation });
-    }
+    const landscape = await readLandscape(context, items);
+    const targets = landscape.map((wide) => targetForSection(settings, wide));
+    items.forEach((section, index) => section.pageSetup.set({ paperSize: settings.paperSize, orientation: targets[index].orientation }));
     await context.sync();
 
-    for (const section of items) {
+    items.forEach((section, index) => {
       section.pageSetup.set({
-        topMargin: mmToPt(settings.marginsMm.top),
-        bottomMargin: mmToPt(settings.marginsMm.bottom),
-        leftMargin: mmToPt(settings.marginsMm.left),
-        rightMargin: mmToPt(settings.marginsMm.right),
+        ...marginsPt(targets[index]),
         headerDistance: mmToPt(settings.headerDistanceMm),
         footerDistance: mmToPt(settings.footerDistanceMm),
         mirrorMargins: settings.mirrorMargins,
       });
-    }
+    });
     await context.sync();
 
     const mismatches = await readMismatches(context, items, settings);
 
     const fontNote = options.defaultFontName ? await setDefaultFont(context, options.defaultFontName) : undefined;
-    return { sections: items.length, mismatches, fontNote };
+    return { sections: items.length, landscape: landscape.filter(Boolean).length, mismatches, fontNote };
   });
 }

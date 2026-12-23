@@ -1,5 +1,9 @@
 import { flatOpc } from "../ooxml/flatOpc";
 import { readDocDefaults } from "./docDefaults";
+import { applyPageNumbers, isAppendixNumberingSupported } from "./pageNumber";
+import { isPageSetupSupported, marginsPt } from "./pageSetup";
+import { targetForSection, type PageSetupSettings } from "./pageSetupPlan";
+import type { PageNumberOptions } from "../ooxml/pageNumberHeader";
 
 /** Chèn dấu khẩn và phụ lục cần WordApi 1.3 (đọc lại kết quả để kiểm tra). */
 export function isInsertExtrasSupported(): boolean {
@@ -57,23 +61,81 @@ export interface AppendOptions {
   /** Đoạn nào chứng tỏ phụ lục mới đã vào tài liệu (so tên phụ lục). */
   matches: (paragraph: { style: string; text: string }) => boolean;
   /** Dựng XML thân và phần numbering cho phụ lục có số thứ tự `number`. */
-  build: (number: number) => { bodyXml: string; numberingXml: string };
+  build: (number: number, afterSectionBreak: boolean) => { bodyXml: string; numberingXml: string };
+  /** Trang ngang cho bảng, biểu nhiều cột; mặc định trang dọc. */
+  landscape?: boolean;
+  /** Thiết lập trang đang chọn, để đặt lề khi phụ lục đổi hướng giấy so với phần trước. */
+  page?: PageSetupSettings;
+  /** Có thì đánh số trang riêng cho từng phụ lục sau khi chèn. */
+  pageNumber?: PageNumberOptions;
+}
+
+/**
+ * Phụ lục khác hướng giấy với phần cuối tài liệu thì thêm ngắt phần và đặt hướng, lề cho phần mới (phần trước giữ nguyên). Trả về true
+ * nếu đã thêm ngắt phần. Bản Word không có API thiết lập trang chỉ chèn được phụ lục trang dọc nối vào phần cuối.
+ */
+async function openSection(context: Word.RequestContext, landscape: boolean, page: PageSetupSettings | undefined): Promise<boolean> {
+  if (!isPageSetupSupported() || !page) {
+    if (landscape) throw new Error("phụ lục trang ngang cần Microsoft 365 bản 2507 trở lên; bản Word khác hãy chèn phụ lục trang dọc, rồi đặt con trỏ trước phụ lục, chọn Layout > Breaks > Next Page và Layout > Orientation > Landscape.");
+    return false;
+  }
+  const sections = context.document.sections;
+  sections.load("items");
+  await context.sync();
+  const last = sections.items[sections.items.length - 1];
+  last.pageSetup.load("pageWidth,pageHeight");
+  await context.sync();
+  if (last.pageSetup.pageWidth > last.pageSetup.pageHeight === landscape) return false;
+  context.document.body.insertBreak("SectionNext", "End");
+  await context.sync();
+  const after = context.document.sections;
+  after.load("items");
+  await context.sync();
+  const added = after.items[after.items.length - 1];
+  const target = targetForSection(page, landscape);
+  added.pageSetup.set({ paperSize: page.paperSize, orientation: target.orientation, differentFirstPageHeaderFooter: false });
+  await context.sync();
+  added.pageSetup.set(marginsPt(target));
+  await context.sync();
+  return true;
+}
+
+/** Ngắt phần để lại một đoạn trống ở đầu phần mới; xoá đi để nhãn phụ lục nằm ngay đầu trang. */
+async function dropLeadingBlank(context: Word.RequestContext): Promise<void> {
+  const sections = context.document.sections;
+  sections.load("items");
+  await context.sync();
+  const paragraphs = sections.items[sections.items.length - 1].body.paragraphs;
+  paragraphs.load("items/text,items/isListItem");
+  await context.sync();
+  const [first, second] = paragraphs.items;
+  if (first && second && first.text.trim() === "" && !first.isListItem) first.delete();
+  await context.sync();
 }
 
 /** Chèn phụ lục vào cuối tài liệu và đọc lại để kiểm tra. */
 export async function appendAppendix(options: AppendOptions): Promise<ExtrasResult & { number: number }> {
   const number = (await options.count()) + 1;
-  const { bodyXml, numberingXml } = options.build(number);
-  return Word.run(async (context) => {
+  const inserted = await Word.run(async (context) => {
+    const sectioned = await openSection(context, options.landscape === true, options.page);
+    const { bodyXml, numberingXml } = options.build(number, sectioned);
     context.document.body.insertOoxml(flatOpc({ bodyXml, numberingXml }), "End");
     await context.sync();
+    if (sectioned) await dropLeadingBlank(context);
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/style,items/text");
     await context.sync();
     const ok = paragraphs.items.some((paragraph) => options.matches({ style: paragraph.style, text: paragraph.text }));
     return { number, verified: ok, note: ok ? `Đã chèn phụ lục số ${number} ở cuối tài liệu.` : "Đã chèn nhưng đọc lại không thấy tên phụ lục; hãy kiểm tra tài liệu." };
   });
+  if (!inserted.verified || !options.pageNumber || !isAppendixNumberingSupported()) return inserted;
+  const numbered = await applyPageNumbers(options.pageNumber, { markAppendices: true });
+  if (numbered.problems.length > 0) return { ...inserted, verified: false, note: `${inserted.note} Chưa đánh được số trang riêng: ${numbered.problems.join("; ")}.` };
+  return { ...inserted, note: `${inserted.note} ${appendixNumberNote(numbered.appendices)}` };
 }
+
+/** Câu báo sau khi đánh số trang riêng: Word chỉ tính lại công thức số trang khi trình bày lại trang. */
+export const appendixNumberNote = (count: number): string => `Số trang của ${count} phụ lục bắt đầu lại từ 1; mở File > Print (hoặc Ctrl+F2) một lần để Word tính lại số trang.`;
 
 /** Chèn đoạn chữ tại con trỏ rồi đọc lại thân văn bản xem có chữ mong đợi không. */
 export async function insertTextAtSelection(bodyXml: string, expectedText: string): Promise<ExtrasResult> {

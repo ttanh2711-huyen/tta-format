@@ -132,7 +132,7 @@ Hệ quả: chuẩn Đảng cần Exactly, mà **API và `importStylesFromJson` 
 
 ### Đánh số trang phụ lục (p12)
 
-Cả ba cách chèn đoạn chứa `sectPr` có `pgNumType start="1"` đều **mất `pgNumType`**, dù Word vẫn tạo đúng số phần (ngắt phần được giữ, thuộc tính đánh số thì không). Phương án còn lại: (1) p18, sửa OOXML cả thân rồi `Replace`, rủi ro sập; (2) trường công thức ở chân trang của phần phụ lục, kiểu `{ = { PAGE } - { PAGEREF DauPhuLuc } + 1 }` với dấu trang (bookmark) đặt đầu phụ lục; (3) hướng dẫn người dùng đặt "Start at" bằng tay. **Không chặn quyết định công nghệ**; để T21 và TD8 kiểm chứng phương án (2) khi làm phụ lục.
+Cả ba cách chèn đoạn chứa `sectPr` có `pgNumType start="1"` đều **mất `pgNumType`**, dù Word vẫn tạo đúng số phần (ngắt phần được giữ, thuộc tính đánh số thì không). Phương án còn lại: (1) p18, sửa OOXML cả thân rồi `Replace`, rủi ro sập; (2) trường công thức ở chân trang của phần phụ lục, kiểu `{ = { PAGE } - { PAGEREF DauPhuLuc } + 1 }` với dấu trang (bookmark) đặt đầu phụ lục; (3) hướng dẫn người dùng đặt "Start at" bằng tay. **Không chặn quyết định công nghệ**; để T21 và TD8 kiểm chứng phương án (2) khi làm phụ lục. **Từ 1.0.32 dùng phương án (2)** (`pageNumberParagraphByAppendix`), đặt cùng một công thức ở lề trên của mọi phần; chưa thử trong Word thật.
 
 ### Bảng tính năng trên Word 365 cho Windows (16.0.20527)
 

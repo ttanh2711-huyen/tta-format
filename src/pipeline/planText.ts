@@ -9,12 +9,13 @@ import type { StepPlan } from "./runner";
 
 const MAX_MISMATCHES = 5;
 
-export function pagePlan(input: { sections: number; mismatches: readonly string[]; marginsText: string }): StepPlan {
+export function pagePlan(input: { sections: number; landscape?: number; mismatches: readonly string[]; marginsText: string }): StepPlan {
   if (input.mismatches.length === 0) {
     return { willRun: false, lines: [], skipReason: `trang đã đúng thiết lập (A4, lề ${input.marginsText}).` };
   }
   const shown = input.mismatches.slice(0, MAX_MISMATCHES);
-  const lines = [`Đặt khổ A4 dọc, lề ${input.marginsText} cho ${input.sections} phần.`, `Đang lệch: ${shown.join("; ")}`];
+  const landscape = input.landscape ?? 0;
+  const lines = [`Đặt khổ A4 dọc, lề ${input.marginsText} cho ${input.sections - landscape} phần.`, ...(landscape > 0 ? [`Giữ ${landscape} phần trang ngang, lề xoay theo trang.`] : []), `Đang lệch: ${shown.join("; ")}`];
   const more = input.mismatches.length - shown.length;
   if (more > 0) lines.push(`… và ${more} điểm lệch khác.`);
   return { willRun: true, lines };

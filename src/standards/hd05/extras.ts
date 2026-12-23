@@ -58,6 +58,8 @@ export interface PartyAppendixInput {
   reference: string;
   number: number;
   sizePt: number;
+  /** Đã có ngắt phần ngay trước nên không cần "ngắt trang trước đoạn". */
+  afterSectionBreak?: boolean;
 }
 
 function levels(start: number): LevelSpec[] {
@@ -81,7 +83,7 @@ export function buildPartyAppendix(input: PartyAppendixInput): string {
   const half = input.sizePt * 2;
   const label = numberedParagraph(levels(input.number), "phuLuc", "Normal", "")
     .replace('<w:pStyle w:val="Normal"/>', "")
-    .replace("<w:numPr>", "<w:pageBreakBefore/><w:numPr>")
+    .replace("<w:numPr>", input.afterSectionBreak ? "<w:numPr>" : "<w:pageBreakBefore/><w:numPr>")
     .replace("</w:numPr></w:pPr>", `</w:numPr><w:jc w:val="center"/><w:rPr><w:b/><w:sz w:val="${half}"/></w:rPr></w:pPr>`);
   const parts = [label, paragraph(clean(input.title).toUpperCase(), { sizePt: input.sizePt, bold: true })];
   const reference = clean(input.reference);

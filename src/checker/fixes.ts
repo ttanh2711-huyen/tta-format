@@ -1,9 +1,14 @@
+import { parseAppendixLabel } from "../ooxml/appendixLabel";
+import { sectionOf } from "./documentModel";
 import type { CheckDocument, Fix } from "./types";
 
 /** Sửa chỉ định dạng, không đổi chữ: được phép chạy tự động trong "Chỉnh toàn bộ". */
 export function isFormatOnly(fix: Fix): boolean {
-  return fix.kind === "font" || fix.kind === "fitTable";
+  return fix.kind === "font" || fix.kind === "fitTable" || fix.kind === "repeatHeader";
 }
+
+const countAppendixLabels = (doc: CheckDocument): number =>
+  doc.paragraphs.filter((p) => !p.inTable && (p.resolved.text.trim() === "" ? p.resolved.autoAppendix === true || /PhuLucSo$/u.test(p.styleName ?? "") : parseAppendixLabel(p.resolved.text)?.inline === false)).length;
 
 /** Chỉ số đoạn mà cách sửa tác động; không có với cách sửa trang. */
 export function fixIndex(fix: Fix): number | undefined {
@@ -33,19 +38,24 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
     return { ...doc, paragraphs };
   }
   if (fix.kind === "fitTable") {
-    const page = doc.pages[0];
+    const page = doc.pages[sectionOf(doc, fix.index) ?? 0];
     const textWidth = page ? page.widthMm - page.marginsMm.left - page.marginsMm.right : undefined;
     return { ...doc, tables: doc.tables?.map((table) => (table.firstParagraph === fix.index && textWidth !== undefined ? { ...table, widthMm: textWidth, indentMm: 0 } : table)) };
   }
+  if (fix.kind === "repeatHeader") {
+    return { ...doc, tables: doc.tables?.map((table) => (table.firstParagraph === fix.index ? { ...table, repeatedRows: fix.rows } : table)) };
+  }
   if (fix.kind === "pageNumber") {
-    return { ...doc, pageNumbers: doc.pageNumbers?.map((_, i) => ({ inHeader: true, centered: true, sizePt: fix.sizePt, inFooter: false, firstPageShown: i > 0 })) };
+    const labels = countAppendixLabels(doc);
+    const appendicesOf = (page: { appendices?: number }): number | undefined => (labels === 0 ? undefined : fix.appendices ? labels : page.appendices);
+    return { ...doc, pageNumbers: doc.pageNumbers?.map((page, i) => ({ inHeader: true, centered: true, sizePt: fix.sizePt, inFooter: false, firstPageShown: i > 0, ...(appendicesOf(page) ? { appendices: appendicesOf(page) } : {}) })) };
   }
   if (fix.kind === "page") {
     return {
       ...doc,
       pages: doc.pages.map((page, i) => {
         if (i !== fix.section - 1) return page;
-        const paper = fix.paper ? { widthMm: 210, heightMm: 297 } : {};
+        const paper = fix.paper ? (fix.landscape ? { widthMm: 297, heightMm: 210 } : { widthMm: 210, heightMm: 297 }) : {};
         return {
           ...page,
           ...paper,
@@ -75,6 +85,7 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
               ...(fix.italic === undefined ? {} : { italic: fix.italic }),
               ...(fix.underline === undefined ? {} : { underline: fix.underline }),
               ...(fix.sizePt === undefined ? {} : { sizePt: fix.sizePt }),
+              ...(fix.color === undefined ? {} : { color: fix.color.replace("#", "").toUpperCase(), textColors: undefined }),
             },
           };
         case "paragraph": {

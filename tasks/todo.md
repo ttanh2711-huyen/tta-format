@@ -770,6 +770,14 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Ghi chỉ dẫn ở góc phải trang đầu (`src/office/firstPageMark.ts`)
 - [ ] Thủ công trong Word: xem `docs/test-matrix.md`
 
+### T36: Phụ lục, bảng biểu, màu chữ (1.0.32)
+- [x] Giữ trang ngang khi chỉnh trang, xoay lề (`src/office/pageSetupPlan.ts`, `pageSetup.ts`); quy tắc trang và bề rộng bảng xét theo từng phần
+- [x] Số trang riêng cho từng phụ lục bằng dấu trang và công thức (`src/ooxml/pageNumberHeader.ts`, `src/office/pageNumber.ts`)
+- [x] Chèn phụ lục trang ngang (`src/office/insertExtras.ts`)
+- [x] Quy tắc phụ lục, màu chữ (`src/checker/appendixRules.ts`, `colorRules.ts`)
+- [x] Trình bày bảng (`src/checker/tableLayout.ts`, `src/office/tableLayout.ts`)
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

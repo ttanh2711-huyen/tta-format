@@ -23,7 +23,7 @@ export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult>
   const result = rest.length === 0 ? { applied: 0, skipped: [] } : await applyDocumentFixes(rest);
   if (pageNumber?.kind !== "pageNumber") return result;
   // Số trang nằm ở header nên chạy riêng, sau các cách sửa trên thân văn bản.
-  const numbered = await applyPageNumbers({ sizePt: pageNumber.sizePt, hideFirst: true });
+  const numbered = await applyPageNumbers({ sizePt: pageNumber.sizePt, hideFirst: true }, { markAppendices: pageNumber.appendices });
   return { applied: result.applied + (numbered.changed > 0 ? 1 : 0), skipped: [...result.skipped, ...numbered.problems.map((problem) => `${pageNumber.label}: ${problem}`)] };
 }
 
@@ -80,7 +80,7 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
           skipped.push(`${fix.label}: không còn phần ${fix.section}`);
           return;
         }
-        if (fix.paper) section.pageSetup.set({ paperSize: fix.paper, orientation: "Portrait" });
+        if (fix.paper) section.pageSetup.set({ paperSize: fix.paper, orientation: fix.landscape ? "Landscape" : "Portrait" });
         applied += 1;
         return;
       }
@@ -95,9 +95,10 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
         if (fix.italic !== undefined) paragraph.font.italic = fix.italic;
         if (fix.underline !== undefined) paragraph.font.underline = fix.underline ? "Single" : "None";
         if (fix.sizePt !== undefined) paragraph.font.size = fix.sizePt;
+        if (fix.color !== undefined) paragraph.font.color = fix.color;
         applied += 1;
       } else if (fix.kind === "paragraph") {
-        if (fix.align) paragraph.alignment = "Justified";
+        if (fix.align) paragraph.alignment = fix.align === "center" ? "Centered" : "Justified";
         if (fix.firstLineIndentMm !== undefined) paragraph.firstLineIndent = mmToPt(fix.firstLineIndentMm);
         if (fix.spaceBeforePt !== undefined) paragraph.spaceBefore = fix.spaceBeforePt;
         if (fix.spaceAfterPt !== undefined) paragraph.spaceAfter = fix.spaceAfterPt;
@@ -109,6 +110,10 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
       } else if (fix.kind === "fitTable") {
         // Layout > AutoFit > AutoFit Window; cần WordApi 1.3.
         paragraph.parentTable.autoFitWindow();
+        applied += 1;
+      } else if (fix.kind === "repeatHeader") {
+        // Layout > Repeat Header Rows; cần WordApi 1.3.
+        paragraph.parentTable.headerRowCount = fix.rows;
         applied += 1;
       } else if (fix.kind === "noBreak" || fix.kind === "keepNext") {
         rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
