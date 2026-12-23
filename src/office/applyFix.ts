@@ -4,6 +4,7 @@ import { rewriteNoBreak } from "../ooxml/noBreak";
 import { stripBodySectPr } from "../ooxml/exactSpacing";
 import { mmToPt } from "../standards/units";
 import { rewriteWithExact } from "./formatBody";
+import { applyPageNumbers } from "./pageNumber";
 
 export interface ApplyFixResult {
   applied: number;
@@ -17,7 +18,16 @@ export interface ApplyFixResult {
  * ghi lại đoạn bằng OOXML (API không đặt được), nên bình luận gắn trong đoạn đó có thể không còn.
  */
 export async function applyFixes(fixes: readonly Fix[]): Promise<ApplyFixResult> {
-  if (fixes.length === 0) return { applied: 0, skipped: [] };
+  const pageNumber = fixes.find((fix) => fix.kind === "pageNumber");
+  const rest = fixes.filter((fix) => fix.kind !== "pageNumber");
+  const result = rest.length === 0 ? { applied: 0, skipped: [] } : await applyDocumentFixes(rest);
+  if (pageNumber?.kind !== "pageNumber") return result;
+  // Số trang nằm ở header nên chạy riêng, sau các cách sửa trên thân văn bản.
+  const numbered = await applyPageNumbers({ sizePt: pageNumber.sizePt, hideFirst: true });
+  return { applied: result.applied + (numbered.changed > 0 ? 1 : 0), skipped: [...result.skipped, ...numbered.problems.map((problem) => `${pageNumber.label}: ${problem}`)] };
+}
+
+async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumber" }>[]): Promise<ApplyFixResult> {
   return Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/text");

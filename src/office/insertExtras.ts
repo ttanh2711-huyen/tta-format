@@ -86,6 +86,26 @@ export async function insertTextAtSelection(bodyXml: string, expectedText: strin
   });
 }
 
+/**
+ * Thêm các dòng thành đoạn mới ngay dưới đoạn chứa con trỏ. Đoạn mới lấy định dạng của đoạn đó (phông, cỡ, thụt dòng), chỉ đặt
+ * lại chữ thường, nghiêng hay đứng.
+ */
+export async function insertLinesAfterSelection(lines: readonly string[], options: { italic: boolean }): Promise<ExtrasResult> {
+  if (lines.length === 0) return { verified: false, note: "Chưa có dòng nào để chèn." };
+  return Word.run(async (context) => {
+    let last = context.document.getSelection().paragraphs.getLast();
+    for (const line of lines) {
+      last = last.insertParagraph(line, "After");
+      last.font.bold = false;
+      last.font.italic = options.italic;
+    }
+    last.load("text");
+    await context.sync();
+    const ok = last.text.trim() === lines[lines.length - 1].trim();
+    return { verified: ok, note: ok ? `Đã chèn ${lines.length} dòng dưới đoạn đang đặt con trỏ.` : "Đã chèn nhưng đọc lại không khớp; hãy kiểm tra tài liệu." };
+  });
+}
+
 /** Chèn vào cuối tài liệu rồi đọc lại xem có chữ mong đợi không. */
 export async function appendToEnd(bodyXml: string, expectedText: string): Promise<ExtrasResult> {
   return Word.run(async (context) => {

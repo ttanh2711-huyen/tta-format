@@ -16,10 +16,11 @@ import type { DecisionKind } from "./quyetDinh";
  * - minutes: biên bản (các mục đầu, khối ký chủ tọa và thư ký);
  * - agreement: hợp đồng, bản ghi nhớ, bản thỏa thuận (các bên, các Điều, khối ký 2 đến 4 bên);
  * - form: giấy tờ và mẫu nhỏ (giấy mời, giấy giới thiệu, công điện, giấy nghỉ phép, thư công): các mục cần điền;
+ * - copy: bản sao y, sao lục, trích sao sang định dạng giấy (khối bản sao đặt sau văn bản gốc, Mẫu 3.1);
  * - congress: văn bản đại hội của Đảng (tên đại hội trên thể loại, ký hiệu ĐH);
  * - joint: văn bản liên cơ quan của Đảng (hai khối ký).
  */
-export type TemplateFamily = "congVan" | "titled" | "toTrinh" | "decision" | "regulation" | "minutes" | "agreement" | "form" | "congress" | "joint";
+export type TemplateFamily = "congVan" | "titled" | "toTrinh" | "decision" | "regulation" | "minutes" | "agreement" | "form" | "copy" | "congress" | "joint";
 
 export interface TemplateEntry {
   /** Khoá duy nhất trong ô chọn; thường là mã loại, loại có hai biến thể thì kèm hậu tố. */
@@ -119,9 +120,9 @@ function entryFor(type: DocType, spec: FamilySpec | undefined): TemplateEntry[] 
 /** Mục không đi theo một loại trong `docTypes` (văn bản đại hội, văn bản liên cơ quan của Đảng). */
 const EXTRAS: Record<Headers, TemplateEntry[]> = {
   quocHieu: [
-    { key: "sao-y", docTypeId: "sao-y", label: "Bản sao y", typeName: "Sao y", abbr: "SY", templateRef: null, family: "form", supported: true },
-    { key: "trich-sao", docTypeId: "trich-sao", label: "Bản trích sao", typeName: "Trích sao", abbr: "TrS", templateRef: null, family: "form", supported: true },
-    { key: "sao-luc", docTypeId: "sao-luc", label: "Bản sao lục", typeName: "Sao lục", abbr: "SL", templateRef: null, family: "form", supported: true },
+    { key: "sao-y", docTypeId: "sao-y", label: "Bản sao y", typeName: "Sao y", abbr: "SY", templateRef: "Mẫu 3.1", family: "copy", supported: true },
+    { key: "trich-sao", docTypeId: "trich-sao", label: "Bản trích sao", typeName: "Trích sao", abbr: "TrS", templateRef: "Mẫu 3.1", family: "copy", supported: true },
+    { key: "sao-luc", docTypeId: "sao-luc", label: "Bản sao lục", typeName: "Sao lục", abbr: "SL", templateRef: "Mẫu 3.1", family: "copy", supported: true },
   ],
   dang: [
     { key: "van-ban-dai-hoi", docTypeId: "van-ban-dai-hoi", label: "Văn bản đại hội (ký hiệu ĐH)", typeName: "", abbr: "ĐH", templateRef: null, family: "congress", supported: true },

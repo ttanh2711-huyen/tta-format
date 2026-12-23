@@ -26,6 +26,8 @@ export type Fix =
   /** Co bảng chứa đoạn `index` vừa vùng chữ (AutoFit Window). */
   | { kind: "fitTable"; index: number; label: string }
   | { kind: "insertAfter"; index: number; text: string; align?: "center" | "left"; sizePt?: number; bold?: boolean; italic?: boolean; label: string }
+  /** Đánh số trang ở giữa lề trên, ẩn số ở trang 1, cho mọi phần của tài liệu. */
+  | { kind: "pageNumber"; sizePt: number; label: string }
   | { kind: "page"; section: number; paper?: "A4"; marginsMm?: Partial<Record<"top" | "bottom" | "left" | "right", number>>; headerDistanceMm?: number; label: string };
 
 export interface Issue {
@@ -77,9 +79,23 @@ export interface TableInfo {
   bordersNone: boolean;
 }
 
+/** Số trang của một phần, đọc từ header và footer. */
+export interface PageNumberInfo {
+  /** Có số trang ở lề trên (header thường). */
+  inHeader: boolean;
+  centered: boolean;
+  sizePt?: number;
+  /** Có số trang ở lề dưới (footer). */
+  inFooter: boolean;
+  /** Trang đầu của phần có hiện số không. */
+  firstPageShown: boolean;
+}
+
 export interface CheckDocument {
   pages: PageInfo[];
   paragraphs: CheckParagraph[];
+  /** Số trang đọc từ header, footer của từng phần; không có nếu không đọc được (không kiểm tra số trang). */
+  pageNumbers?: PageNumberInfo[];
   /** Các bảng theo thứ tự trong tài liệu (chỉ số khớp `CheckParagraph.table.index`). */
   tables?: TableInfo[];
 }

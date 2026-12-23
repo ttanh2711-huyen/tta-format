@@ -50,6 +50,10 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Sửa nhanh (Chỉnh toàn bộ rồi Sửa tất cả), Hoàn tác | Có (từng phần) | [ ] | [ ] | Một nút, hoàn tác về bản chụp |
 | Kiểm tra sửa khối đầu, khối cuối (thêm dấu *, 5 gạch nối, gạch đầu dòng, họ tên, học hàm) | Có (giả lập) | [ ] | [ ] | `insertAfter` chèn đoạn đúng chỗ trong ô bảng? |
 | Bản sao y, trích sao, sao lục; sổ số; danh bạ nơi nhận; Khoản/Điểm dựng sẵn; điền giả định | Có (golden, logic) | [ ] | [ ] | Tạo từng loại, xem bố cục |
+| Báo thiếu thành phần thể thức, số trang; sửa số trang từ bảng kiểm tra | Có (logic) | [ ] | [ ] | Xoá từng thành phần rồi kiểm tra; văn bản số trang ở lề dưới |
+| Đặt khối bản sao sau văn bản đang mở (Mẫu 3.1) | Có (golden) | [ ] | [ ] | Văn bản nhiều trang, đường kẻ hết vùng chữ, khôi phục được |
+| Tên cũ, dấu cách thừa, dấu thanh: sửa từng chỗ, sửa cả nhóm | Có (logic) | [ ] | [ ] | Kiểm tra định dạng chữ hai bên không đổi |
+| Kho căn cứ, chèn tại con trỏ; phiếu trình; sổ văn bản đến và nhắc hạn | Có (logic) | [ ] | [ ] | Mở bảng trong Word, tải Excel |
 | Cảnh báo trộn dấu hiệu hai chuẩn | Có | [ ] | [ ] | |
 | Số hiệu liền một khối (gạch nối không ngắt): cảnh báo `text.sohieu.nobreak`, Sửa nhanh, khối đầu và căn cứ tạo mới | Có (OOXML, mô hình, golden) | [ ] | [ ] | Chưa chạy trong Word: ghi lại đoạn bằng OOXML có giữ số đoạn, định dạng, và hiển thị "NĐ-CP" liền một khối khi hẹp dòng không? Đoạn trong bảng chỉ báo, không sửa tự động |
 | Viện dẫn lần đầu chưa đầy đủ (`cite.first.short`, chỉ báo); viện dẫn lại vẫn ghi đầy đủ (`cite.repeat.full`): báo và Sửa nhanh cắt cụm "ngày … của …" | Có (mô hình, giả lập) | [ ] | [ ] | Dùng báo cáo có ba mục cùng viện dẫn "Nghị định số 30/2020/NĐ-CP ngày … của Chính phủ…"; sửa xong còn đúng chữ, định dạng? |

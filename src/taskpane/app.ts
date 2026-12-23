@@ -1,6 +1,7 @@
 import { insertSampleParagraph } from "../office/insertSample";
 import { isDocumentStandardSupported, readDocumentSnapshot, writeDocumentNoAsk, writeDocumentStandard } from "../office/documentStandard";
 import { browserStore } from "../settings/storage";
+import { listOldNames } from "../settings/tenCu";
 import type { Issue } from "../checker/types";
 import { STANDARDS } from "../standards";
 import type { StandardProfile } from "../standards/types";
@@ -14,6 +15,10 @@ import { mountHeaderForm } from "../ui/HeaderForm";
 import { mountHeaderRebuild } from "../ui/HeaderRebuild";
 import { mountInsertPanel } from "../ui/InsertPanel";
 import { mountNewDocWizard } from "../ui/NewDocWizard";
+import { mountBasisLibrary } from "../ui/BasisLibrary";
+import { mountDueBanner } from "../ui/DueBanner";
+import { mountReviewSheet, type ReviewSheetDeps } from "../ui/ReviewSheetPanel";
+import { mountOldNamesPanel } from "../ui/OldNamesPanel";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
 import { watchBusy } from "../ui/busy";
 import { watchNotes } from "../ui/foldNotes";
@@ -21,6 +26,7 @@ import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
+import { mountRegisterPanel } from "../ui/RegisterPanel";
 import { mountSettingsPanel } from "../ui/SettingsPanel";
 import { addEntry, entryFromDocument } from "../settings/soDangKy";
 import { slideFrom, slideIn } from "../ui/slide";
@@ -108,7 +114,7 @@ function need(id: string): HTMLElement {
  * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
  * Nhanh gom các việc hay làm, mỗi việc một lần bấm.
  */
-export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]> } = {}): void {
+export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"] } = {}): void {
   const store = browserStore();
   applyTheme();
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
@@ -125,9 +131,13 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const extrasEl = element("div", "insert-extras");
   const reportEl = element("div", "report");
   const fixAllEl = element("div", "fix-all");
+  const basisEl = element("div", "basis-library");
+  const sheetEl = element("div", "review-sheet");
+  const oldNamesEl = element("div", "old-names");
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
   const settingsEl = element("div", "settings-panel");
+  const registerEl = element("div", "register-panel");
   const environmentEl = element("div", "environment");
   const sampleEl = element("div", "sample");
 
@@ -161,6 +171,9 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "fix-header", label: "Sửa khối đầu cũ", hint: "Đọc khối đầu sai, dựng lại đúng quy định", onClick: () => go("blocks", "fix") },
         { id: "foot", label: "Khối cuối", hint: "Nơi nhận, người ký", onClick: () => go("blocks", "foot") },
         { id: "fixall", label: "Chỉnh toàn bộ", hint: "Nhiều bước, có xem trước", onClick: () => go("check", "fixall") },
+        { id: "basis", label: "Kho căn cứ", hint: "Căn cứ hay dùng, chọn rồi chèn", onClick: () => go("compose", "basis") },
+        { id: "sheet", label: "Phiếu trình", hint: "11 mục tự kiểm trước khi trình", onClick: () => go("check", "sheet") },
+        { id: "register", label: "Sổ văn bản", hint: "Văn bản đến, văn bản đi, nhắc hạn", onClick: () => go("agency", "register") },
         { id: "agency", label: "Hồ sơ cơ quan", hint: "Điền sẵn khối đầu, khối cuối", onClick: () => go("agency", "profiles") },
       ],
     },
@@ -178,6 +191,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "new", label: "Tạo mới", content: wizardEl },
         { id: "template", label: "Tạo mẫu", content: templateEl },
         { id: "extras", label: "Chèn thêm", content: extrasEl },
+        { id: "basis", label: "Căn cứ", content: basisEl },
       ],
     },
     {
@@ -207,6 +221,8 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       sections: [
         { id: "report", label: "Kiểm tra lỗi", content: reportEl },
         { id: "fixall", label: "Chỉnh toàn bộ", content: fixAllEl },
+        { id: "sheet", label: "Phiếu trình", content: sheetEl },
+        { id: "old-names", label: "Tên cũ", content: oldNamesEl },
       ],
     },
     {
@@ -215,6 +231,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       icon: ICONS.agency,
       sections: [
         { id: "profiles", label: "Hồ sơ", content: settingsEl },
+        { id: "register", label: "Sổ văn bản", content: registerEl },
         { id: "environment", label: "Môi trường", content: environmentEl },
         { id: "sample", label: "Thử nghiệm", content: sampleEl },
       ],
@@ -288,14 +305,26 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     collectHeader: header.collect,
     presetHeader: header.preset,
     collectFooter: footer.collect,
+    store,
     writeStandard: documentSupported ? writeDocumentStandard : undefined,
     afterCreate: (doc) => {
       header.commitNumber();
       addEntry(store, switcher.currentStandard(), entryFromDocument(doc));
       settings.refresh();
+      register.refresh();
     },
   });
   const extras = mountInsertPanel(extrasEl, { currentStandard: switcher.currentStandard, values: quick.values });
+  const register = mountRegisterPanel(registerEl, { currentStandard: switcher.currentStandard, store, onChange: () => due.refresh() });
+  const due = mountDueBanner(homeEl, { currentStandard: switcher.currentStandard, store, onOpen: () => go("agency", "register") });
+  const basis = mountBasisLibrary(basisEl, {
+    currentStandard: switcher.currentStandard,
+    store,
+    onChange: () => {
+      wizard.refresh();
+      header.refresh();
+    },
+  });
   const settings = mountSettingsPanel(settingsEl, {
     currentStandard: switcher.currentStandard,
     store,
@@ -308,13 +337,20 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       header.refresh();
       footer.refresh();
       wizard.refresh();
+      register.refresh();
+      oldNames.refresh();
+      basis.refresh();
+      due.refresh();
     },
   });
+  const oldNames = mountOldNamesPanel(oldNamesEl, store);
   const report = mountReportPanel(reportEl, {
     currentStandard: switcher.currentStandard,
     pipelineContext: () => ({ profile: switcher.currentStandard(), values: quick.values(), specs: quick.styleSpecs(), localFormatting: quick.behavior().localFormatting }),
     check: options.check,
+    ruleOptions: () => ({ oldNames: listOldNames(store) }),
   });
+  const reviewSheet = mountReviewSheet(sheetEl, { currentStandard: switcher.currentStandard, ruleOptions: () => ({ oldNames: listOldNames(store) }), review: options.review });
   mountFixAllButton(fixAllEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs, behavior: quick.behavior });
   mountTemplateMaker(templateEl, { currentStandard: switcher.currentStandard });
   const rebuild = mountHeaderRebuild(rebuildEl, { currentStandard: switcher.currentStandard, values: quick.values });
@@ -337,7 +373,10 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     slideIn(need(`panel-${id}`), from);
     tabs.setActive(id);
     // Tuỳ chọn có thể vừa đổi ở tab khác: vẽ lại trang mẫu khi quay về tab Nhanh.
-    if (id === "home") pageSpec.refresh();
+    if (id === "home") {
+      pageSpec.refresh();
+      due.refresh();
+    }
     saveActiveTab(store, id);
   }
   activate(tabs.active());
@@ -380,6 +419,10 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     footer.refresh();
     wizard.refresh();
     extras.refresh();
+    register.refresh();
+    due.refresh();
+    basis.refresh();
+    reviewSheet.refresh();
     settings.refresh();
     settings.applyDefault();
     paintStandard();

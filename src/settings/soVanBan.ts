@@ -14,6 +14,9 @@ export interface Counter {
 }
 
 const NO_TYPE = "-";
+/** Bộ đếm chung của các loại bản sao: Phụ lục I, Phần II, Mục II.1.c, số bản sao "được đánh chung cho các loại bản sao". */
+const COPY_KEY = "SAO";
+const COPY_ABBRS = ["SY", "TRS", "SL"];
 
 export function normalizeTypeKey(abbr: string | null | undefined): string {
   const clean = (abbr ?? "").replace(/\s+/g, "").toUpperCase();
@@ -25,9 +28,20 @@ const indexKey = (profile: StandardProfile): string => `nd30.so.index.${profile.
 
 const isValidNumber = (n: number): boolean => Number.isInteger(n) && n >= 1;
 
+/** Loại dùng để đếm số: bản sao y, sao lục, trích sao của chuẩn Chính quyền dùng chung một bộ đếm. */
+export function numberingType(profile: StandardProfile, abbr: string | null): string | null {
+  return profile.headerKind === "quocHieu" && COPY_ABBRS.includes(normalizeTypeKey(abbr)) ? COPY_KEY : abbr;
+}
+
 export function lastNumber(store: KeyValueStore, profile: StandardProfile, year: number, abbr: string | null): number {
-  const value = Number(store.get(counterKey(profile, year, normalizeTypeKey(abbr))));
-  return isValidNumber(value) ? value : 0;
+  const read = (key: string): number => {
+    const value = Number(store.get(counterKey(profile, year, key)));
+    return isValidNumber(value) ? value : 0;
+  };
+  const key = normalizeTypeKey(abbr);
+  // Bản trước đếm riêng từng loại bản sao: chưa có bộ đếm chung thì đi tiếp từ số lớn nhất.
+  if (key === COPY_KEY && read(key) === 0) return Math.max(...COPY_ABBRS.map(read));
+  return read(key);
 }
 
 /** Số gợi ý cho văn bản kế tiếp. */

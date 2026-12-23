@@ -76,8 +76,7 @@ export function validateDecision(input: DecisionInput): string[] {
 }
 
 /**
- * Căn cứ hoàn chỉnh: mỗi căn cứ một dòng, cuối dòng ";" và căn cứ cuối kết thúc bằng ",", vì sau đó là dòng
- * "QUYẾT ĐỊNH:". (Cách ghi dấu căn cứ cuối theo thông lệ; cần đối chiếu Phụ lục I, mục II.6.a.)
+ * Căn cứ hoàn chỉnh: mỗi căn cứ một dòng, cuối dòng ";" và căn cứ cuối kết thúc bằng "." (Phụ lục I, Mục II.6.a).
  */
 export function basisLines(basis: readonly string[]): string[] {
   const entries = basis.map((line) => clean(line).replace(/[;.,]+$/, "")).filter((line) => line !== "");

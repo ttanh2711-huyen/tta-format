@@ -16,6 +16,10 @@ import { partyRegulationFromOptions, assemblePartyRegulationBody, partyRegulatio
 import type { PartyNumbering, PartyTopLevel } from "../standards/hd05/numbering";
 import { assemblePartyCongressBody, assemblePartyFormBody, assemblePartyJointBody, assemblePartyMinutesBody } from "../standards/hd05/templates/documents";
 import { assembleSmallFormBody, findSmallForm, formSource } from "../templates/smallForms";
+import { assembleCopyBody, buildCopyBlock, copyFormOf, COPY_SOURCE } from "../templates/banSao";
+import { appendToEnd } from "../office/insertExtras";
+import type { KeyValueStore } from "../settings/storage";
+import { basisPicker } from "./BasisLibrary";
 import { assembleRegulationBody, MAX_ARTICLES_PER_CHAPTER, MAX_CHAPTERS, regulationInputFromOptions, regulationNumberingXml, validateRegulation } from "../templates/quyChe";
 import { assembleDecisionBody, decisionInputFromOptions, decisionKindInfo, decisionNumberingXml, MAX_ARTICLES, validateDecision } from "../templates/quyetDinh";
 import { assemblePartyDocumentBody } from "../standards/hd05/assembleDocument";
@@ -32,6 +36,8 @@ export interface NewDocWizardDeps {
   /** Đặt sẵn Khối đầu theo loại văn bản được chọn. */
   presetHeader?: (preset: HeaderPreset) => void;
   collectFooter: (options?: { assumeDefaults?: boolean }) => FooterCollect;
+  /** Kho căn cứ để chọn vào ô căn cứ của quyết định. */
+  store?: KeyValueStore;
   /** Ghi chuẩn vào thuộc tính tài liệu sau khi tạo xong; bỏ trống nếu Word không hỗ trợ. */
   writeStandard?: (id: StandardId) => Promise<void>;
   /** Gọi sau khi tạo văn bản thành công (ghi số vào sổ số, ghi dòng vào sổ đăng ký văn bản đi). */
@@ -46,6 +52,8 @@ export interface CreatedDocument {
   subject: string;
   recipients: readonly string[];
   signer: string;
+  /** Nội dung mục "Lưu" ở nơi nhận: đơn vị nhận bản lưu. */
+  luu: string;
 }
 
 type DocumentParts = Pick<LetterContext, "buildBody" | "headText" | "signerName" | "numberingXml" | "markerStyle">;
@@ -85,6 +93,8 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
   const regulation = { chapters: "3", articles: "2", sections: false, attached: "", khoan: "1", diem: "0" };
   const signed = { lines: "", recipients: "", articles: "5" };
   const congress = { name: "" };
+  /** Bản sao: đặt khối bản sao ngay sau văn bản đang mở (đúng Mẫu 3.1) hay tạo tài liệu mới. */
+  const copy = { append: true };
   const partyReg: { top: PartyTopLevel; numbering: PartyNumbering } = { top: "Chương", numbering: "roman" };
   const note = create("p", { className: "note" });
   const formBox = create("div", { id: "nw-form" });
@@ -144,7 +154,26 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       };
     if (entry?.family === "form") {
       const smallForm = findSmallForm(entry.docTypeId);
-      formBox.append(create("p", { className: "note", textContent: `Khối đầu đã chuyển sang thể loại và trích yếu; nhập trích yếu. Add-in dựng các mục cần điền (${smallForm?.fields.join(" ")}) rồi khối cuối. Lưu ý: ${smallForm ? formSource(smallForm, profile.headerKind) : ""}.` }));
+      const exact = profile.headerKind === "quocHieu" ? smallForm?.nd30Lines : undefined;
+      const what = exact
+        ? `Add-in dựng nội dung theo mẫu gốc rồi khối cuối; chỗ ghi "[…]" là chỗ bạn phải điền.${smallForm?.nd30NoSubject ? " Mẫu này không có trích yếu dưới tên loại, trích yếu ở Khối đầu chỉ dùng để ghi sổ văn bản đi." : " Hãy nhập trích yếu ở Khối đầu."}`
+        : `Khối đầu đã chuyển sang thể loại và trích yếu; nhập trích yếu. Add-in dựng các mục cần điền (${smallForm?.fields.join(" ")}) rồi khối cuối.`;
+      formBox.append(create("p", { className: "note", textContent: `${what} Nguồn: ${smallForm ? formSource(smallForm, profile.headerKind) : ""}.` }));
+      return;
+    }
+    if (entry?.family === "copy") {
+      const append = create("input", { type: "checkbox", id: "nw-copy-append", checked: copy.append });
+      append.addEventListener("change", () => {
+        copy.append = append.checked;
+      });
+      formBox.append(
+        create("p", {
+          className: "note",
+          textContent: `Mở văn bản cần sao rồi bấm: add-in kẻ một đường liền dưới phần cuối cùng của văn bản và đặt khối bản sao "${copyFormOf(entry.docTypeId) ?? ""}" gồm tên cơ quan sao, số và ký hiệu, địa danh, ngày sao, nơi nhận, người ký. Số bản sao đánh chung cho sao y, sao lục và trích sao trong năm. Trích yếu ở Khối đầu chỉ dùng để ghi sổ. Nguồn: ${COPY_SOURCE}.`,
+        }),
+        create("p", { className: "note", textContent: "Bản sao điện tử (Mẫu 3.2) do phần mềm ký số ghi thông tin sao ở góc trên bên phải trang đầu, không dựng ở đây." }),
+        create("label", {}, append, " Đặt ngay sau văn bản đang mở (bỏ chọn thì tạo tài liệu mới)"),
+      );
       return;
     }
     if (entry?.family === "congress") {
@@ -217,10 +246,12 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     }
     if (entry?.family !== "decision" || !entry.decisionKind) return;
     const info = decisionKindInfo(entry.decisionKind);
+    const basisArea = create("textarea", { id: "nw-basis", rows: 4, value: decision.basis, placeholder: "Căn cứ, mỗi căn cứ một dòng" });
     formBox.append(
       create("p", { className: "note", textContent: `Khối đầu đã chuyển sang "Văn bản có tên loại"; nhập trích yếu (ví dụ "Về việc ..."). Add-in tự ghi tên loại "${info.typeName.toUpperCase()}". Phần dưới tạo thẩm quyền ban hành, căn cứ, dòng "${info.verdict}" và các Điều đánh số tự động.` }),
       field(create("input", { type: "text", id: "nw-authority", value: decision.authority, placeholder: "Thẩm quyền ban hành, ví dụ Chủ tịch Ủy ban nhân dân thành phố" }), (v) => (decision.authority = v)),
-      field(create("textarea", { id: "nw-basis", rows: 4, value: decision.basis, placeholder: "Căn cứ, mỗi căn cứ một dòng" }), (v) => (decision.basis = v)),
+      field(basisArea, (v) => (decision.basis = v)),
+      ...(deps.store ? [basisPicker(deps.store, basisArea)] : []),
       field(create("input", { type: "text", id: "nw-articles", value: decision.articles, placeholder: `Số Điều (1 đến ${MAX_ARTICLES})`, inputMode: "numeric" }), (v) => (decision.articles = v)),
       field(create("input", { type: "text", id: "nw-khoan", value: decision.khoan, placeholder: "Số Khoản dựng sẵn mỗi Điều (0 đến 10)", inputMode: "numeric" }), (v) => (decision.khoan = v)),
       field(create("input", { type: "text", id: "nw-diem", value: decision.diem, placeholder: "Số Điểm dựng sẵn mỗi Khoản (0 đến 10)", inputMode: "numeric" }), (v) => (decision.diem = v)),
@@ -238,6 +269,38 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     return isDocumentStandardSupported() ? (await readDocumentSnapshot()).hasContent : false;
   }
 
+  /** Ghi sổ số và sổ văn bản đi. */
+  function recordCreated(entry: TemplateEntry | undefined, header: Extract<HeaderCollect, { ok: true }>, footer: FooterCollect): void {
+    deps.afterCreate?.({
+      typeName: entry?.label ?? "",
+      so: header.input.numberRow?.so ?? "",
+      placeDate: header.input.numberRow?.placeDate ?? "",
+      subject: header.titleInput?.subject ?? "",
+      recipients: footer.ok ? footer.input.recipients : (header.titleInput?.recipients ?? []),
+      signer: footer.ok ? footer.input.signerName : "",
+      luu: footer.ok ? footer.input.luu : "",
+    });
+  }
+
+  /** Bản sao: giữ nguyên văn bản đang mở, chỉ thêm khối bản sao vào cuối. */
+  async function appendCopy(xml: string, copyForm: string, done: () => void, assumedAll: readonly string[]): Promise<void> {
+    setBusy(true);
+    try {
+      show("ok", "Đang đặt khối bản sao…");
+      const taken = await takeSnapshot();
+      const result = await appendToEnd(xml, copyForm);
+      snapshot = taken;
+      restore.hidden = false;
+      done();
+      const assumedNote = assumedAll.length > 0 ? ` Đã tạm điền các mục còn thiếu: ${assumedAll.join(", ")}; hãy sửa trực tiếp trong văn bản.` : "";
+      show(result.verified ? "ok" : "warning", `${result.verified ? `Đã đặt khối "${copyForm}" ngay sau văn bản đang mở.` : result.note}${assumedNote}`);
+    } catch (error) {
+      show("error", `Không đặt được khối bản sao: ${errorText(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onCreate(confirmed: boolean): Promise<void> {
     if (busy) return;
     // Mục còn trống được điền chữ giả định để vẫn tạo được văn bản theo mẫu (T26); người dùng sửa ngay trong văn bản.
@@ -246,6 +309,11 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     const header = deps.collectHeader({ assumeDefaults: true, fallbackTypeAbbr: entry?.abbr ?? undefined, noNumber: entry?.noNumber === true });
     const footer = deps.collectFooter({ assumeDefaults: true });
     const assumedAll: string[] = [...(header.ok ? header.assumed : []), ...(footer.ok ? footer.assumed : [])];
+    /** Mục không xuất hiện trong mẫu này thì không báo là "đã tạm điền". */
+    const dropAssumed = (label: string): void => {
+      const at = assumedAll.indexOf(label);
+      if (at >= 0) assumedAll.splice(at, 1);
+    };
     // Biên bản và văn bản nhiều bên ký có khối ký riêng nên không dùng Khối cuối.
     const multiSign = entry?.family === "minutes" || entry?.family === "agreement" || entry?.family === "joint";
     if (!header.ok || (!multiSign && !footer.ok)) {
@@ -313,8 +381,26 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
       }
       const document = { header: header.input, title: { ...header.titleInput, typeName: entry.typeName }, footer: footer.input };
       parts = { buildBody: () => assemblePartyFormBody(document, smallForm, profile.styles.prefix), headText: profile.identifyingTitle, signerName: footer.input.signerName };
+    } else if (header.kind === "quocHieu" && footer.kind === "quocHieu" && entry?.family === "copy") {
+      const copyForm = copyFormOf(entry.docTypeId) ?? "";
+      const block = { header: header.input, footer: footer.input };
+      dropAssumed("trích yếu");
+      let append = copy.append;
+      try {
+        // Word không cho biết tài liệu có nội dung hay không thì vẫn chỉ thêm vào cuối, không bao giờ thay văn bản đang mở.
+        if (append && isDocumentStandardSupported()) append = await hasContent();
+      } catch (error) {
+        show("error", `Không đọc được tài liệu đang mở: ${errorText(error)}`);
+        return;
+      }
+      if (append) {
+        await appendCopy(buildCopyBlock(block, copyForm), copyForm, () => recordCreated(entry, header, footer), assumedAll);
+        return;
+      }
+      parts = { buildBody: (body) => assembleCopyBody(block, copyForm, body), headText: copyForm, signerName: footer.input.signerName };
     } else if (header.kind === "quocHieu" && footer.kind === "quocHieu" && entry?.family === "form") {
       const smallForm = findSmallForm(entry.docTypeId);
+      if (smallForm?.nd30NoSubject) dropAssumed("trích yếu");
       if (!smallForm || header.titleInput?.variant !== "named") {
         show("error", "Ở Khối đầu hãy chọn \"Văn bản có tên loại\" và nhập trích yếu.");
         return;
@@ -429,16 +515,7 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
         restore.hidden = false;
       }
       let standardNote = "";
-      if (report.ok) {
-        deps.afterCreate?.({
-          typeName: entry?.label ?? "",
-          so: header.input.numberRow?.so ?? "",
-          placeDate: header.input.numberRow?.placeDate ?? "",
-          subject: header.titleInput?.subject ?? "",
-          recipients: footer.ok ? footer.input.recipients : (header.titleInput?.recipients ?? []),
-          signer: footer.ok ? footer.input.signerName : "",
-        });
-      }
+      if (report.ok) recordCreated(entry, header, footer);
       if (report.ok && deps.writeStandard) {
         try {
           await deps.writeStandard(profile.id);

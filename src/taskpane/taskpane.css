@@ -384,6 +384,20 @@ main {
   box-shadow: var(--shadow);
 }
 
+/* Khung rất hẹp: nhãn nhỏ lại, còn thiếu chỗ thì cuộn ngang chứ không bị cắt */
+@media (max-width: 300px) {
+  .subnav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .subnav .tab {
+    flex: 1 0 auto;
+    padding: 4px 5px;
+    font-size: 11px;
+  }
+}
+
 /* Khung thấp: thanh mục con trôi theo nội dung để nhường chỗ */
 @media (max-height: 640px) {
   .subnav-bar {
@@ -813,6 +827,7 @@ button[aria-pressed="true"] {
 }
 
 input[type="text"],
+input[type="date"],
 input:not([type]),
 select,
 textarea {
@@ -828,6 +843,7 @@ textarea {
 }
 
 input[type="text"]:focus,
+input[type="date"]:focus,
 select:focus,
 textarea:focus {
   border-color: var(--accent);
@@ -938,13 +954,15 @@ ol {
   padding-left: 20px;
 }
 
-/* Danh sách hồ sơ, môi trường dạng thẻ */
+/* Danh sách hồ sơ, môi trường, sổ văn bản, căn cứ, phiếu kiểm dạng thẻ */
+.cards,
 #sp-list,
 #env-list {
   padding-left: 0;
   list-style: none;
 }
 
+.cards > li,
 #sp-list li {
   margin: 6px 0;
   padding: 10px 14px;
@@ -978,6 +996,70 @@ ol {
 
 #env-list li.ok > strong {
   color: var(--ok);
+}
+
+/* Dòng trạng thái trong thẻ (quá hạn, cần kiểm tra lại): chữ màu, nội dung đã nói rõ nên không cần khối nền */
+.cards div.error {
+  color: var(--err);
+  font-weight: 600;
+}
+
+.cards div.warning {
+  color: var(--warn);
+}
+
+.cards div.ok {
+  color: var(--ok);
+}
+
+.cards .rp-actions {
+  margin: 8px 0 0;
+}
+
+/* Biểu mẫu nhỏ: mỗi nhãn một hàng, ô nhập ngay dưới */
+.rg-form > label,
+.rg-form details > label {
+  display: block;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rg-form details > label:has(> input[type="checkbox"]) {
+  display: flex;
+  color: var(--text);
+}
+
+.rs-row {
+  display: grid;
+  grid-template-columns: minmax(104px, 2fr) 3fr;
+  gap: 6px;
+}
+
+/* Nhắc văn bản đến ở đầu tab Nhanh */
+.due {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-card);
+  background: var(--warn-bg);
+}
+
+.due.overdue {
+  border-color: var(--err);
+  background: var(--err-bg);
+}
+
+.due > strong {
+  color: var(--warn);
+}
+
+.due.overdue > strong {
+  color: var(--err);
+}
+
+.due ul {
+  margin: 4px 0 6px;
 }
 
 /* Các nút cùng một hàng, xuống hàng khi hết chỗ */
