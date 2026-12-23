@@ -169,7 +169,8 @@ export const pageNumberStep: PipelineStep<FixAllContext> = {
 function remainingFixOptions(ctx: FixAllContext): FixPlanOptions {
   return {
     includeText: false,
-    skipRule: ctx.localFormatting === "keep" ? (id) => id.startsWith("font.") || id.startsWith("paragraph.") : undefined,
+    // Số trang đã có bước riêng (bước 6): người dùng bỏ bước đó thì ở đây cũng không đánh số.
+    skipRule: (id) => id.startsWith("page.number.") || (ctx.localFormatting === "keep" && (id.startsWith("font.") || id.startsWith("paragraph."))),
   };
 }
 

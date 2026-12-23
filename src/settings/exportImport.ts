@@ -6,6 +6,8 @@ import { loadDefaultStandard, saveDefaultStandard } from "./defaultStandard";
 import { defaultsKey, isPreset, readUserPresets, writeUserPresets, type Preset } from "./presets";
 import { allProfiles, isAgencyProfile, replaceProfiles, validateProfile, type AgencyProfile } from "./profile";
 import { listCounters, recordNumber, type Counter } from "./soVanBan";
+import { listOldNames, mergeOldNames, parseOldNames } from "./tenCu";
+import type { OldName } from "../checker/contentRules";
 import type { KeyValueStore } from "./storage";
 
 /**
@@ -30,6 +32,8 @@ export interface ConfigFile {
   counters?: Partial<Record<StandardId, Counter[]>>;
   /** Sổ đăng ký văn bản đi (có từ T27). */
   register?: Partial<Record<StandardId, RegisterEntry[]>>;
+  /** Tên cơ quan, địa danh cũ cần nhắc (có từ 1.0.27). */
+  oldNames?: OldName[];
 }
 
 function readJson(store: KeyValueStore, key: string): unknown {
@@ -78,6 +82,7 @@ export function exportConfig(store: KeyValueStore, now: Date = new Date()): stri
     agencies,
     counters,
     register,
+    oldNames: listOldNames(store),
   };
   return JSON.stringify(file, null, 2);
 }
@@ -93,11 +98,13 @@ export interface ImportReport {
   counters: number;
   /** Số dòng sổ đăng ký văn bản đi mới được thêm. */
   registerEntries: number;
+  /** Số tên cũ mới được thêm. */
+  oldNames: number;
   /** Mục bị bỏ qua kèm lý do. */
   skipped: string[];
 }
 
-const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, skipped: [] };
+const EMPTY: ImportReport = { ok: false, profiles: 0, presets: 0, defaults: 0, agencyEntries: 0, counters: 0, registerEntries: 0, oldNames: 0, skipped: [] };
 
 /**
  * Nhập cấu hình, gộp vào cấu hình hiện có: hồ sơ và preset trùng `id` được thay bằng bản trong file, mục mới được thêm,
@@ -199,6 +206,7 @@ export function importConfig(store: KeyValueStore, text: string): ImportReport {
   for (const [standard, c] of counterOut) recordNumber(store, standard, c.year, c.typeKey === "-" ? null : c.typeKey, c.last);
   const registerIn = typeof file.register === "object" && file.register !== null ? (file.register as Record<string, unknown>) : {};
   for (const standard of STANDARDS) report.registerEntries += mergeEntries(store, standard, parseEntries(registerIn[standard.id]));
+  report.oldNames = mergeOldNames(store, parseOldNames(file.oldNames));
   if (STANDARDS.some((s) => s.id === file.defaultStandard)) saveDefaultStandard(store, file.defaultStandard as StandardId);
   return report;
 }

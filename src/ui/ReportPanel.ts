@@ -5,6 +5,7 @@ import { planFixes, type FixPlan } from "../checker/fixAll";
 import { groupIssues, type IssueGroup } from "../checker/issueGroups";
 import type { Issue } from "../checker/types";
 import { applyFixes } from "../office/applyFix";
+import { needsReview, type RuleOptions } from "../checker/ruleSets";
 import { checkDocument, runFixAll } from "../office/fixAll";
 import { isReadDocumentSupported, selectParagraph } from "../office/readDocument";
 import { describeSnapshot, restoreSnapshot, takeSnapshot, type DocumentSnapshot } from "../office/snapshot";
@@ -16,6 +17,8 @@ export interface ReportPanelDeps {
   currentStandard: () => StandardProfile;
   /** Ngữ cảnh của "Chỉnh toàn bộ" (tuỳ chọn nhanh, style); có thì hiện nút "Sửa nhanh". */
   pipelineContext?: () => FixAllContext;
+  /** Tuỳ chọn của bộ kiểm tra (danh sách tên cũ), đọc lại mỗi lần chạy. */
+  ruleOptions?: () => RuleOptions;
   /** Đọc và kiểm tra tài liệu; bỏ trống thì đọc từ Word (bản xem trước giao diện truyền lỗi mẫu). */
   check?: (profile: StandardProfile) => Promise<Issue[]>;
   snapshots?: {
@@ -195,7 +198,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
     try {
       const taken = await snapshots.take();
       show("ok", "Đang sửa…");
-      const result = await runFixAll(deps.currentStandard());
+      const result = await runFixAll(deps.currentStandard(), { rules: deps.ruleOptions?.() });
       undoSnapshot = taken;
       undo.hidden = false;
       const fixable = result.remaining.filter((issue) => issue.fix).length;
@@ -239,7 +242,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
         outcome = { kind: "error", text: `Chỉnh toàn bộ chưa hoàn tất: ${summarizeReport(report).lines.join("; ")}. Có thể hoàn tác.` };
       } else {
         show("ok", "Đang sửa các lỗi còn lại…");
-        const result = await runFixAll(ctx.profile);
+        const result = await runFixAll(ctx.profile, { rules: deps.ruleOptions?.(), skipRule: needsReview });
         undoSnapshot = taken;
         undo.hidden = false;
         const fixable = result.remaining.filter((issue) => issue.fix).length;
@@ -332,7 +335,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
     show("ok", "Đang đọc tài liệu…");
     try {
       const profile = deps.currentStandard();
-      const issues = await (deps.check ?? checkDocument)(profile);
+      const issues = await (deps.check ? deps.check(profile) : checkDocument(profile, deps.ruleOptions?.()));
       issuesNow = issues;
       const counts = summarizeIssues(issues);
       renderList(issues);

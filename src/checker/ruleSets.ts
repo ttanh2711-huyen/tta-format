@@ -17,6 +17,7 @@ import { checkSignatureKeepWithBody } from "./layoutRules";
 import { checkPointLabels } from "./pointLabels";
 import { checkUrgencyMarks } from "./urgencyRules";
 import { checkMissingComponents, checkPageNumber } from "./componentRules";
+import { checkImpossibleDates, checkMissingAppendix, checkNumberSequence, checkSpaces, checkToneStyle, oldNamesRule, type OldName } from "./contentRules";
 import { checkPlaceholders } from "./placeholderRules";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
@@ -34,12 +35,24 @@ export function advisoryRules(profile: StandardProfile): Rule[] {
   return profile.headerKind === "quocHieu" ? [...common, checkFirstCitations, checkRepeatedCitations, checkBasisOrder, checkEndMark] : common;
 }
 
-/** Thành phần còn thiếu, số trang và chỗ chưa điền, dùng cho cả hai chuẩn. */
-export function reviewRules(): Rule[] {
-  return [checkMissingComponents, checkPageNumber, checkPlaceholders];
+/** Tuỳ chọn riêng của người dùng cho bộ kiểm tra. */
+export interface RuleOptions {
+  /** Tên cơ quan, địa danh cũ cần nhắc. */
+  oldNames?: readonly OldName[];
 }
 
+/** Thành phần còn thiếu và soát nội dung trước khi trình, dùng cho cả hai chuẩn. */
+export function reviewRules(options: RuleOptions = {}): Rule[] {
+  return [checkMissingComponents, checkPageNumber, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? [])];
+}
+
+/**
+ * Cách sửa đổi chữ trong nội dung theo suy đoán: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
+ * và "Chỉnh toàn bộ" bỏ qua.
+ */
+export const needsReview = (ruleId: string): boolean => ruleId === "text.oldName" || ruleId === "text.tone";
+
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
-export function allRules(profile: StandardProfile): Rule[] {
-  return [...headerFooterRules(profile), ...advisoryRules(profile), ...reviewRules()];
+export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {
+  return [...headerFooterRules(profile), ...advisoryRules(profile), ...reviewRules(options)];
 }

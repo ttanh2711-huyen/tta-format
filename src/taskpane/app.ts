@@ -1,6 +1,7 @@
 import { insertSampleParagraph } from "../office/insertSample";
 import { isDocumentStandardSupported, readDocumentSnapshot, writeDocumentNoAsk, writeDocumentStandard } from "../office/documentStandard";
 import { browserStore } from "../settings/storage";
+import { listOldNames } from "../settings/tenCu";
 import type { Issue } from "../checker/types";
 import { STANDARDS } from "../standards";
 import type { StandardProfile } from "../standards/types";
@@ -14,6 +15,7 @@ import { mountHeaderForm } from "../ui/HeaderForm";
 import { mountHeaderRebuild } from "../ui/HeaderRebuild";
 import { mountInsertPanel } from "../ui/InsertPanel";
 import { mountNewDocWizard } from "../ui/NewDocWizard";
+import { mountOldNamesPanel } from "../ui/OldNamesPanel";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
 import { watchBusy } from "../ui/busy";
 import { watchNotes } from "../ui/foldNotes";
@@ -126,6 +128,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const extrasEl = element("div", "insert-extras");
   const reportEl = element("div", "report");
   const fixAllEl = element("div", "fix-all");
+  const oldNamesEl = element("div", "old-names");
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
   const settingsEl = element("div", "settings-panel");
@@ -209,6 +212,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       sections: [
         { id: "report", label: "Kiểm tra lỗi", content: reportEl },
         { id: "fixall", label: "Chỉnh toàn bộ", content: fixAllEl },
+        { id: "old-names", label: "Tên cũ", content: oldNamesEl },
       ],
     },
     {
@@ -314,12 +318,15 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       footer.refresh();
       wizard.refresh();
       register.refresh();
+      oldNames.refresh();
     },
   });
+  const oldNames = mountOldNamesPanel(oldNamesEl, store);
   const report = mountReportPanel(reportEl, {
     currentStandard: switcher.currentStandard,
     pipelineContext: () => ({ profile: switcher.currentStandard(), values: quick.values(), specs: quick.styleSpecs(), localFormatting: quick.behavior().localFormatting }),
     check: options.check,
+    ruleOptions: () => ({ oldNames: listOldNames(store) }),
   });
   mountFixAllButton(fixAllEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs, behavior: quick.behavior });
   mountTemplateMaker(templateEl, { currentStandard: switcher.currentStandard });
