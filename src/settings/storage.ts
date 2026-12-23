@@ -20,14 +20,16 @@ export function memoryStore(): KeyValueStore {
 
 /**
  * Kho lưu trong localStorage của task pane. localStorage có thể không dùng được (chế độ riêng tư,
- * chặn dữ liệu trang): khi đó rơi về bộ nhớ tạm, cài đặt chỉ còn trong phiên làm việc.
+ * chặn dữ liệu trang) hoặc đã đầy: khi đó rơi về bộ nhớ tạm, dữ liệu chỉ còn trong phiên làm việc và `onWriteError` được gọi
+ * để báo người dùng.
  */
-export function browserStore(): KeyValueStore {
+export function browserStore(onWriteError?: () => void): KeyValueStore {
   const fallback = memoryStore();
   return {
     get(key) {
       try {
-        return window.localStorage.getItem(key) ?? fallback.get(key);
+        // Bản trong bộ nhớ tạm chỉ có khi lần ghi gần nhất vào localStorage hỏng, nên mới hơn.
+        return fallback.get(key) ?? window.localStorage.getItem(key);
       } catch {
         return fallback.get(key);
       }
@@ -35,8 +37,10 @@ export function browserStore(): KeyValueStore {
     set(key, value) {
       try {
         window.localStorage.setItem(key, value);
+        fallback.remove(key);
       } catch {
         fallback.set(key, value);
+        onWriteError?.();
       }
     },
     remove(key) {

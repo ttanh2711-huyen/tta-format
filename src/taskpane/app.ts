@@ -29,6 +29,11 @@ import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
+import { mountDossierPanel } from "../ui/DossierPanel";
+import { mountHangLoatPanel, type HangLoatDeps } from "../ui/HangLoatPanel";
+import { mountIsoPanel } from "../ui/IsoPanel";
+import { mountTongHopPanel } from "../ui/TongHopPanel";
+import { mountWorkdayPanel } from "../ui/WorkdayPanel";
 import { mountRegisterPanel } from "../ui/RegisterPanel";
 import { mountSettingsPanel } from "../ui/SettingsPanel";
 import { addEntry, entryFromDocument } from "../settings/soDangKy";
@@ -51,6 +56,7 @@ const ICONS = {
   blocks: ["M4 4h16v6H4z", "M4 14h7v6H4z", "M15 14h5v6h-5z"],
   format: ["M4 6h16", "M4 10h16", "M4 14h16", "M4 18h10"],
   check: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "m8 12 3 3 5-6"],
+  track: ["M4 5h16v16H4z", "M4 10h16", "M8 3v4", "M16 3v4", "m9 15 2 2 4-4"],
   agency: ["M4 21V8l8-5 8 5v13", "M9 21v-6h6v6", "M3 21h18"],
 } as const;
 
@@ -113,12 +119,12 @@ function need(id: string): HTMLElement {
 }
 
 /**
- * Dựng toàn bộ giao diện TTA-Format: chuẩn văn bản (Nghị định 30 hay Hướng dẫn 05) chọn bằng nút gạt ở đầu trang; sáu
- * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
+ * Dựng toàn bộ giao diện TTA-Format: chuẩn văn bản (Nghị định 30 hay Hướng dẫn 05) chọn bằng nút gạt ở đầu trang; bảy
+ * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Theo dõi, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
  * Nhanh gom các việc hay làm, mỗi việc một lần bấm.
  */
-export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"] } = {}): void {
-  const store = browserStore();
+export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"] } = {}): void {
+  const store = browserStore(() => setStatus("Word không lưu được dữ liệu trên máy (bộ nhớ đầy hoặc bị chặn). Dữ liệu vừa nhập sẽ mất khi đóng bảng: hãy xuất cấu hình ở tab Cơ quan để sao lưu, rồi xoá bớt đợt tổng hợp cũ."));
   applyTheme();
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
   const noticeEl = need("notice");
@@ -138,10 +144,15 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
   const sheetEl = element("div", "review-sheet");
   const compareEl = element("div", "compare-panel");
   const oldNamesEl = element("div", "old-names");
+  const isoEl = element("div", "iso-panel");
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
   const settingsEl = element("div", "settings-panel");
   const registerEl = element("div", "register-panel");
+  const batchEl = element("div", "hang-loat");
+  const dossierEl = element("div", "dossier-panel");
+  const mergeEl = element("div", "tong-hop");
+  const workdayEl = element("div", "workday-panel");
   const environmentEl = element("div", "environment");
   const sampleEl = element("div", "sample");
 
@@ -178,13 +189,17 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "basis", label: "Kho căn cứ", hint: "Căn cứ hay dùng, chọn rồi chèn", onClick: () => go("compose", "basis") },
         { id: "sheet", label: "Phiếu trình", hint: "11 mục tự kiểm trước khi trình", onClick: () => go("check", "sheet") },
         { id: "compare", label: "So bản gốc", hint: "Tô vàng phần sửa, lập bảng thay đổi", onClick: () => go("check", "compare") },
-        { id: "register", label: "Sổ văn bản", hint: "Văn bản đến, văn bản đi, nhắc hạn", onClick: () => go("agency", "register") },
+        { id: "register", label: "Sổ văn bản", hint: "Văn bản đến, văn bản đi, nhắc hạn", onClick: () => go("track", "register") },
+        { id: "dossiers", label: "Trình duyệt", hint: "Đang ở cấp nào, lý do trả lại, bảng tiếp thu ý kiến", onClick: () => go("track", "dossiers") },
+        { id: "merge", label: "Tổng hợp báo cáo", hint: "Ghép bảng của nhiều đơn vị, báo nơi chưa gửi", onClick: () => go("track", "merge") },
+        { id: "batch", label: "Tạo hàng loạt", hint: "Một mẫu và danh sách, ra nhiều văn bản", onClick: () => go("compose", "batch") },
+        { id: "workday", label: "Tính hạn", hint: "Theo ngày làm việc, trừ ngày nghỉ", onClick: () => go("track", "workday") },
         { id: "agency", label: "Hồ sơ cơ quan", hint: "Điền sẵn khối đầu, khối cuối", onClick: () => go("agency", "profiles") },
       ],
     },
   ]);
 
-  // Sáu tab theo trình tự công việc: nhanh, soạn, khối đầu và cuối, định dạng, kiểm tra, cơ quan. Mỗi tab chia mục con
+  // Bảy tab theo trình tự công việc: nhanh, soạn, khối đầu và cuối, định dạng, kiểm tra, theo dõi, cơ quan. Mỗi tab chia mục con
   // (chỉ hiện một mục mỗi lần) để hạn chế cuộn trang.
   const ribbon: RibbonTab[] = [
     { id: "home", label: "Nhanh", icon: ICONS.home, sections: [{ id: "actions", label: "Việc hay làm", content: homeEl }] },
@@ -197,6 +212,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
         { id: "template", label: "Tạo mẫu", content: templateEl },
         { id: "extras", label: "Chèn thêm", content: extrasEl },
         { id: "basis", label: "Căn cứ", content: basisEl },
+        { id: "batch", label: "Hàng loạt", content: batchEl },
       ],
     },
     {
@@ -232,12 +248,22 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       ],
     },
     {
+      id: "track",
+      label: "Theo dõi",
+      icon: ICONS.track,
+      sections: [
+        { id: "dossiers", label: "Trình duyệt", content: dossierEl },
+        { id: "register", label: "Sổ văn bản", content: registerEl },
+        { id: "merge", label: "Tổng hợp", content: mergeEl },
+        { id: "workday", label: "Tính hạn", content: workdayEl },
+      ],
+    },
+    {
       id: "agency",
       label: "Cơ quan",
       icon: ICONS.agency,
       sections: [
         { id: "profiles", label: "Hồ sơ", content: settingsEl },
-        { id: "register", label: "Sổ văn bản", content: registerEl },
         { id: "environment", label: "Môi trường", content: environmentEl },
         { id: "sample", label: "Thử nghiệm", content: sampleEl },
       ],
@@ -321,8 +347,20 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     },
   });
   const extras = mountInsertPanel(extrasEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs });
+  extrasEl.append(isoEl);
   const register = mountRegisterPanel(registerEl, { currentStandard: switcher.currentStandard, store, onChange: () => due.refresh() });
-  const due = mountDueBanner(homeEl, { currentStandard: switcher.currentStandard, store, onOpen: () => go("agency", "register") });
+  const due = mountDueBanner(homeEl, { currentStandard: switcher.currentStandard, store, onOpen: (what) => go("track", what) });
+  const dossierPanel = mountDossierPanel(dossierEl, { store, onChange: () => due.refresh() });
+  const mergePanel = mountTongHopPanel(mergeEl, { store });
+  const workday = mountWorkdayPanel(workdayEl, {
+    store,
+    onChange: () => {
+      dossierPanel.refresh();
+      register.refresh();
+    },
+  });
+  mountHangLoatPanel(batchEl, { readParts: options.readParts });
+  mountIsoPanel(isoEl);
   const basis = mountBasisLibrary(basisEl, {
     currentStandard: switcher.currentStandard,
     store,
@@ -346,8 +384,12 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       register.refresh();
       oldNames.refresh();
       basis.refresh();
+      dossierPanel.refresh();
+      mergePanel.refresh();
+      workday.refresh();
       due.refresh();
     },
+    onBackup: () => due.refresh(),
   });
   const oldNames = mountOldNamesPanel(oldNamesEl, store);
   mountComparePanel(compareEl, { readOpen: options.readOpen });

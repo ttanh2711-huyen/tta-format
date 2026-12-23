@@ -12,8 +12,8 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-/** Đọc các tệp có tên trong `names`; tệp không có trong zip thì không có trong kết quả. */
-export async function readZipEntries(bytes: Uint8Array, names: readonly string[]): Promise<Map<string, Uint8Array>> {
+/** Đọc các tệp có tên trong `names` (bỏ trống thì đọc hết); tệp không có trong zip thì không có trong kết quả. */
+export async function readZipEntries(bytes: Uint8Array, names?: readonly string[]): Promise<Map<string, Uint8Array>> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = bytes.length - 22;
   while (end >= 0 && u32(view, end) !== 0x06054b50) end -= 1;
@@ -29,8 +29,8 @@ export async function readZipEntries(bytes: Uint8Array, names: readonly string[]
     const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
     const local = u32(view, at + 42);
     at += 46 + nameLength + u16(view, at + 30) + u16(view, at + 32);
-    if (!names.includes(name)) continue;
-    if (size > MAX_PART_BYTES) throw new Error("Tệp quá lớn để so sánh trong add-in.");
+    if (name.endsWith("/") || (names && !names.includes(name))) continue;
+    if (size > MAX_PART_BYTES) throw new Error("Tệp quá lớn để đọc trong add-in.");
     if (u16(view, end + 8) === 0 || (method !== 0 && method !== 8)) throw new Error("Tệp .docx dùng kiểu nén không đọc được.");
     const start = local + 30 + u16(view, local + 26) + u16(view, local + 28);
     const data = bytes.subarray(start, start + packed);

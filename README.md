@@ -9,7 +9,7 @@ Giao diện tiếng Việt. Không gửi nội dung văn bản ra ngoài (xem [d
 
 ## Giao diện
 
-Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon sáu tab **Nhanh** (việc hay làm, mỗi việc một lần bấm), **Soạn** (tạo mới, tạo mẫu, chèn thêm, kho căn cứ), **Khối** (khối đầu, khối cuối), **Định dạng** (nội dung, trang và style, tuỳ chọn), **Kiểm tra** (kiểm tra lỗi gom theo nhóm, chỉnh toàn bộ, phiếu trình, tên cũ), **Cơ quan** (hồ sơ, sổ văn bản, môi trường, thử nghiệm); mỗi lần hiện một mục con, nhớ tab và mục đã mở. Xem thử giao diện ngoài Word: `npm run build:dev` rồi mở `dist/preview.html` qua một máy chủ tĩnh (trang này giả lập Office, không có trong bản phát hành).
+Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon bảy tab **Nhanh** (việc hay làm, mỗi việc một lần bấm), **Soạn** (tạo mới, tạo mẫu, chèn thêm, kho căn cứ, hàng loạt), **Khối** (khối đầu, khối cuối), **Định dạng** (nội dung, trang và style, tuỳ chọn), **Kiểm tra** (kiểm tra lỗi gom theo nhóm, chỉnh toàn bộ, phiếu trình, so bản, tên cũ), **Theo dõi** (trình duyệt, sổ văn bản, tổng hợp, tính hạn), **Cơ quan** (hồ sơ, môi trường, thử nghiệm); mỗi lần hiện một mục con, nhớ tab và mục đã mở. Xem thử giao diện ngoài Word: `npm run build:dev` rồi mở `dist/preview.html` qua một máy chủ tĩnh (trang này giả lập Office, không có trong bản phát hành).
 
 ## Tính năng chính
 
@@ -21,6 +21,10 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon sáu tab **Nhanh
 - **So bản gốc với bản sửa**: tô vàng phần thêm hoặc sửa, lập bảng tóm tắt thay đổi. Đọc tệp ngay trên máy.
 - **Soát số liệu** (cộng lại dòng tổng, đơn vị tính, mốc chốt số, lời văn khác bảng) và **đối chiếu căn cứ** với kho căn cứ.
 - **Trước khi trình**: phiếu kiểm 11 mục, kho căn cứ có ngày kiểm tra hiệu lực, sổ văn bản đi và đến theo Phụ lục IV Nghị định 30, nhắc văn bản đến hạn.
+- **Tổng hợp báo cáo** nhiều đơn vị từ bảng dán của Excel: báo nơi chưa gửi, khác kỳ, khác đơn vị tính, khác cột.
+- **Tạo hàng loạt**: một văn bản mẫu có trường `{{Tên cột}}` và một danh sách, ra nhiều tệp `.docx`.
+- **Trình duyệt**: theo dõi từng lần trình, lý do trả lại; bảng tiếp thu, giải trình ý kiến góp ý.
+- **Tính hạn theo ngày làm việc**, ngày nghỉ do người dùng nhập; dòng thông tin tài liệu ISO ở đầu trang; nhắc sao lưu các sổ.
 - Dấu chỉ mức độ khẩn, phụ lục, các thành phần bổ sung của văn bản Đảng.
 - Hồ sơ cơ quan, preset, xuất và nhập cấu hình.
 

@@ -57,6 +57,9 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Khung nội dung khi tạo mới và tại con trỏ; bảng phân công nhiệm vụ | Có (OOXML, bản in LibreOffice) | [ ] | [ ] | Con trỏ nằm ở chỗ điền đầu tiên; style còn đúng khi tài liệu chưa cài style |
 | So bản gốc: chọn tệp .docx, chụp bản đang mở, tô vàng, bỏ tô, bảng tóm tắt | Có (logic, Word giả lập, Chromium) | [ ] | [ ] | Chữ trong bảng, số hiệu có gạch nối không ngắt, đoạn dài quá 255 ký tự |
 | Soát số liệu trong bảng; đối chiếu căn cứ với kho | Có (mô hình) | [ ] | [ ] | Thử với bảng thật có ô gộp, nhiều dòng cộng nhóm |
+| Tạo hàng loạt: chèn trường tại con trỏ, đọc văn bản đang mở, mở thử, tải `.zip` | Có (logic, tệp .docx nén thật, bản in LibreOffice) | [ ] | [ ] | `getFileAsync` trong Word; tải `.zip` từ bảng add-in; mẫu có khối đầu, khối cuối, số trang |
+| Tổng hợp báo cáo, trình duyệt, bảng tiếp thu, tính hạn, sao lưu và khôi phục | Có (logic, Chromium) | [ ] | [ ] | Dán bảng thật từ Excel có ô gộp; mở bảng trong Word; tải `.json` |
+| Dòng thông tin ISO ở đầu trang: ghi, ghi lại, bỏ | Có (Word giả lập) | [ ] | [ ] | Có số trang và đầu trang riêng cho trang 1; số trang vẫn đúng |
 | Cảnh báo trộn dấu hiệu hai chuẩn | Có | [ ] | [ ] | |
 | Số hiệu liền một khối (gạch nối không ngắt): cảnh báo `text.sohieu.nobreak`, Sửa nhanh, khối đầu và căn cứ tạo mới | Có (OOXML, mô hình, golden) | [ ] | [ ] | Chưa chạy trong Word: ghi lại đoạn bằng OOXML có giữ số đoạn, định dạng, và hiển thị "NĐ-CP" liền một khối khi hẹp dòng không? Đoạn trong bảng chỉ báo, không sửa tự động |
 | Viện dẫn lần đầu chưa đầy đủ (`cite.first.short`, chỉ báo); viện dẫn lại vẫn ghi đầy đủ (`cite.repeat.full`): báo và Sửa nhanh cắt cụm "ngày … của …" | Có (mô hình, giả lập) | [ ] | [ ] | Dùng báo cáo có ba mục cùng viện dẫn "Nghị định số 30/2020/NĐ-CP ngày … của Chính phủ…"; sửa xong còn đúng chữ, định dạng? |

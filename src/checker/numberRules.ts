@@ -29,12 +29,12 @@ export const formatVn = (value: number, decimals: number): string => {
   return `${value < 0 ? "-" : ""}${whole.replace(/\B(?=(\d{3})+$)/g, ".")}${fraction ? `,${fraction}` : ""}`;
 };
 
-const INDEX_HEADER = /^(?:stt|tt|số tt|số thứ tự)\.?$/iu;
+export const INDEX_HEADER = /^(?:stt|tt|số tt|số thứ tự)\.?$/iu;
 /** Cột không cộng được hoặc không phải số lượng. */
-const NOT_ADDITIVE = /%|tỷ lệ|tỉ lệ|bình quân|trung bình|đơn giá|mật độ|năng suất|năm sinh|^năm$|điện thoại|cccd|cmnd|tài khoản|(?<!\p{L})mã(?!\p{L})|số hiệu|thửa|tờ bản đồ|xếp hạng|độ mặn|mực nước|cao trình|hệ số/iu;
-const UNIT_HEADER = /^(?:đvt|đơn vị tính|đơn vị)$/iu;
+export const NOT_ADDITIVE = /%|tỷ lệ|tỉ lệ|bình quân|trung bình|đơn giá|mật độ|năng suất|năm sinh|^năm$|điện thoại|cccd|cmnd|tài khoản|(?<!\p{L})mã(?!\p{L})|số hiệu|thửa|tờ bản đồ|xếp hạng|độ mặn|mực nước|cao trình|hệ số/iu;
+export const UNIT_HEADER = /^(?:đvt|đơn vị tính|đơn vị)$/iu;
 /** Chỉ các dòng chắc chắn là dòng tổng; "Tổng số hộ nghèo" là một chỉ tiêu, không phải dòng tổng. */
-const TOTAL = /^(?:tổng|tổng cộng|tổng số|cộng(?:\s+(?:mục|nhóm|phần|cụm)?\s*[\p{L}\d]{1,4})?)(?:\s*\([^)]*\))?\s*:?$/iu;
+export const TOTAL = /^(?:tổng|tổng cộng|tổng số|cộng(?:\s+(?:mục|nhóm|phần|cụm)?\s*[\p{L}\d]{1,4})?)(?:\s*\([^)]*\))?\s*:?$/iu;
 
 const isTotalRow = (row: readonly GridCell[]): boolean => row.filter((cell) => cell.text !== "").slice(0, 2).some((cell) => TOTAL.test(cell.text));
 

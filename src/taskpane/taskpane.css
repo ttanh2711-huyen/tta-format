@@ -1487,6 +1487,16 @@ button.qa-chip {
     letter-spacing: -0.2px;
   }
 
+  /* Bảy tab không đủ chỗ cho chữ: chỉ tab đang chọn hiện nhãn, trình đọc màn hình vẫn đọc đủ */
+  .ribbon-tabs .tab[aria-selected="false"] .tab-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .ps-sheet {
     width: 48px;
   }
@@ -1538,4 +1548,78 @@ button.qa-chip {
 
 .cp-more {
   margin-top: 14px;
+}
+
+/* ---------- Theo dõi: trình duyệt, tổng hợp, tính hạn; tạo hàng loạt ---------- */
+.rg-form > label.check {
+  display: flex;
+  color: var(--text);
+}
+
+.ds-steps {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.ds-steps > li {
+  margin: 8px 0;
+}
+
+.due p {
+  margin: 4px 0;
+}
+
+.wd-date {
+  font-size: 15px;
+}
+
+.wd-days,
+.th-units {
+  padding-left: 0;
+  list-style: none;
+}
+
+.wd-days > li,
+.th-units > li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.th-units .ok,
+.th-units .warning,
+.th-units .error {
+  font-weight: 600;
+}
+
+.th-units .ok {
+  color: var(--ok);
+}
+
+.th-units .warning {
+  color: var(--warn);
+}
+
+.th-units .error {
+  color: var(--err);
+}
+
+/* Bảng rộng hơn khung thì cuộn riêng trong ô của nó */
+.th-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.th-scroll table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.th-scroll th,
+.th-scroll td {
+  min-width: 56px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
 }

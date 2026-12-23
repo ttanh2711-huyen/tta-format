@@ -741,6 +741,13 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Đối chiếu căn cứ với kho, đánh dấu không còn dùng (`src/checker/basisLibraryRules.ts`)
 - [ ] Thủ công trong Word: xem `docs/test-matrix.md`
 
+### T32: Gói 2 và gói 3 (1.0.28)
+- [x] Tổng hợp báo cáo nhiều đơn vị (`src/tongHop`), tạo hàng loạt (`src/hangLoat`, `src/office/readFile.ts`)
+- [x] Trình duyệt và bảng tiếp thu, giải trình (`src/settings/hoSoTrinh.ts`), tính hạn (`src/settings/ngayLamViec.ts`)
+- [x] Dòng thông tin ISO (`src/office/isoHeader.ts`), nhắc sao lưu (`src/settings/saoLuu.ts`), tab Theo dõi
+- [ ] Đối chiếu biểu mẫu tổng hợp cấp xã và khối ISO với mẫu thật của cơ quan
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận
