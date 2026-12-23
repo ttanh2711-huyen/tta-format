@@ -15,6 +15,7 @@ import { mountHeaderRebuild } from "../ui/HeaderRebuild";
 import { mountInsertPanel } from "../ui/InsertPanel";
 import { mountNewDocWizard } from "../ui/NewDocWizard";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
+import { watchBusy } from "../ui/busy";
 import { watchNotes } from "../ui/foldNotes";
 import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
@@ -22,6 +23,7 @@ import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel } from "../ui/ReportPanel";
 import { mountSettingsPanel } from "../ui/SettingsPanel";
 import { addEntry, entryFromDocument } from "../settings/soDangKy";
+import { slideFrom, slideIn } from "../ui/slide";
 import { mountStandardSwitcher } from "../ui/StandardSwitcher";
 import { mountTabs, tabButtonId } from "../ui/Tabs";
 import { loadActiveSection, loadActiveTab, saveActiveSection, saveActiveTab } from "../ui/tabsLogic";
@@ -246,7 +248,12 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
       { className: "subnav", label: `Mục của tab ${tab.label}` },
     );
     function showSection(id: string): void {
-      sectionEls.forEach((el, index) => (el.hidden = ids[index] !== id));
+      const before = sectionEls.findIndex((el) => !el.hidden);
+      const shown = ids.indexOf(id);
+      const settled = sectionEls.filter((el) => !el.hidden).length === 1;
+      sectionEls.forEach((el, index) => (el.hidden = index !== shown));
+      // Cả tab đang trượt vào thì mục bên trong đi theo, không trượt chồng.
+      if (settled && sectionEls[shown] && !panel.hidden && !panel.dataset.from) slideIn(sectionEls[shown], slideFrom(before, shown));
       subTabs.setActive(`${tab.id}-${id}`);
       saveActiveSection(store, tab.id, id);
     }
@@ -324,7 +331,10 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
     { className: "tabs ribbon-tabs" },
   );
   function activate(id: string): void {
+    const visible = tabIds.filter((tabId) => !need(`panel-${tabId}`).hidden);
+    const from = visible.length === 1 ? slideFrom(tabIds.indexOf(visible[0]), tabIds.indexOf(id)) : null;
     for (const tab of ribbon) need(`panel-${tab.id}`).hidden = tab.id !== id;
+    slideIn(need(`panel-${id}`), from);
     tabs.setActive(id);
     // Tuỳ chọn có thể vừa đổi ở tab khác: vẽ lại trang mẫu khi quay về tab Nhanh.
     if (id === "home") pageSpec.refresh();
@@ -377,6 +387,7 @@ export function mountApp(options: { check?: (profile: StandardProfile) => Promis
 
   watchControls(document.body);
   watchNotes(panels);
+  watchBusy(document.body);
   setStatus("Sẵn sàng.");
   void switcher.start().then(() => settings.applyDefault());
 }

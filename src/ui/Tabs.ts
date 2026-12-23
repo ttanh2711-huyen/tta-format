@@ -27,6 +27,8 @@ export function iconElement(paths: readonly string[], className = "tab-icon"): S
   for (const d of paths) {
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", d);
+    // Quy độ dài nét về 1 để CSS vẽ nét chạy dần, không cần đo từng đường.
+    path.setAttribute("pathLength", "1");
     svg.append(path);
   }
   return svg;

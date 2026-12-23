@@ -34,11 +34,14 @@
   --r-card: 14px;
   /* Bóng: chỉ một mức, rất nhẹ */
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  /* Chuyển động: vào nhanh, dừng êm, không nảy quá đà */
+  /* Chuyển động: vào nhanh, dừng êm; phần lớn dưới 0,3 giây để không bắt người dùng chờ */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: var(--ease);
   /* Chiều cao ribbon, để thanh mục con dính ngay dưới */
   --ribbon-h: 57px;
   color-scheme: light;
+  /* Cho phép chuyển động tới chiều cao "auto" (nhóm mở ra, Xem thêm); bản Word cũ thì mở ngay */
+  interpolate-size: allow-keywords;
 }
 
 /* Chuẩn Đảng: đỏ cờ */
@@ -76,6 +79,13 @@
   --accent-strong: #ffbab5;
   --accent-soft: #351a1b;
   --accent-ink: #2b0b0d;
+}
+
+/* Lò xo tắt dần tới hạn của Arc: tới nơi là dừng, không nảy ngược. Bản Word cũ không hiểu linear() thì dùng --ease */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.0739, 0.2235, 0.3849, 0.5305, 0.6508, 0.7452, 0.8168, 0.8699, 0.9084, 0.9361, 0.9557, 0.9694, 0.979, 0.9857, 0.9902, 0.9934, 0.9955, 1);
+  }
 }
 
 * {
@@ -120,6 +130,7 @@ a {
 
 main {
   flex: 1 0 auto;
+  overflow-x: clip;
   padding: 0 12px 16px;
 }
 
@@ -252,7 +263,7 @@ main {
 }
 
 .seg.ready .seg-thumb {
-  transition: transform 0.28s var(--ease), width 0.28s var(--ease), background-color 0.35s var(--ease);
+  transition: transform 0.32s var(--spring), width 0.32s var(--spring), background-color 0.35s var(--ease);
 }
 
 /* ---------- Ribbon: sáu tab, nền chọn trượt sau tab đang mở; dính ở đầu khi cuộn ---------- */
@@ -332,7 +343,7 @@ main {
   border-radius: var(--r-control);
   background: var(--accent-soft);
   pointer-events: none;
-  transition: transform 0.28s var(--ease), width 0.28s var(--ease), background-color 0.35s var(--ease);
+  transition: transform 0.32s var(--spring), width 0.32s var(--spring), background-color 0.35s var(--ease);
 }
 
 /* ---------- Mục con của tab: thanh chọn dạng viên thuốc, dính ngay dưới ribbon ---------- */
@@ -495,8 +506,20 @@ main {
   margin-bottom: 14px;
 }
 
-.sec details[open] > :not(summary) {
-  animation: tta-in 0.18s var(--ease);
+/* Nhóm mở, đóng êm theo chiều cao; Word cũ chưa hỗ trợ thì mở ngay như trước */
+@supports selector(::details-content) {
+  .sec details::details-content {
+    display: flow-root; /* tính cả lề dưới của nội dung, để hết chuyển động không nhảy thêm một nấc */
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: height 0.3s var(--spring), opacity 0.2s var(--ease), content-visibility 0.3s allow-discrete;
+  }
+
+  .sec details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
 }
 
 /* ---------- Kết quả kiểm tra: khu vực → nhóm lỗi cùng loại → từng chỗ ---------- */
@@ -594,13 +617,16 @@ main {
   font-size: 12.5px;
 }
 
-/* Ghi chú dài thu về hai dòng (foldNotes.ts gắn nút "Xem thêm") */
-.note.folded {
-  display: -webkit-box;
-  margin-bottom: 0;
+/* Ghi chú dài thu về hai dòng, cuối dòng hai mờ dần (foldNotes.ts gắn nút "Xem thêm") */
+.note:has(+ .note-more) {
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  transition: height 0.3s var(--spring);
+}
+
+.note.folded {
+  height: 2.9em;
+  margin-bottom: 0;
+  mask: linear-gradient(#000 0 0) top / 100% 50% no-repeat, linear-gradient(90deg, #000 60%, transparent) bottom / 100% 50% no-repeat;
 }
 
 button.note-more {
@@ -681,6 +707,39 @@ p.error::before {
   background: var(--err);
 }
 
+/* Đang chạy: vòng xoay và ánh sáng lướt qua chữ, thay dấu ✓ để không trông như đã xong */
+p.ok[data-busy] {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+p.ok[data-busy]::before {
+  content: "";
+  box-sizing: border-box;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  background: transparent;
+  animation: tta-spin 0.8s linear infinite;
+}
+
+/* Chỉ làm chữ trong suốt khi chắc chắn vẽ được nền theo chữ */
+@supports (background: linear-gradient(red, red) text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    p.ok[data-busy] {
+      background: linear-gradient(90deg, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%) 100% 0 / 250% 100% text, var(--surface-2);
+      color: transparent;
+      animation: tta-shimmer 1.6s linear infinite;
+    }
+  }
+}
+
+/* Báo kết quả: dấu hiện ra một nhịp */
+p.ok:not([data-busy])::before,
+p.warning::before,
+p.error::before {
+  animation: tta-pop 0.3s var(--ease);
+}
+
 /* ---------- Nút và ô nhập ---------- */
 /* Khoảng cách nằm ở chính nút, để nút xuống hàng vẫn thẳng lề và không dính hàng trên */
 button {
@@ -695,7 +754,7 @@ button {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.12s var(--ease);
+  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease), box-shadow 0.18s var(--ease), transform 0.16s var(--ease);
 }
 
 button:hover:not(:disabled) {
@@ -703,7 +762,7 @@ button:hover:not(:disabled) {
 }
 
 button:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 button:disabled {
@@ -1041,7 +1100,7 @@ button.page-spec {
   gap: 16px;
   width: 100%;
   margin: 0;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: 18px;
   text-align: left;
   font-weight: 400;
@@ -1054,8 +1113,26 @@ button.page-spec:hover:not(:disabled) {
 
 .ps-sheet {
   flex: none;
-  width: 76px;
+  width: 70px;
   height: auto;
+}
+
+/* Đổi chuẩn: lề và từng vạch chữ trượt sang bố cục mới, lệch nhau một chút như dòng chữ dồn theo */
+.ps-sheet rect {
+  transition: x 0.45s var(--spring), y 0.45s var(--spring), width 0.45s var(--spring), height 0.45s var(--spring), fill 0.35s var(--ease), stroke 0.35s var(--ease);
+  transition-delay: calc(var(--i, 0) * 12ms);
+}
+
+.intro .ps-sheet rect[style] {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: tta-write 0.4s var(--ease) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 45ms);
+}
+
+.ps-swap {
+  display: inline-block;
+  animation: tta-roll 0.36s var(--ease);
 }
 
 .ps-paper {
@@ -1130,7 +1207,7 @@ button.qa-tile {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
+  min-height: 50px;
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--r-card);
@@ -1141,6 +1218,19 @@ button.qa-tile {
 
 button.qa-tile:hover:not(:disabled) {
   border-color: var(--border-strong);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px);
+}
+
+button.qa-tile:active:not(:disabled) {
+  box-shadow: var(--shadow);
+  transform: scale(0.97);
+}
+
+/* Biểu tượng tự vẽ lại nét khi trỏ vào ô, hoặc khi tab được chọn */
+.qa-tile:hover .qa-icon path,
+.tab[aria-selected="true"] .tab-icon path {
+  animation: tta-draw 0.5s var(--ease);
 }
 
 button.qa-tile.primary {
@@ -1187,7 +1277,7 @@ button.qa-chip {
   font-size: 12.5px;
 }
 
-/* ---------- Chuyển động: mục hiện dần một lần, ngắn ---------- */
+/* ---------- Chuyển động ---------- */
 @keyframes tta-in {
   from {
     opacity: 0;
@@ -1199,9 +1289,84 @@ button.qa-chip {
   }
 }
 
-.sec:not([hidden]) {
-  animation: tta-in 0.18s var(--ease);
+@keyframes tta-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
 }
+
+@keyframes tta-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+@keyframes tta-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tta-write {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes tta-roll {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+@keyframes tta-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@keyframes tta-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tta-shimmer {
+  from {
+    background-position: 100% 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 0 0;
+  }
+}
+
+/* Đổi tab, đổi mục con: nội dung vào theo hướng của tab vừa chọn (slide.ts) */
+[data-from="right"] {
+  animation: tta-from-right 0.26s var(--ease);
+}
+
+[data-from="left"] {
+  animation: tta-from-left 0.26s var(--ease);
+}
+
+/* Kết quả kiểm tra: các nhóm hiện lần lượt, tổng thời gian dưới 0,5 giây */
+.rp-cat {
+  animation: tta-in 0.28s var(--ease) backwards;
+}
+
+.rp-cat:nth-child(2) { animation-delay: 0.035s; }
+.rp-cat:nth-child(3) { animation-delay: 0.07s; }
+.rp-cat:nth-child(4) { animation-delay: 0.105s; }
+.rp-cat:nth-child(5) { animation-delay: 0.14s; }
+.rp-cat:nth-child(n + 6) { animation-delay: 0.175s; }
 
 /* Khung rất hẹp: bớt chữ phụ, thu nhãn tab để không dính nhau */
 @media (max-width: 300px) {
@@ -1244,6 +1409,7 @@ button.qa-chip {
   *::after {
     animation: none !important;
     transition: none !important;
+    transition-delay: 0s !important;
   }
 }
 
