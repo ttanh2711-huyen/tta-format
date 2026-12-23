@@ -101,6 +101,13 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - **Kiểm tra văn bản** báo số thứ tự (La Mã với văn bản chính quyền, Ả-rập với văn bản Đảng), tên phụ lục, dòng "(Kèm theo ...)" và số trang.
 - **Trình bày bảng** (tab Định dạng): lặp hàng tiêu đề khi sang trang, canh phải cột số, không cắt đôi hàng. Đây là cách trình bày cho dễ đọc, không phải quy định thể thức.
 - **Màu chữ**: Kiểm tra văn bản báo chữ không phải màu đen, kể cả trong bảng; bấm **Sửa** để đổi. Dấu khẩn, mật màu đỏ được bỏ qua.
+- **Phần, Chương, Mục, Điều** (khi kiểm tra): nhận cả đề mục gõ tay, không cần style của add-in. Báo:
+  - Sai kiểu số. Văn bản chính quyền: Phần, Chương số La Mã; Mục, Điều số Ả Rập. Văn bản Đảng: Phần, Chương số La Mã hoặc ghi "thứ nhất", "thứ hai".
+  - Số nhảy cóc, trùng, hoặc Điều quay về 1 ở Chương mới. Add-in chỉ nhắc, không tự đổi số, vì chỗ viện dẫn trong nội dung cũng phải đổi theo.
+  - Đề mục chưa canh giữa, chưa đậm, tên chưa in hoa, tên viết liền số, thiếu tên. Văn bản Đảng không bắt buộc có tên.
+  - Khoản có tiêu đề ("1. Phạm vi" đứng riêng một dòng) chưa đậm. Chỉ áp dụng với văn bản chính quyền, và **Sửa nhanh** không tự in đậm: bấm **Sửa** ở từng chỗ.
+  - Số do Word tự đánh thì add-in không đọc được nên không xét thứ tự.
+- **Đường kẻ ở khối đầu** (khi kiểm tra): báo thiếu hoặc sai độ dài. Văn bản chính quyền xét dưới tiêu ngữ, tên cơ quan ban hành, trích yếu; văn bản Đảng xét dưới "ĐẢNG CỘNG SẢN VIỆT NAM". Cách sửa: tab Khối, mục **Sửa khối đầu**, hoặc tự vẽ bằng Insert > Shapes > Line. Khối đầu không đặt trong bảng thì không xét.
 - **Sổ văn bản đến** (tab Theo dõi, mục Sổ văn bản): nhập văn bản đến, thời hạn, tiến độ; xuất sổ đăng ký (10 cột) và sổ theo dõi giải quyết (7 cột) theo Phụ lục IV. Tab Nhanh nhắc văn bản quá hạn hoặc còn 3 ngày; chỉ nhắc khi đang mở bảng add-in.
 - **Bản sao y, sao lục, trích sao**: mở văn bản cần sao, chọn loại ở tab Soạn rồi bấm; khối bản sao đặt ngay sau văn bản theo Mẫu 3.1. Bản sao điện tử (Mẫu 3.2) do phần mềm ký số ghi.
 - **Sổ đăng ký văn bản đi** (tab Theo dõi, mục Sổ văn bản): mỗi lần tạo văn bản, add-in ghi một dòng (số, ký hiệu, ngày tháng, tên loại, trích yếu, nơi nhận, người ký); bấm **Ghi thêm** để điền người nhận bản lưu, số lượng bản, ngày chuyển, ký nhận, ghi chú. Bảng xuất đủ 10 cột theo Phụ lục IV Nghị định 30; xem theo năm, xoá dòng, **Tải Excel (.xlsx)** hoặc **Mở bảng trong Word** để in, lưu.

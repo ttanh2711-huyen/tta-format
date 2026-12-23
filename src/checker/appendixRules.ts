@@ -57,7 +57,7 @@ interface Look {
 }
 
 /** So canh giữa, đậm, nghiêng, cỡ chữ của một dòng; trả về các điểm sai và cách sửa định dạng. */
-function lookProblems(p: CheckParagraph, look: Look): { problems: string[]; font?: Fix } {
+export function lookProblems(p: CheckParagraph, look: Look): { problems: string[]; font?: Fix } {
   const { bold, italic, sizePt } = p.resolved;
   const problems: string[] = [];
   const font: { bold?: boolean; italic?: boolean; sizePt?: number } = {};
@@ -79,7 +79,7 @@ function lookProblems(p: CheckParagraph, look: Look): { problems: string[]; font
 const centered = (p: CheckParagraph): boolean => p.resolved.align === "center";
 const centerFix = (p: CheckParagraph): Fix => ({ kind: "paragraph", index: p.index, align: "center", firstLineIndentMm: 0, label: "Canh giữa" });
 
-function checkCenter(p: CheckParagraph, ruleId: string, what: string, reference: string): Issue[] {
+export function checkCenter(p: CheckParagraph, ruleId: string, what: string, reference: string): Issue[] {
   if (centered(p)) return [];
   return [paragraphIssue(p, { ruleId, severity: "error", message: `${what} phải canh giữa.`, reference, expected: "canh giữa", fix: centerFix(p) })];
 }

@@ -1,6 +1,7 @@
 import { buildCheckDocument } from "../checker/documentModel";
 import { runChecks } from "../checker/engine";
 import { applyFix } from "../checker/fixes";
+import { checkHeadings } from "../checker/headingRules";
 import { headerFooterRules } from "../checker/ruleSets";
 import type { CheckDocument, CheckParagraph, Issue } from "../checker/types";
 import { expectMatchesGolden } from "../ooxml/__golden__/golden";
@@ -153,7 +154,7 @@ describe("kiểm tra cấu trúc", () => {
   });
 
   it("nhãn Điều gõ tay phải liên tục", () => {
-    const issues = run(doc([{ style: "ND30_Dieu", text: "Điều 1. A", bold: true }, { style: "ND30_Dieu", text: "Điều 3. B", bold: true }]));
+    const issues = checkHeadings(doc([{ style: "ND30_Dieu", text: "Điều 1. A", bold: true }, { style: "ND30_Dieu", text: "Điều 3. B", bold: true }]), ND30);
     expect(ids(issues)).toEqual(["structure.dieu.sequence"]);
     expect(issues[0].expected).toBe("Điều 2");
   });

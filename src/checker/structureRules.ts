@@ -4,11 +4,8 @@ import type { StandardProfile } from "../standards/types";
 
 /**
  * Quy tắc cấu trúc Phần/Chương/Mục/Điều dùng chung (T18, TD6), nhận biết qua style của chuẩn: tên Chương/Phần và tên Mục
- * (và tên phụ lục) phải in hoa và đậm, "Điều" phải đậm; nhãn "Điều N." gõ tay phải liên tục. Nhãn tự đánh số của Word
- * không nằm trong chữ của đoạn nên chỉ kiểm tra số thứ tự khi người dùng gõ tay.
+ * (và tên phụ lục) phải in hoa và đậm, "Điều" phải đậm. Số thứ tự, kiểu số và đề mục gõ tay không dùng style: `headingRules.ts`.
  */
-
-const DIEU_LABEL = /^Điều\s+(\d+)\s*\./;
 
 export interface StructureTitle {
   /** Tên style của đoạn tên (ví dụ "ND30_TieuDePhanChuong"). */
@@ -40,21 +37,10 @@ export function checkStructureTitles(doc: CheckDocument, profile: StandardProfil
     }
   }
   const dieuSource = profile.elements.dieu.source;
-  const dieu = styled(doc, dieuStyle);
-  for (const p of dieu) {
+  for (const p of styled(doc, dieuStyle)) {
     if (p.resolved.text.trim() !== "" && p.resolved.bold !== true) {
       issues.push(paragraphIssue(p, { ruleId: "structure.dieu.bold", severity: "error", message: "Từ \"Điều\", số thứ tự và tiêu đề của Điều phải in đậm.", reference: dieuSource, fix: { kind: "font", index: p.index, bold: true, label: "In đậm Điều" } }));
     }
-  }
-  let previous: number | undefined;
-  for (const p of dieu) {
-    const m = DIEU_LABEL.exec(p.resolved.text.trim());
-    if (!m) continue;
-    const n = Number(m[1]);
-    if (previous !== undefined && n !== previous + 1) {
-      issues.push(paragraphIssue(p, { ruleId: "structure.dieu.sequence", severity: "warning", message: `Điều ${n} đứng sau Điều ${previous}; số Điều gõ tay phải liên tục.`, reference: dieuSource, actual: `Điều ${n}`, expected: `Điều ${previous + 1}` }));
-    }
-    previous = n;
   }
   return issues;
 }

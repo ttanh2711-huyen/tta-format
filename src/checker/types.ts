@@ -79,7 +79,7 @@ export interface TableInfo {
   indentMm: number;
   /** Bảng không viền (khối đầu, khối cuối, bảng bố cục). */
   bordersNone: boolean;
-  /** Số hàng đầu bảng lặp lại khi sang trang; số hàng không cho cắt đôi. Không có nếu tệp không khai báo. */
+  /** Số hàng đầu bảng lặp lại khi sang trang. Không có nếu tệp không khai báo. */
   repeatedRows?: number;
   /** Các ô gộp của bảng (chỉ có khi bảng có ô gộp). */
   merges?: CellMerge[];

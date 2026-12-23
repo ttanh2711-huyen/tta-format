@@ -1,5 +1,6 @@
 import { isFirstLineIndentValid, isFontSizeValid, isLineSpacingValid } from "../standards/validate";
 import type { ElementRule, StandardProfile } from "../standards/types";
+import { headingRoles } from "./headingRules";
 import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 
 /** Đoạn có ít nhất bấy nhiêu ký tự mới coi là văn xuôi để kiểm tra căn lề, thụt dòng, giãn đoạn, giãn dòng. */
@@ -57,6 +58,7 @@ export function checkParagraphs(doc: CheckDocument, profile: StandardProfile): I
   const content = profile.content;
   const bodyRule = profile.elements.noiDung;
   const defaults = profile.styles.defaults;
+  const headings = headingRoles(doc, profile);
 
   for (const p of doc.paragraphs) {
     const r = p.resolved;
@@ -92,7 +94,8 @@ export function checkParagraphs(doc: CheckDocument, profile: StandardProfile): I
     }
 
     const prose = bodyLike && (r.text.trim().length >= PROSE_MIN_CHARS || element?.id === "noiDung");
-    if (!prose) continue;
+    // Đề mục canh giữa (Chương I, tên Chương…) không theo canh lề, thụt dòng của lời văn: xem `headingRules.ts`.
+    if (!prose || headings.get(p.index) === "center") continue;
 
     if (content.align === "justify" && r.align !== "both") {
       add({
@@ -157,7 +160,7 @@ export function checkParagraphs(doc: CheckDocument, profile: StandardProfile): I
     // Chỉ báo đoạn kết thúc bằng chữ hoặc số; kết thúc bằng ":", ";", "," là đoạn dẫn vào danh sách hoặc ý tiếp theo.
     // Đề mục (in đậm cả đoạn, hoặc mở đầu bằng số La Mã "I. ") không phải câu văn nên không cần dấu chấm.
     const text = r.text.trim();
-    const heading = r.bold === true || /^[IVXLC]+\.\s/.test(text);
+    const heading = r.bold === true || headings.has(p.index) || /^[IVXLC]+\.\s/.test(text);
     if (content.endsWithPeriod && !heading && /[\p{L}\p{N}]$/u.test(text)) {
       const tail = text.slice(-30);
       add({
