@@ -43,13 +43,13 @@ describe("biên bản", () => {
   it("các mục đầu theo thứ tự, chữ đánh dấu sau nhãn đầu tiên", () => {
     const paragraphs = paragraphsOf(buildMinutesBody("ND30_"));
     expect(paragraphs.map((p) => p.text.replace(BODY_MARKER, "").trim())).toEqual([...MINUTES_FIELDS]);
-    expect(paragraphs[0].text).toBe(`Thời gian: ${BODY_MARKER}`);
+    expect(paragraphs[0].text).toBe(`Thời gian bắt đầu: ${BODY_MARKER}`);
     expect(paragraphs.every((p) => p.styleId === "ND30NoiDung")).toBe(true);
     expect(buildMinutesBody("ND30_").split(BODY_MARKER)).toHaveLength(2);
   });
 
-  it("hai bên ký mặc định là chủ tọa và thư ký", () => {
-    expect(defaultMinutesParties().map((p) => p.title)).toEqual(["Chủ tọa", "Thư ký"]);
+  it("hai bên ký mặc định theo Mẫu 1.9: thư ký bên trái, chủ tọa bên phải", () => {
+    expect(defaultMinutesParties().map((p) => p.title)).toEqual(["Thư ký", "Chủ tọa"]);
   });
 
   it("golden thân và văn bản đầy đủ không có Nơi nhận; kiểm tra không báo lỗi", () => {

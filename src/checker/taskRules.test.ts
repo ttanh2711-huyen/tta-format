@@ -3,7 +3,7 @@ import { parseStyleTable } from "../ooxml/styleResolver";
 import { extractDocModel } from "../rules/docModel";
 import { buildCheckDocument } from "./documentModel";
 import { checkPlaceholders } from "./placeholderRules";
-import { checkTaskTables } from "./taskRules";
+import { checkTaskTables, readTaskTables } from "./taskRules";
 import type { CheckDocument } from "./types";
 
 const read = (body: string): CheckDocument => buildCheckDocument(extractDocModel({ documentXml: `<w:document><w:body>${body}</w:body></w:document>` }), parseStyleTable(""), []);
@@ -44,4 +44,21 @@ describe("khung nội dung", () => {
     expect(xml.split("§NOI-DUNG§")).toHaveLength(2);
   });
   it("số dòng bảng nằm trong khoảng cho phép", () => expect([taskTable(0).rows, taskTable(NaN).rows, taskTable(999).rows]).toEqual([1, 1, 50]));
+});
+
+describe("đọc nhiệm vụ từ bảng phân công", () => {
+  it("bỏ dòng tên nhóm và hàng chưa điền, thiếu cột thì để trống", () => {
+    expect(readTaskTables(table([head, ["I", "Công tác chuẩn bị", "", "", "", ""], ["1", "Việc A", "Phòng X", "[…]", "05/01/2027", "Báo cáo"], ["2", "[…]", "[…]", "[…]", "[…]", "[…]"], ["3", "Việc B", "", "", "", ""]]))).toEqual([
+      { noiDung: "Việc A", chuTri: "Phòng X", phoiHop: "", thoiHan: "05/01/2027", sanPham: "Báo cáo" },
+      { noiDung: "Việc B", chuTri: "", phoiHop: "", thoiHan: "", sanPham: "" },
+    ]);
+    expect(readTaskTables(table([["TT", "Nội dung công việc", "Đơn vị chủ trì"], ["1", "A", "X"]]))).toEqual([{ noiDung: "A", chuTri: "X", phoiHop: "", thoiHan: "", sanPham: "" }]);
+    expect(readTaskTables(table([["TT", "Nội dung", "Số tiền"], ["1", "A", "5"]]))).toEqual([]);
+  });
+  it("ô chủ trì gộp dọc lấy chữ của hàng trên", () => {
+    const cell = (text: string, props = ""): string => `<w:tc><w:tcPr>${props}</w:tcPr><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+    const row = (...cells: string[]): string => `<w:tr>${cells.join("")}</w:tr>`;
+    const xml = `<w:tbl><w:tblPr></w:tblPr>${row(cell("Nhiệm vụ"), cell("Chủ trì"))}${row(cell("Việc A"), cell("Phòng X", '<w:vMerge w:val="restart"/>'))}${row(cell("Việc B"), cell("", "<w:vMerge/>"))}</w:tbl>`;
+    expect(readTaskTables(read(xml)).map((t) => t.chuTri)).toEqual(["Phòng X", "Phòng X"]);
+  });
 });

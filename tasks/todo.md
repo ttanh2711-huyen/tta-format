@@ -748,6 +748,13 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [ ] Đối chiếu biểu mẫu tổng hợp cấp xã và khối ISO với mẫu thật của cơ quan
 - [ ] Thủ công trong Word: xem `docs/test-matrix.md`
 
+### T33: Gói 4, họp và kết luận (1.0.29)
+- [x] Cuộc họp (`src/settings/cuocHop.ts`, `src/templates/hopHanh.ts`, `src/ui/MeetingPanel.ts`): giấy mời, chương trình, danh sách ký tên, biên bản, thông báo kết luận; mời từng nơi qua mục Hàng loạt
+- [x] Sổ nhiệm vụ (`src/settings/nhiemVu.ts`, `src/ui/TaskPanel.ts`): đọc bảng phân công (`readTaskTables`), nhắc hạn, bảng tiến độ
+- [x] Biên bản theo đúng Mẫu 1.9: thư ký ký bên trái, chủ tọa bên phải, có câu kết thúc cuộc họp
+- [ ] Đối chiếu bố cục chương trình họp, thông báo kết luận với mẫu của cơ quan
+- [ ] Thủ công trong Word: xem `docs/test-matrix.md`
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

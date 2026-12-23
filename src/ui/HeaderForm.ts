@@ -60,6 +60,8 @@ export interface HeaderPreset {
   typeName?: string;
   /** Chữ viết tắt loại gợi ý cho ký hiệu; null hoặc bỏ trống thì giữ nguyên ô đang nhập. */
   abbr?: string | null;
+  /** Trích yếu điền sẵn; bỏ trống thì giữ nguyên ô đang nhập. */
+  subject?: string;
 }
 
 export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): { refresh: () => void; collect: (options?: { assumeDefaults?: boolean; fallbackTypeAbbr?: string; noNumber?: boolean }) => HeaderCollect; preset: (preset: HeaderPreset) => void; applyAgency: (agency: AgencyProfile) => void; commitNumber: () => void } {
@@ -566,6 +568,7 @@ export function mountHeaderForm(container: HTMLElement, deps: HeaderFormDeps): {
       else variant = preset.form === "congVan" ? "letter" : "named";
       if (preset.form !== "congVan" && preset.typeName !== undefined) title.typeName = preset.typeName;
       if (preset.abbr) number.typeAbbr = preset.abbr;
+      if (preset.subject !== undefined) title.subject = preset.subject;
       show("", "");
       render();
     },

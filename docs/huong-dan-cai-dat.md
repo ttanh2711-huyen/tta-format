@@ -33,11 +33,11 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 | Tab | Mục con |
 |---|---|
 | **Nhanh** | Việc hay làm, mỗi việc một lần bấm. *Chạy ngay* (sáu ô): Định dạng phần tô đen, Kiểm tra văn bản, Sửa nhanh, Thiết lập trang, Đánh số trang, Cài bộ style. *Mở mục* (các viên nhỏ): Tạo văn bản mới, Tạo mẫu, Khối đầu, Sửa khối đầu cũ, Khối cuối, Chỉnh toàn bộ, Hồ sơ cơ quan. Rê chuột lên ô để xem mô tả |
-| **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (khung nội dung, bảng phân công, dấu khẩn, phụ lục, thông tin ISO), Căn cứ, Hàng loạt |
+| **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (khung nội dung, bảng phân công, dấu khẩn, phụ lục, thông tin ISO), Căn cứ, Hàng loạt, Cuộc họp |
 | **Khối** | Khối đầu, Khối cuối |
 | **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
 | **Kiểm tra** | Kiểm lỗi, Chỉnh toàn bộ, Phiếu trình, So bản, Tên cũ |
-| **Theo dõi** | Trình duyệt, Sổ văn bản, Tổng hợp, Tính hạn |
+| **Theo dõi** | Trình duyệt, Sổ văn bản, Nhiệm vụ, Tổng hợp, Tính hạn |
 | **Cơ quan** | Hồ sơ (cả xuất nhập cấu hình), Môi trường, Thử nghiệm |
 
 Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ tab và mục con bạn mở lần trước. Dùng phím mũi tên trái, phải, Home, End để chuyển tab hoặc mục con. Kết quả kiểm tra gom lỗi cùng loại thành một nhóm, xếp theo khu vực (trang, phông, đoạn văn, khối đầu, căn cứ, khối cuối, viết hoa); bấm nhóm để xem từng chỗ, sửa từng chỗ hoặc **Sửa cả nhóm**.
@@ -67,6 +67,13 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
 - **Soát số liệu** (khi kiểm tra): báo dòng tổng khác tổng các dòng, cột thiếu đơn vị tính, bảng của báo cáo thiếu mốc chốt số, tổng trong lời văn khác tổng trong bảng. Bảng không đọc chắc được (cột lẫn chữ, nhiều đơn vị tính) thì bỏ qua, nên không báo lỗi chưa có nghĩa là số đã đúng.
 - **Đối chiếu căn cứ** (khi kiểm tra): so theo số hiệu với kho căn cứ; báo căn cứ chưa có trong kho, chưa kiểm tra hoặc kiểm tra đã lâu, khác ngày ban hành, hoặc bạn đã ghi **Không còn dùng**. Kho trống thì không báo.
 - **Tạo hàng loạt** (tab Soạn, mục Hàng loạt): mở văn bản mẫu, dán danh sách từ Excel (dòng đầu là tên cột), đặt con trỏ vào chỗ cần thay rồi bấm tên cột để chèn trường `{{Tên cột}}`. Bấm **Kiểm tra mẫu**, mở thử văn bản đầu tiên, rồi **Tạo** và tải tệp `.zip`. Ô trống ghi `[… tên cột]`. Số văn bản không tự cấp và không tự vào sổ văn bản đi; mẫu phải là `.docx`, không có macro.
+- **Cuộc họp** (tab Soạn): nhập tên, ngày giờ, địa điểm, chủ trì, thư ký, thành phần, chương trình một lần.
+  - Bấm **Giấy mời**, **Chương trình**, **Biên bản** hoặc **Thông báo kết luận**: add-in điền sẵn loại văn bản, trích yếu và nội dung vào mục Tạo mới; bạn xem lại số, ngày, nơi nhận rồi tạo. Thông tin chưa có ghi `[…]`.
+  - Mời nhiều nơi: tạo **giấy mời mẫu** có trường `{{Kính mời}}`, rồi mở mục Hàng loạt với danh sách đã điền sẵn để ra mỗi nơi một giấy.
+  - **Danh sách ký tên**: mở bảng trong Word hoặc tải Excel, có thêm 5 dòng trống.
+  - Sau cuộc họp: bấm **Sửa** để ghi kết luận, ghi nhiệm vụ vào sổ, rồi tạo thông báo kết luận; bảng phân công lấy từ sổ.
+  - Giấy mời và biên bản theo Mẫu 1.7, 1.9 Nghị định 30. Bố cục chương trình họp, thông báo kết luận và các văn bản họp theo chuẩn Đảng là cách trình bày đề xuất, cần đối chiếu cách làm của cơ quan.
+- **Nhiệm vụ** (tab Theo dõi): mở thông báo kết luận, kế hoạch hoặc công văn có bảng phân công, bấm **Đọc bảng phân công đang mở**, chọn nhiệm vụ rồi đưa vào sổ. Đọc lại cùng văn bản không ghi trùng. Nhiệm vụ có ngày hạn được nhắc ở tab Nhanh; hạn kiểu "Quý I", "thường xuyên" giữ nguyên chữ, không tự quy ra ngày nên không nhắc. Bảng tiến độ mở trong Word hoặc tải Excel.
 - **Tổng hợp** (tab Theo dõi): lập đợt (tên, kỳ, đơn vị tính, danh sách đơn vị), rồi dán bảng của từng đơn vị. Đơn vị chưa gửi, khác kỳ, khác đơn vị tính hoặc khác cột thì để trống và nêu lý do. Dòng tổng cộng chỉ gồm các đơn vị đã ghép và ghi rõ số đơn vị. Số phải ghi kiểu Việt Nam (`1.234,5`); số không rõ như `1,234` thì cột đó không cộng.
 - **Trình duyệt** (tab Theo dõi): mỗi văn bản ghi các lần trình, cấp duyệt, ngày trình, ngày trả, kết quả, lý do trả; xuất bảng theo dõi. Trong **Chi tiết** ghi ý kiến góp ý và cách xử lý để xuất bảng tiếp thu, giải trình.
 - **Tính hạn** (tab Theo dõi): nhập ngày nhận và số ngày làm việc. Add-in tự trừ thứ bảy, chủ nhật; ngày nghỉ lễ, nghỉ bù, làm bù bạn nhập theo thông báo hằng năm. Mặc định không tính ngày nhận; cách tính của từng thủ tục bạn đối chiếu với quy định của thủ tục đó.

@@ -80,6 +80,9 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Hồ sơ cơ quan: thêm, sửa, xoá, mặc định, dùng | Có | [ ] | [ ] | Đóng mở lại Word: hồ sơ còn |
 | Xuất, nhập cấu hình sang máy khác | Có (khứ hồi, từ chối file sai) | [ ] | [ ] | Gồm preset |
 | Preset, tuỳ chọn nhanh, ngoại lệ ngoài khoảng | Có | [ ] | [ ] | |
+| Tạo giấy mời, chương trình, biên bản, thông báo kết luận từ mục Cuộc họp | Có (nội dung, bộ kiểm lỗi, bản in thử bằng LibreOffice) | [ ] | [ ] | Khối ký không rơi một mình sang trang sau; con trỏ ở chỗ `[…]` đầu tiên |
+| Mỗi nơi một giấy mời qua mục Hàng loạt | Có (danh sách, trường) | [ ] | [ ] | Tạo giấy mời mẫu, lưu, rồi tạo hàng loạt |
+| Đọc bảng phân công vào sổ nhiệm vụ | Có (ô gộp, dòng nhóm, chỗ trống) | [ ] | [ ] | Thử với bảng tự kẻ của cơ quan |
 
 ## 5. Trợ năng và xử lý lỗi
 

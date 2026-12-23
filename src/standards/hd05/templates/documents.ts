@@ -1,7 +1,7 @@
 import { markerParagraph, type BodyParagraph } from "../../../ooxml/documentAssembler";
 import { escapeXml } from "../../../ooxml/headerBlock";
 import { buildMultiSignBlock, type MultiSignInput } from "../../../ooxml/multiSignBlock";
-import { buildMinutesBody } from "../../../templates/bienBan";
+import { buildMinutesBody, PARTY_MINUTES_FIELDS } from "../../../templates/bienBan";
 import { buildSmallFormBody, type SmallForm } from "../../../templates/smallForms";
 import { buildPartyFooterBlock } from "../footerBlock";
 import { buildPartyHeaderBlock } from "../headerBlock";
@@ -22,9 +22,9 @@ function titled(input: Head): { head: string; title: string } {
 }
 
 /** Biên bản: khối đầu, thể loại, các mục (Thời gian, Địa điểm...), khối ký nhiều bên (người ghi biên bản và chủ trì hội nghị). */
-export function assemblePartyMinutesBody(input: Head, stylePrefix: string, sign: MultiSignInput, fields?: readonly string[]): string {
+export function assemblePartyMinutesBody(input: Head, stylePrefix: string, sign: MultiSignInput, fields: readonly string[] = PARTY_MINUTES_FIELDS, contentXml?: string): string {
   const { head, title } = titled(input);
-  return head + title + buildMinutesBody(stylePrefix, fields) + buildMultiSignBlock(sign);
+  return head + title + (contentXml ?? buildMinutesBody(stylePrefix, fields)) + buildMultiSignBlock(sign);
 }
 
 /** Văn bản liên cơ quan: hai khối ký cạnh nhau (tên cơ quan nối bằng gạch nối ở khối đầu và ký hiệu). */
@@ -49,8 +49,8 @@ export function assemblePartyCongressBody(input: PartyAssembleInput, congressNam
 }
 
 /** Giấy tờ hành chính nhỏ: khối đầu, thể loại và trích yếu, các mục cần điền, khối cuối. */
-export function assemblePartyFormBody(input: PartyAssembleInput, form: SmallForm, stylePrefix: string): string {
+export function assemblePartyFormBody(input: PartyAssembleInput, form: SmallForm, stylePrefix: string, contentXml?: string): string {
   const { head, title } = titled(input);
-  return head + title + buildSmallFormBody(form, stylePrefix) + buildPartyFooterBlock(input.footer);
+  return head + title + (contentXml ?? buildSmallFormBody(form, stylePrefix)) + buildPartyFooterBlock(input.footer);
 }
 

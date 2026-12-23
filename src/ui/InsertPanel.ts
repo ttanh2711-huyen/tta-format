@@ -5,6 +5,7 @@ import { buildCirculationMark, buildContactInfo, buildDraftNote, buildNoPublicNo
 import type { StyleSpec } from "../ooxml/styleSpecs";
 import { toStyleDefinitionsXml } from "../ooxml/styleXml";
 import { buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
+import { NOTICE_OUTLINE } from "../templates/hopHanh";
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 
@@ -24,6 +25,8 @@ function create<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HT
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+
+const ALL_OUTLINES = [...OUTLINES, NOTICE_OUTLINE];
 
 const NAME_UPPER = (text: string): string => text.replace(/\s+/g, " ").trim().toUpperCase();
 
@@ -74,7 +77,7 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
     const prefix = profile.styles.prefix;
     const select = create("select", { id: "ip-outline" });
     select.setAttribute("aria-label", "Loại khung nội dung");
-    OUTLINES.forEach((outline) => select.append(create("option", { value: outline.id, textContent: outline.label })));
+    ALL_OUTLINES.forEach((outline) => select.append(create("option", { value: outline.id, textContent: outline.label })));
     select.value = state.outline;
     select.addEventListener("change", () => (state.outline = select.value));
     const rows = create("input", { type: "number", id: "ip-task-rows", min: "1", max: String(MAX_TASK_ROWS), value: state.taskRows });
@@ -83,7 +86,7 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
     target.append(
       create("p", { className: "note", textContent: 'Đặt con trỏ ở một dòng trống. Chỗ phải điền ghi "[…]" và được báo khi kiểm tra cho tới khi điền xong. Bố cục là cách trình bày nội dung bạn đang dùng, không phải mẫu bắt buộc của quy định thể thức.' }),
       create("div", {}, select, " ", button("ip-insert-outline", "Chèn khung nội dung", () => {
-        const outline = OUTLINES.find((item) => item.id === select.value);
+        const outline = ALL_OUTLINES.find((item) => item.id === select.value);
         if (!outline) return;
         const spacing = deps.styleSpecs().find((spec) => spec.name === `${prefix}NoiDung`)?.paragraph.lineSpacing;
         const first = outline.lines.find((line) => "heading" in line);
