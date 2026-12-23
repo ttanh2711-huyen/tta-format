@@ -19,6 +19,8 @@ export interface AppendixInput {
   stylePrefix: string;
   /** Có chừa chỗ nội dung (đoạn trống mang chữ đánh dấu) sau chỉ dẫn không. */
   withBody?: boolean;
+  /** Đã có ngắt phần ngay trước nên không cần "ngắt trang trước đoạn". */
+  afterSectionBreak?: boolean;
 }
 
 export const MAX_APPENDIX = 99;
@@ -56,7 +58,7 @@ export function buildAppendix(input: AppendixInput): string {
   if (problems.length > 0) throw new Error(problems.join(" "));
   const id = (element: string) => styleIdFromName(`${input.stylePrefix}${element}`);
   // pageBreakBefore đứng giữa pStyle và numPr theo thứ tự của lược đồ.
-  const label = numberedParagraph(levels(input.number), "phuLuc", id("PhuLucSo"), "").replace("<w:numPr>", "<w:pageBreakBefore/><w:numPr>");
+  const label = numberedParagraph(levels(input.number), "phuLuc", id("PhuLucSo"), "").replace("<w:numPr>", input.afterSectionBreak ? "<w:numPr>" : "<w:pageBreakBefore/><w:numPr>");
   const parts = [label, `<w:p><w:pPr><w:pStyle w:val="${id("PhuLucTieuDe")}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(clean(input.title).toUpperCase())}</w:t></w:r></w:p>`];
   const reference = referenceText(input.reference);
   if (reference !== "") parts.push(`<w:p><w:pPr><w:pStyle w:val="${id("PhuLucChiDan")}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(reference)}</w:t></w:r></w:p>`);

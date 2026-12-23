@@ -19,7 +19,7 @@ export async function applyPageOptions(values: FormatValues): Promise<ApplyOutco
   }
   const settings = toPageSetupSettings(values);
   const result = await applyPageSetup(settings);
-  return summarizeApply(settings, result.sections, result.mismatches);
+  return summarizeApply(settings, result.sections, result.mismatches, result.landscape);
 }
 
 async function contentStyleExists(name: string): Promise<boolean> {

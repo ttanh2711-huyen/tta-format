@@ -39,7 +39,7 @@ export const TOTAL = /^(?:tổng|tổng cộng|tổng số|cộng(?:\s+(?:mục|
 const isTotalRow = (row: readonly GridCell[]): boolean => row.filter((cell) => cell.text !== "").slice(0, 2).some((cell) => TOTAL.test(cell.text));
 
 /** Dòng ghi số thứ tự cột "(1) (2) (3)" hoặc "A B 1 2 3" dưới tiêu đề. */
-function isColumnIndexRow(row: readonly GridCell[]): boolean {
+export function isColumnIndexRow(row: readonly GridCell[]): boolean {
   const texts = row.map((cell) => cell.text.replace(/[()]/g, "")).filter((text) => text !== "");
   const numbers = texts.filter((text) => /^\d+$/.test(text)).map(Number);
   return numbers.length >= 3 && texts.every((text) => /^(?:\d+|\p{Lu})$/u.test(text) || /^\d+\s*=/.test(text)) && numbers.every((n, i) => n === i + 1);

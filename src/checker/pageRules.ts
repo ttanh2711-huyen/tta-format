@@ -15,14 +15,18 @@ function rangeText(min: number, max: number): string {
   return min === max ? `${vn(min)} mm` : `${vn(min)}–${vn(max)} mm`;
 }
 
-/** Kiểm tra khổ giấy, hướng trang, lề và khoảng cách số trang của một phần theo chuẩn. */
-export function checkPage(page: PageInfo, section: number, profile: StandardProfile): Issue[] {
+/**
+ * Kiểm tra khổ giấy, hướng trang, lề và khoảng cách số trang của một phần theo chuẩn. `hasTable`: phần này có bảng, biểu (trang
+ * ngang là đúng quy định nên không nhắc); undefined nếu không biết.
+ */
+export function checkPage(page: PageInfo, section: number, profile: StandardProfile, hasTable?: boolean): Issue[] {
   const issues: Issue[] = [];
   const location = { kind: "page", section } as const;
   const { widthMm, heightMm } = profile.page.paper;
   const near = (a: number, b: number) => Math.abs(a - b) <= PAPER_TOLERANCE_MM;
   const portrait = near(page.widthMm, widthMm) && near(page.heightMm, heightMm);
   const landscape = near(page.widthMm, heightMm) && near(page.heightMm, widthMm);
+  const wide = page.widthMm > page.heightMm;
 
   if (!portrait && !landscape) {
     issues.push({
@@ -33,9 +37,10 @@ export function checkPage(page: PageInfo, section: number, profile: StandardProf
       actual: `${vn(page.widthMm)} × ${vn(page.heightMm)} mm`,
       expected: `${widthMm} × ${heightMm} mm`,
       location,
-      fix: { kind: "page", section, paper: "A4", label: `Đặt khổ giấy ${profile.page.paper.name}, trang đứng` },
+      fix: { kind: "page", section, paper: "A4", ...(wide ? { landscape: true } : {}), label: `Đặt khổ giấy ${profile.page.paper.name}, trang ${wide ? "ngang" : "đứng"}` },
     });
   }
+  if (landscape && profile.page.landscapeAllowedForTables && hasTable) return issues;
   if (landscape) {
     issues.push({
       ruleId: "page.orientation",
@@ -50,6 +55,8 @@ export function checkPage(page: PageInfo, section: number, profile: StandardProf
     });
     return issues;
   }
+  // Trang ngang khổ khác: đặt lại khổ giấy trước, lề của trang ngang không theo khoảng của trang đứng.
+  if (wide) return issues;
 
   for (const side of Object.keys(SIDE_NAME) as MarginSide[]) {
     const value = page.marginsMm[side];

@@ -1,4 +1,5 @@
-import { appendAppendix, appendToEnd, countAppendices, countAppendicesByLabel, insertAtSelection, insertTextAtSelection, insertStyledAtCursor, isInsertExtrasSupported } from "../office/insertExtras";
+import { appendAppendix, appendixNumberNote, appendToEnd, countAppendices, countAppendicesByLabel, insertAtSelection, insertTextAtSelection, insertStyledAtCursor, isInsertExtrasSupported } from "../office/insertExtras";
+import { applyPageNumbers, isAppendixNumberingSupported } from "../office/pageNumber";
 import { appendixNumberingXml, buildAppendix } from "../ooxml/appendix";
 import { writeFirstPageMark } from "../office/firstPageMark";
 import { buildUrgencyMark } from "../ooxml/urgencyMark";
@@ -7,7 +8,7 @@ import type { StyleSpec } from "../ooxml/styleSpecs";
 import { toStyleDefinitionsXml } from "../ooxml/styleXml";
 import { buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
 import { NOTICE_OUTLINE } from "../templates/hopHanh";
-import type { FormatValues } from "../settings/formatOptions";
+import { toPageSetupSettings, type FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 
 export interface InsertPanelDeps {
@@ -37,7 +38,7 @@ const NAME_UPPER = (text: string): string => text.replace(/\s+/g, " ").trim().to
  */
 export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps): { refresh: () => void } {
   let markIndex = 0;
-  const state = { outline: "to-trinh", taskRows: "5", appendixTitle: "", appendixRef: "", circulation: "", draft: "Dự thảo lần 1", contact: "" };
+  const state = { outline: "to-trinh", taskRows: "5", appendixTitle: "", appendixRef: "", appendixWide: false, appendixPages: true, circulation: "", draft: "Dự thảo lần 1", contact: "" };
   const body = create("div");
   const message = create("p", { id: "ip-message" });
   message.setAttribute("role", "status");
@@ -123,6 +124,11 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
   function renderAppendix(profile: StandardProfile, target: HTMLElement): void {
     const prefix = profile.styles.prefix;
     const styled = Boolean(profile.elements.phuLucSo);
+    const pageNumber = (): { sizePt: number; hideFirst: boolean } => {
+      const values = deps.values();
+      return { sizePt: typeof values.pageNumberSize === "number" ? values.pageNumberSize : 14, hideFirst: values.pageNumberHideFirst !== false };
+    };
+    const extra = () => ({ landscape: state.appendixWide, page: toPageSetupSettings(deps.values()), ...(state.appendixPages ? { pageNumber: pageNumber() } : {}) });
     const insertAppendix = button("ip-insert-appendix", "Chèn phụ lục ở cuối tài liệu", () => {
       const title = state.appendixTitle;
       const reference = state.appendixRef;
@@ -132,21 +138,46 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
             ? {
                 count: () => countAppendices(`${prefix}PhuLucSo`),
                 matches: (p) => p.style === `${prefix}PhuLucTieuDe` && p.text.trim() === NAME_UPPER(title),
-                build: (number) => ({ bodyXml: buildAppendix({ title, reference, number, stylePrefix: prefix }), numberingXml: appendixNumberingXml(number) }),
+                ...extra(),
+                build: (number, afterSectionBreak) => ({ bodyXml: buildAppendix({ title, reference, number, stylePrefix: prefix, afterSectionBreak }), numberingXml: appendixNumberingXml(number) }),
               }
             : {
                 count: countAppendicesByLabel,
                 matches: (p) => p.text.trim() === NAME_UPPER(title),
-                build: (number) => ({ bodyXml: buildPartyAppendix({ title, reference, number, sizePt: typeof deps.values().fontSize === "number" ? (deps.values().fontSize as number) : 14 }), numberingXml: partyAppendixNumberingXml(number) }),
+                ...extra(),
+                build: (number, afterSectionBreak) => ({ bodyXml: buildPartyAppendix({ title, reference, number, afterSectionBreak, sizePt: typeof deps.values().fontSize === "number" ? (deps.values().fontSize as number) : 14 }), numberingXml: partyAppendixNumberingXml(number) }),
               },
         ),
       );
     });
+    const wide = create("select", { id: "ip-appendix-paper" }, create("option", { value: "doc", textContent: "Trang dọc" }), create("option", { value: "ngang", textContent: "Trang ngang (bảng, biểu nhiều cột)" }));
+    wide.setAttribute("aria-label", "Hướng giấy của phụ lục");
+    wide.value = state.appendixWide ? "ngang" : "doc";
+    const wideNote = create("p", { className: "note", id: "ip-appendix-wide-note", hidden: !styled || !state.appendixWide, textContent: "Nghị định 30 không nêu rõ phụ lục trang ngang (Mục I.2 chỉ nói bảng, biểu không làm thành phụ lục riêng). Chỉ chọn khi bảng quá rộng." });
+    wide.addEventListener("change", () => {
+      state.appendixWide = wide.value === "ngang";
+      wideNote.hidden = !styled || !state.appendixWide;
+    });
+    const canNumber = isAppendixNumberingSupported();
+    const pages = create("input", { type: "checkbox", id: "ip-appendix-pages", checked: state.appendixPages && canNumber, disabled: !canNumber });
+    pages.addEventListener("change", () => (state.appendixPages = pages.checked));
+    const numberAll = button("ip-appendix-number", "Đánh số trang phụ lục đang có", () => {
+      void run(async () => {
+        const result = await applyPageNumbers(pageNumber(), { markAppendices: true });
+        return result.problems.length === 0 ? { verified: true, note: appendixNumberNote(result.appendices) } : { verified: false, note: `Chưa đánh được số trang riêng: ${result.problems.join("; ")}.` };
+      });
+    });
+    numberAll.disabled = !canNumber;
     target.append(
-      create("p", { className: "note", textContent: `Phụ lục bắt đầu trang mới, nhãn "Phụ lục ${styled ? "I, II" : "1, 2"}..." tự đánh số nối tiếp các phụ lục đã có.` + (styled ? "" : " Văn bản Đảng ghi số phụ lục bằng chữ số Ả-rập khi có từ hai phụ lục; chỉ có một phụ lục thì xoá số. Đánh số trang riêng cho từng phụ lục: đặt tay trong Word (Chèn > Số trang > Định dạng > Bắt đầu từ 1).") }),
+      create("p", { className: "note", textContent: `Phụ lục bắt đầu trang mới, nhãn "Phụ lục ${styled ? "I, II" : "1, 2"}..." tự đánh số nối tiếp các phụ lục đã có.` + (styled ? "" : " Văn bản Đảng ghi số phụ lục bằng chữ số Ả-rập khi có từ hai phụ lục; chỉ có một phụ lục thì xoá số.") }),
       create("div", {}, input("ip-appendix-title", "Tên phụ lục, ví dụ Danh sách đại biểu", state.appendixTitle, (v) => (state.appendixTitle = v))),
       create("div", {}, input("ip-appendix-ref", "Chỉ dẫn, ví dụ Kèm theo Công văn số ... ngày ...", state.appendixRef, (v) => (state.appendixRef = v))),
-      insertAppendix,
+      create("div", {}, wide),
+      wideNote,
+      create("label", {}, pages, " Số trang của mỗi phụ lục bắt đầu lại từ 1"),
+      create("div", {}, insertAppendix),
+      create("p", { className: "note", textContent: "Phụ lục đã gõ sẵn: mỗi phụ lục ở trang mới, có dòng riêng ghi \"Phụ lục\" kèm số thứ tự. Thêm, xoá phụ lục thì bấm lại nút này." }),
+      create("div", {}, numberAll),
     );
   }
 

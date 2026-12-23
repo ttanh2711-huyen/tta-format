@@ -44,7 +44,7 @@ export function mountPageSetupPanel(container: HTMLElement, deps: PageSetupDeps)
 
   container.append(
     create("h2", { textContent: "Thiết lập trang chuẩn" }),
-    create("p", { className: "note", textContent: "Khổ A4 dọc cho mọi phần. Lề, khoảng cách header/footer và in hai mặt lấy từ Tuỳ chọn nhanh, nhóm Trang." }),
+    create("p", { className: "note", textContent: "Khổ A4 cho mọi phần; phần đang để trang ngang thì giữ ngang, lề xoay theo. Lề, khoảng cách header/footer và in hai mặt lấy từ Tuỳ chọn nhanh, nhóm Trang." }),
     create("label", {}, font, " Đặt phông mặc định theo chuẩn"),
     apply,
     message,
@@ -130,7 +130,7 @@ export function mountPageSetupPanel(container: HTMLElement, deps: PageSetupDeps)
     apply.disabled = true;
     try {
       const result = await applyPageSetup(settings, font.checked ? { defaultFontName: standard.font.name } : {});
-      const summary = summarizeApply(settings, result.sections, result.mismatches);
+      const summary = summarizeApply(settings, result.sections, result.mismatches, result.landscape);
       show(summary.kind, [summary.text, result.fontNote].filter(Boolean).join(" "));
     } catch (error) {
       show("error", `Không thiết lập được trang: ${error instanceof Error ? error.message : String(error)}`);

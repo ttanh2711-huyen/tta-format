@@ -11,6 +11,15 @@ export interface RunProps {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  /** Màu chữ (w:color) dạng RRGGBB viết hoa, hoặc "auto"; không có nếu không khai báo. */
+  color?: string;
+}
+
+/** Màu nhìn như đen: tự động hoặc rất gần đen (Word gọi "Black, Text 1, Lighter 5%"). */
+export function isBlack(color: string | undefined): boolean {
+  if (color === undefined || color === "auto") return true;
+  const channels = /^([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(color);
+  return channels === null || channels.slice(1).every((hex) => parseInt(hex, 16) <= 0x26);
 }
 
 export interface ParagraphModel extends RunProps {
@@ -35,6 +44,12 @@ export interface ParagraphModel extends RunProps {
   breakableSoHieu?: string[];
   /** "Keep with next": đoạn nằm cùng trang với đoạn liền sau (w:keepNext); chỉ ghi khi đoạn khai báo hoặc style có. */
   keepNext?: boolean;
+  /** Các màu khác đen đặt trực tiếp trên chữ trong đoạn (kể cả chữ không ở đầu đoạn). */
+  textColors?: string[];
+  /** Đoạn mang ngắt phần (w:sectPr): phần kết thúc ở đoạn này; `restart` là số trang bắt đầu nếu phần đó đánh số lại. */
+  sectionEnd?: { restart?: number };
+  /** Đoạn mang nhãn tự đánh số "Phụ lục ..." (số do Word sinh ra nên không nằm trong `text`). */
+  autoAppendix?: true;
 }
 
 export interface TableModel {
@@ -48,6 +63,8 @@ export interface TableModel {
   rows: ParagraphModel[][][];
   /** Chỉ các ô gộp: chiếm nhiều cột (`span`) hoặc là phần nối tiếp của ô gộp dọc (`continued`); không có nếu bảng không gộp ô. */
   merges?: CellMerge[];
+  /** Số hàng đầu bảng được đặt lặp lại khi sang trang (w:tblHeader); không có nếu không đặt. */
+  repeatedRows?: number;
 }
 
 export interface CellMerge {
@@ -74,6 +91,8 @@ export type Block = ParagraphModel | TableModel;
 export interface DocModel {
   page: PageModel;
   blocks: Block[];
+  /** Số trang bắt đầu của phần cuối nếu phần đó đánh số lại (w:pgNumType w:start). */
+  lastRestart?: number;
 }
 
 export interface DocParts {
@@ -147,11 +166,18 @@ function readRunProps(rPr: string): RunProps {
   if (italic !== undefined) props.italic = italic;
   const underline = flag("u");
   if (underline !== undefined) props.underline = underline;
+  const color = attr(firstTag(rPr, "color") ?? "", "val");
+  if (color) props.color = color.toLowerCase() === "auto" ? "auto" : color.toUpperCase();
   return props;
 }
 
 function stripFallback(xml: string): string {
   return xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, "");
+}
+
+function restartOf(sectPr: string): number | undefined {
+  const start = attr(firstTag(sectPr, "pgNumType") ?? "", "start");
+  return start === undefined ? undefined : Number(start);
 }
 
 export function readParagraph(raw: string): ParagraphModel {
@@ -161,6 +187,12 @@ export function readParagraph(raw: string): ParagraphModel {
   // Phần dấu đoạn (rPr trong pPr) tách riêng để không lẫn với thuộc tính của run.
   const markRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(pPr)?.[1] ?? "";
   const pPrOnly = pPr.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/, "");
+
+  const sectPr = /<w:sectPr\b[\s\S]*?<\/w:sectPr>/.exec(pPrOnly)?.[0];
+  if (sectPr) {
+    const restart = restartOf(sectPr);
+    model.sectionEnd = restart === undefined ? {} : { restart };
+  }
 
   const styleTag = firstTag(pPrOnly, "pStyle");
   const styleId = styleTag ? attr(styleTag, "val") : undefined;
@@ -208,11 +240,15 @@ export function readParagraph(raw: string): ParagraphModel {
   const runs = elements(xml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ""), "r");
   let text = "";
   let runProps: string | undefined;
+  const colors = new Set<string>();
   for (const run of runs) {
     const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
       .map((m) => (m[1] !== undefined ? decode(m[1]) : m[0].startsWith("<w:tab") ? "\t" : NO_BREAK_HYPHEN))
       .join("");
-    if (piece !== "" && runProps === undefined) runProps = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? "";
+    const rPr = piece === "" ? "" : (/<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? "");
+    if (piece !== "" && runProps === undefined) runProps = rPr;
+    const color = piece.trim() === "" ? undefined : readRunProps(rPr).color;
+    if (color !== undefined && !isBlack(color)) colors.add(color);
     text += piece;
   }
   // Gạch nối không ngắt đọc thành U+2011 để biết số hiệu nào còn gạch nối thường; các quy tắc khác đọc "-" như cũ.
@@ -220,6 +256,7 @@ export function readParagraph(raw: string): ParagraphModel {
   if (breakable.length > 0) model.breakableSoHieu = breakable;
   model.text = foldNoBreak(text);
   Object.assign(model, readRunProps(runProps ?? markRPr));
+  if (colors.size > 0) model.textColors = [...colors];
   return model;
 }
 
@@ -230,7 +267,14 @@ function readTable(xml: string): TableModel {
   const borders = /<w:tblBorders>([\s\S]*?)<\/w:tblBorders>/.exec(tblPr)?.[1];
   const sides = borders ? [...borders.matchAll(/<w:(?:top|left|bottom|right|insideH|insideV)\b[^>]*>/g)].map((m) => attr(m[0], "val")) : [];
   const grid = [...(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(xml)?.[1] ?? "").matchAll(/<w:gridCol\b[^>]*>/g)].map((m) => twipsToMm(Number(attr(m[0], "w"))));
-  const rowsXml = elements(xml.replace(/<w:tblPr>[\s\S]*?<\/w:tblPr>/, ""), "tr").map((row) => elements(row, "tc"));
+  const rowElements = elements(xml.replace(/<w:tblPr>[\s\S]*?<\/w:tblPr>/, ""), "tr");
+  const rowsXml = rowElements.map((row) => elements(row, "tc"));
+  const rowFlag = (row: string, name: string): boolean => {
+    const tag = firstTag(/^<w:tr(?:\s[^>]*)?>[\s\S]*?<w:trPr>([\s\S]*?)<\/w:trPr>/.exec(row.split("<w:tc>")[0])?.[1] ?? "", name);
+    return tag !== undefined && attr(tag, "val") !== "0" && attr(tag, "val") !== "false";
+  };
+  const repeats = rowElements.map((row) => rowFlag(row, "tblHeader"));
+  const repeatedRows = repeats.includes(false) ? repeats.indexOf(false) : repeats.length;
   const merges: CellMerge[] = [];
   rowsXml.forEach((cells, row) =>
     cells.forEach((cell, col) => {
@@ -248,19 +292,25 @@ function readTable(xml: string): TableModel {
     rows: rowsXml.map((cells) => cells.map((cell) => elements(cell.replace(/<w:tcPr>[\s\S]*?<\/w:tcPr>/, ""), "p").map(readParagraph))),
   };
   if (merges.length > 0) table.merges = merges;
+  if (repeatedRows > 0) table.repeatedRows = repeatedRows;
   if (width && attr(width, "type") === "dxa") table.widthMm = twipsToMm(Number(attr(width, "w")));
   if (indent) table.indentMm = twipsToMm(Number(attr(indent, "w")));
   return table;
 }
 
-function readBlocks(body: string): Block[] {
+function readBlocks(body: string, appendix: ReadonlySet<string>): Block[] {
   const blocks: Block[] = [];
   const open = /<w:(tbl|p)(?=[\s>/])/g;
   let match: RegExpExecArray | null;
   while ((match = open.exec(body)) !== null) {
     const end = elementEnd(body, match.index, match[1]);
     const xml = body.slice(match.index, end);
-    blocks.push(match[1] === "tbl" ? readTable(xml) : readParagraph(xml));
+    const block = match[1] === "tbl" ? readTable(xml) : readParagraph(xml);
+    if (block.kind === "paragraph" && appendix.size > 0) {
+      const numPr = /<w:numPr>([\s\S]*?)<\/w:numPr>/.exec(xml)?.[1] ?? "";
+      if (appendix.has(`${attr(firstTag(numPr, "numId") ?? "", "val")}/${attr(firstTag(numPr, "ilvl") ?? "", "val") ?? "0"}`)) block.autoAppendix = true;
+    }
+    blocks.push(block);
     open.lastIndex = end;
   }
   return blocks;
@@ -285,7 +335,24 @@ function readPage(documentXml: string, headerXmls: readonly string[]): PageModel
 
 export function extractDocModel(parts: DocParts): DocModel {
   const body = /<w:body>([\s\S]*)<\/w:body>/.exec(parts.documentXml)?.[1] ?? "";
-  return { page: readPage(parts.documentXml, parts.headerXmls ?? []), blocks: readBlocks(body.replace(/<w:sectPr\b[\s\S]*?<\/w:sectPr>\s*$/, "")) };
+  const last = /<w:sectPr\b(?:(?!<w:sectPr\b)[\s\S])*?<\/w:sectPr>\s*$/.exec(body)?.[0];
+  const lastRestart = last === undefined ? undefined : restartOf(last);
+  // Chỉ bỏ sectPr cấp thân ở cuối; các sectPr nằm trong đoạn là ngắt phần và được giữ.
+  return { page: readPage(parts.documentXml, parts.headerXmls ?? []), blocks: readBlocks(last === undefined ? body : body.slice(0, body.length - last.length), appendixLevels(parts.documentXml)), ...(lastRestart === undefined ? {} : { lastRestart }) };
+}
+
+/** Các cấp danh sách có nhãn "Phụ lục %1", dạng "numId/ilvl"; đọc từ phần numbering nằm trong gói OOXML của thân. */
+function appendixLevels(packageXml: string): Set<string> {
+  const numbering = /<w:numbering\b[\s\S]*?<\/w:numbering>/.exec(packageXml)?.[0] ?? "";
+  const levels = new Map<string, string[]>();
+  for (const [, id, inner] of numbering.matchAll(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g)) {
+    levels.set(id, [...inner.matchAll(/<w:lvl\b[^>]*w:ilvl="(\d+)"[^>]*>([\s\S]*?)<\/w:lvl>/g)].filter((m) => /<w:lvlText\b[^>]*w:val="Phụ lục/iu.test(m[2])).map((m) => m[1]));
+  }
+  const out = new Set<string>();
+  for (const [, num, inner] of numbering.matchAll(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>([\s\S]*?)<\/w:num>/g)) {
+    for (const level of levels.get(/<w:abstractNumId\b[^>]*w:val="(\d+)"/.exec(inner)?.[1] ?? "") ?? []) out.add(`${num}/${level}`);
+  }
+  return out;
 }
 
 /** Chuỗi công khai của thể thức, giữ nguyên khi ẩn danh. */

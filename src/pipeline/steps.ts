@@ -41,14 +41,14 @@ export const pageStep: PipelineStep<FixAllContext> = {
   async plan(ctx) {
     if (!isPageSetupSupported()) return unsupported("Word chưa hỗ trợ thiết lập trang (cần Microsoft 365 bản 2507 trở lên).");
     const settings = toPageSetupSettings(ctx.values);
-    const { sections, mismatches } = await checkPageSetup(settings);
+    const { sections, landscape, mismatches } = await checkPageSetup(settings);
     const { top, bottom, left, right } = settings.marginsMm;
-    return pagePlan({ sections, mismatches, marginsText: `${vn(top)}/${vn(bottom)}/${vn(left)}/${vn(right)} mm` });
+    return pagePlan({ sections, landscape, mismatches, marginsText: `${vn(top)}/${vn(bottom)}/${vn(left)}/${vn(right)} mm` });
   },
   async run(ctx) {
     const settings = toPageSetupSettings(ctx.values);
     const result = await applyPageSetup(settings, { defaultFontName: ctx.profile.font.name });
-    const summary = summarizeApply(settings, result.sections, result.mismatches);
+    const summary = summarizeApply(settings, result.sections, result.mismatches, result.landscape);
     return { status: "done", kind: summary.kind, text: [summary.text, result.fontNote].filter(Boolean).join(" ") };
   },
 };

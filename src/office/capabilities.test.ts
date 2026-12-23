@@ -6,7 +6,7 @@ const supports = (...sets: string[]): IsSetSupported => (set, version) => sets.i
 
 describe("đánh giá tính năng theo bộ API", () => {
   it("Word đủ bộ API: mọi tính năng chạy, không cảnh báo", () => {
-    const all = supports("WordApi 1.1", "WordApi 1.3", "WordApi 1.6", "WordApiDesktop 1.1", "WordApiDesktop 1.3", "WordApiDesktop 1.4");
+    const all = supports("WordApi 1.1", "WordApi 1.3", "WordApi 1.4", "WordApi 1.6", "WordApiDesktop 1.1", "WordApiDesktop 1.3", "WordApiDesktop 1.4");
     for (const status of evaluateFeatures(all)) {
       expect(status.supported).toBe(true);
       expect(describeMissing(status)).toBe("");

@@ -1,4 +1,5 @@
 import type { StandardProfile } from "../standards/types";
+import { sectionOf } from "./documentModel";
 import { checkPage } from "./pageRules";
 import { checkParagraphs } from "./paragraphRules";
 import type { CheckDocument, Issue } from "./types";
@@ -16,7 +17,8 @@ function order(issue: Issue): number {
 }
 
 export function runChecks(doc: CheckDocument, profile: StandardProfile, extraRules: readonly Rule[] = []): Issue[] {
-  const pageIssues = doc.pages.flatMap((page, index) => checkPage(page, index + 1, profile));
+  const withTable = new Set((doc.tables ?? []).filter((table) => !table.bordersNone).map((table) => sectionOf(doc, table.firstParagraph)));
+  const pageIssues = doc.pages.flatMap((page, index) => checkPage(page, index + 1, profile, withTable.has(index)));
   const rest = [checkParagraphs, ...extraRules].flatMap((rule) => rule(doc, profile));
   return [...pageIssues, ...rest].sort((a, b) => order(a) - order(b));
 }

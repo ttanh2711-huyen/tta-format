@@ -10,6 +10,9 @@ import { checkCapitalization } from "./capitalization";
 import { checkMixedStandards } from "./mixedStandards";
 import { checkNoBreakSoHieu } from "./noBreakRules";
 import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
+import { checkAppendices } from "./appendixRules";
+import { checkTextColor } from "./colorRules";
+import { checkRepeatedHeader } from "./tableLayout";
 import { checkTableWidth } from "./tableRules";
 import { checkBasisOrder } from "./basisOrderRules";
 import { checkAbbreviations } from "./abbreviationRules";
@@ -37,7 +40,7 @@ export function headerFooterRules(profile: StandardProfile): Rule[] {
  * quyền). Tất cả là cảnh báo, không phải lỗi thể thức của chuẩn nên tách khỏi `headerFooterRules`.
  */
 export function advisoryRules(profile: StandardProfile): Rule[] {
-  const common = [checkNoBreakSoHieu, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth, checkFirstCitations, checkRepeatedCitations];
+  const common = [checkNoBreakSoHieu, checkSignatureKeepWithBody, checkPersonLists, checkTableWidth, checkRepeatedHeader, checkFirstCitations, checkRepeatedCitations];
   return profile.headerKind === "quocHieu" ? [...common, checkBasisOrder, checkEndMark] : [...common, checkCitationSymbols, checkAbbreviations];
 }
 
@@ -51,14 +54,14 @@ export interface RuleOptions {
 
 /** Thành phần còn thiếu và soát nội dung trước khi trình, dùng cho cả hai chuẩn. */
 export function reviewRules(options: RuleOptions = {}): Rule[] {
-  return [checkMissingComponents, checkPageNumber, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
+  return [checkMissingComponents, checkPageNumber, checkTextColor, checkAppendices, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
 }
 
 /**
  * Cách sửa đổi chữ trong nội dung theo suy đoán: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place"].includes(ruleId);
+export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix"].includes(ruleId);
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {

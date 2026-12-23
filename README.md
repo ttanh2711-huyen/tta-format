@@ -30,7 +30,9 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon bảy tab **Nhan
 - **Danh mục tài liệu ISO**: mã hiệu, lần ban hành, ngày hiệu lực, lịch rà soát, lịch sử sửa đổi.
 - **Trình duyệt**: theo dõi từng lần trình, lý do trả lại; bảng tiếp thu, giải trình ý kiến góp ý.
 - **Tính hạn theo ngày làm việc**, ngày nghỉ do người dùng nhập; dòng thông tin tài liệu ISO ở đầu trang; nhắc sao lưu các sổ.
-- Dấu chỉ mức độ khẩn, phụ lục, các thành phần bổ sung của văn bản Đảng.
+- Dấu chỉ mức độ khẩn, các thành phần bổ sung của văn bản Đảng.
+- **Phụ lục**: chèn phụ lục trang dọc hoặc trang ngang, đánh số trang riêng cho từng phụ lục; kiểm tra số thứ tự, tên, dòng kèm theo.
+- **Bảng biểu và màu chữ**: giữ nguyên trang ngang khi chỉnh lề, lặp hàng tiêu đề, không cắt đôi hàng, canh phải cột số; báo và sửa chữ không phải màu đen.
 - Hồ sơ cơ quan, preset, xuất và nhập cấu hình.
 
 ## Cài đặt và sử dụng

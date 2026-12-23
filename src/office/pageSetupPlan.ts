@@ -18,6 +18,27 @@ export interface PageSetupSettings {
   mirrorMargins: boolean;
 }
 
+/** Hướng, khổ và lề của một phần: phần đang để ngang thì giữ ngang, lề xoay theo trang. */
+export interface SectionTarget {
+  orientation: "Portrait" | "Landscape";
+  widthMm: number;
+  heightMm: number;
+  marginsMm: Record<MarginSide, number>;
+}
+
+const A4_MM = { width: 210, height: 297 };
+
+/** Trang ngang: xoay vùng trình bày của trang dọc 90 độ, cạnh đóng ghim (lề trái) thành cạnh trên. */
+export function rotateMargins(m: Record<MarginSide, number>): Record<MarginSide, number> {
+  return { top: m.left, right: m.top, bottom: m.right, left: m.bottom };
+}
+
+export function targetForSection(settings: PageSetupSettings, landscape: boolean): SectionTarget {
+  return landscape
+    ? { orientation: "Landscape", widthMm: A4_MM.height, heightMm: A4_MM.width, marginsMm: rotateMargins(settings.marginsMm) }
+    : { orientation: settings.orientation, widthMm: A4_MM.width, heightMm: A4_MM.height, marginsMm: settings.marginsMm };
+}
+
 export type PageSetupPlan = { ok: true; settings: PageSetupSettings } | { ok: false; errors: string[] };
 
 const SIDES: readonly MarginSide[] = ["top", "bottom", "left", "right"];
@@ -97,23 +118,23 @@ export interface PageSetupReadback {
 
 const TOLERANCE_MM = 0.1;
 const PAPER_TOLERANCE_MM = 0.5;
-const A4_MM = { width: 210, height: 297 };
 
-/** So giá trị đọc lại với kế hoạch; trả về danh sách chênh lệch bằng tiếng Việt, rỗng nếu khớp. */
+/** So giá trị đọc lại với kế hoạch (phần để ngang so với lề đã xoay); trả về danh sách chênh lệch bằng tiếng Việt, rỗng nếu khớp. */
 export function findPageSetupMismatches(expected: PageSetupSettings, actual: PageSetupReadback): string[] {
   const mismatches: string[] = [];
+  const target = targetForSection(expected, actual.widthPt > actual.heightPt);
   const check = (label: string, actualPt: number, expectedMm: number, toleranceMm: number) => {
     const actualMm = actualPt / mmToPt(1);
     if (!Number.isFinite(actualMm) || Math.abs(actualMm - expectedMm) > toleranceMm) {
       mismatches.push(`${label}: đọc lại ${vn(Math.round(actualMm * 100) / 100)} mm, mong đợi ${vn(expectedMm)} mm`);
     }
   };
-  check("chiều rộng khổ giấy", actual.widthPt, A4_MM.width, PAPER_TOLERANCE_MM);
-  check("chiều cao khổ giấy", actual.heightPt, A4_MM.height, PAPER_TOLERANCE_MM);
-  check("lề trên", actual.topPt, expected.marginsMm.top, TOLERANCE_MM);
-  check("lề dưới", actual.bottomPt, expected.marginsMm.bottom, TOLERANCE_MM);
-  check("lề trái", actual.leftPt, expected.marginsMm.left, TOLERANCE_MM);
-  check("lề phải", actual.rightPt, expected.marginsMm.right, TOLERANCE_MM);
+  check("chiều rộng khổ giấy", actual.widthPt, target.widthMm, PAPER_TOLERANCE_MM);
+  check("chiều cao khổ giấy", actual.heightPt, target.heightMm, PAPER_TOLERANCE_MM);
+  check("lề trên", actual.topPt, target.marginsMm.top, TOLERANCE_MM);
+  check("lề dưới", actual.bottomPt, target.marginsMm.bottom, TOLERANCE_MM);
+  check("lề trái", actual.leftPt, target.marginsMm.left, TOLERANCE_MM);
+  check("lề phải", actual.rightPt, target.marginsMm.right, TOLERANCE_MM);
   check("khoảng cách header", actual.headerDistancePt, expected.headerDistanceMm, TOLERANCE_MM);
   check("khoảng cách footer", actual.footerDistancePt, expected.footerDistanceMm, TOLERANCE_MM);
   if (actual.mirrorMargins !== expected.mirrorMargins) {
@@ -128,12 +149,14 @@ export interface ApplySummary {
 }
 
 /** Câu thông báo kết quả sau khi áp dụng và đọc lại. */
-export function summarizeApply(settings: PageSetupSettings, sections: number, mismatches: readonly string[]): ApplySummary {
+export function summarizeApply(settings: PageSetupSettings, sections: number, mismatches: readonly string[], landscape = 0): ApplySummary {
   const { top, bottom, left, right } = settings.marginsMm;
   const margins = `lề trên ${vn(top)}, dưới ${vn(bottom)}, trái ${vn(left)}, phải ${vn(right)} mm`;
   const described = settings.mirrorMargins ? `${margins}, bật lề đối xứng,` : margins;
   if (mismatches.length === 0) {
-    return { kind: "ok", text: `Đã thiết lập khổ A4, ${described} cho ${sections} phần.` };
+    const rotated = rotateMargins(settings.marginsMm);
+    const kept = landscape > 0 ? ` Giữ ${landscape} phần trang ngang, lề xoay theo trang: trên ${vn(rotated.top)}, dưới ${vn(rotated.bottom)}, trái ${vn(rotated.left)}, phải ${vn(rotated.right)} mm.` : "";
+    return { kind: "ok", text: `Đã thiết lập khổ A4, ${described} cho ${sections} phần.${kept}` };
   }
   return {
     kind: "warning",

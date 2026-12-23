@@ -78,7 +78,12 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Tính năng | Tự động | Word thật: Chính quyền | Word thật: Đảng | Ghi chú |
 | --- | --- | --- | --- | --- |
 | Dấu chỉ mức độ khẩn (khung viền đơn) | Có (golden) | [ ] | [ ] | Kích thước 30×8, 40×8, 20×8 mm (Chính quyền) |
-| Trang phụ lục, nhãn tự đánh số nối tiếp | Có (golden) | [ ] | [ ] | Chèn hai, ba phụ lục liên tiếp; Đảng: đánh số trang riêng đặt tay |
+| Trang phụ lục, nhãn tự đánh số nối tiếp | Có (golden) | [ ] | [ ] | Chèn hai, ba phụ lục liên tiếp |
+| Số trang riêng cho từng phụ lục | Có (tính thử công thức, Word giả lập) | [ ] | [ ] | **Thử trước tiên.** Văn bản 3 trang, hai phụ lục; xem ở File > Print: 2, 3, rồi 1, 2, rồi 1. Xoá một phụ lục, Kiểm tra văn bản phải báo |
+| Phụ lục trang ngang | Có (Word giả lập) | [ ] | [ ] | Phần thân vẫn dọc; nhãn phụ lục ở đầu trang ngang, không có dòng trống phía trên |
+| Chỉnh trang khi văn bản có trang ngang | Có (Word giả lập) | [ ] | [ ] | Thiết lập trang, Chỉnh toàn bộ, Sửa nhanh: trang ngang vẫn ngang, lề trên bằng lề trái của trang dọc |
+| Trình bày bảng: lặp tiêu đề, canh số, không cắt đôi hàng | Có (Word giả lập) | [ ] | [ ] | Bảng trên 15 hàng, có ô nhiều dòng ở cuối trang |
+| Chữ khác màu đen: báo và sửa | Có | [ ] | [ ] | Tô đỏ một cụm giữa đoạn và một ô trong bảng |
 | Phạm vi lưu hành, dự thảo, không phổ biến, thông tin liên hệ | Có (golden) | — | [ ] | |
 | Hồ sơ cơ quan: thêm, sửa, xoá, mặc định, dùng | Có | [ ] | [ ] | Đóng mở lại Word: hồ sơ còn |
 | Xuất, nhập cấu hình sang máy khác | Có (khứ hồi, từ chối file sai) | [ ] | [ ] | Gồm preset |
