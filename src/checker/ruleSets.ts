@@ -11,6 +11,9 @@ import { checkMixedStandards } from "./mixedStandards";
 import { checkNoBreakSoHieu } from "./noBreakRules";
 import { checkEndMark, checkKinhGuiList, checkPersonLists } from "./punctuationRules";
 import { checkAppendices } from "./appendixRules";
+import { checkHeadings } from "./headingRules";
+import { checkHeaderLines } from "./lineRules";
+import { checkTitleMarks } from "./titleMarks";
 import { checkTextColor } from "./colorRules";
 import { checkRepeatedHeader } from "./tableLayout";
 import { checkTableWidth } from "./tableRules";
@@ -31,7 +34,7 @@ import { isoDay } from "../settings/ngay";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
 export function headerFooterRules(profile: StandardProfile): Rule[] {
-  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkKinhGuiList, checkNd30Basis, checkNd30Structure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkBasisBlocks, checkPartyStructure, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
+  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkKinhGuiList, checkNd30Basis, checkNd30Structure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkBasisBlocks, checkPartyStructure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
 }
 
 /**
@@ -58,10 +61,10 @@ export function reviewRules(options: RuleOptions = {}): Rule[] {
 }
 
 /**
- * Cách sửa đổi chữ trong nội dung theo suy đoán: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
+ * Cách sửa theo suy đoán, hoặc đổi số mà nội dung có thể đang nhắc tới: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix"].includes(ruleId);
+export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line"].includes(ruleId);
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {

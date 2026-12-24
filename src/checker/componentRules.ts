@@ -56,7 +56,7 @@ function signCellsOf(doc: CheckDocument, noiNhan: CheckParagraph): CheckParagrap
 }
 
 /** Tên loại: dòng in hoa ngoài bảng, bắt đầu bằng một tên loại của chuẩn. */
-function typeTitle(doc: CheckDocument, profile: StandardProfile): CheckParagraph | undefined {
+export function typeTitle(doc: CheckDocument, profile: StandardProfile): CheckParagraph | undefined {
   const names = [...profile.docTypes.map((type) => type.name.toUpperCase()), "BẢN KIỂM ĐIỂM", "BẢN THOẢ THUẬN"];
   return doc.paragraphs.find((p) => {
     const text = textOf(p);
@@ -82,7 +82,9 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
 
   const title = typeTitle(doc, profile);
   const titleText = title ? textOf(title) : "";
-  const hasTitle = has((t) => matchTitle(t, profile.identifyingTitle) !== "no");
+  // Nhiều dòng gõ chung một đoạn (xuống dòng bằng Shift+Enter) thì tiêu đề chỉ là một phần chữ của đoạn.
+  const shows = (canonical: string): boolean => has((t) => matchTitle(t, canonical) !== "no" || t.includes(canonical));
+  const hasTitle = shows(profile.identifyingTitle);
   const hasSo = has((t) => SO.test(t));
   const hasDate = has((t) => DATE.test(t));
   const letter = filled.some((p) => VV.test(textOf(p)) || (!gov && p.inTable && VE_VIEC.test(textOf(p))));
@@ -91,7 +93,7 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
     add(first, "header", "Không thấy khối đầu văn bản (quốc hiệu hoặc tiêu đề, tên cơ quan, số, ngày tháng). Nếu đây là phụ lục hoặc văn bản ban hành kèm theo để ở tệp riêng thì bỏ qua.", source(gov ? "quocHieu" : "tieuDe"), "warning");
   } else {
     if (!hasTitle) add(first, "title", `Thiếu dòng "${profile.identifyingTitle}" ở đầu văn bản.`, source(gov ? "quocHieu" : "tieuDe"));
-    if (gov && !has((t) => matchTitle(t, TIEU_NGU) !== "no")) add(first, "tieuNgu", `Thiếu tiêu ngữ "${TIEU_NGU}".`, source("tieuNgu"));
+    if (gov && !shows(TIEU_NGU)) add(first, "tieuNgu", `Thiếu tiêu ngữ "${TIEU_NGU}".`, source("tieuNgu"));
     if (!hasSo && !startsWithAny(titleText, NO_NUMBER)) add(first, "so", `Thiếu số và ký hiệu văn bản (${gov ? '"Số: …/…"' : '"Số …-…/…"'}). Chưa có số thì vẫn phải có dòng này để điền khi phát hành.`, source(gov ? "so" : "soKyHieu"));
     if (!hasDate) add(first, "date", 'Thiếu địa danh và thời gian ban hành ("Địa danh, ngày … tháng … năm …").', source("diaDanhNgayThang"));
     if (!title && !letter) {

@@ -82,7 +82,7 @@ function agendaDoc(meeting: Meeting): OutlineLine[] {
     { text: `1. Thời gian: ${whenText(meeting)}` },
     { text: `2. Địa điểm: ${need(meeting.diaDiem, "địa điểm")}` },
     { text: `3. Chủ trì: ${need(meeting.chuTri, "người chủ trì")}` },
-    { text: "4. Nội dung chương trình:" },
+    { sub: "4. Nội dung chương trình" },
     { table },
     // Đoạn sau bảng: không có thì Word nhập bảng này với bảng của khối cuối.
     { text: meeting.luuY.trim() === "" ? "" : `Lưu ý: ${sentenceEnd(cleanText(meeting.luuY))}./.` },

@@ -132,7 +132,7 @@ describe("giấy tờ hành chính nhỏ của chuẩn Đảng", () => {
 
 describe("văn bản của chi bộ (T27)", () => {
   it("biên bản sinh hoạt chi bộ có các mục riêng, hai bên ký Thư ký và Chủ trì", () => {
-    expect(MINUTES_VARIANTS["bien-ban-sinh-hoat-chi-bo"]).toEqual(expect.arrayContaining(["Địa điểm:", "IV. Kết luận của đồng chí chủ trì:"]));
+    expect(MINUTES_VARIANTS["bien-ban-sinh-hoat-chi-bo"]).toEqual(expect.arrayContaining(["Địa điểm:", "IV. Kết luận của đồng chí chủ trì"]));
     expect(MINUTES_SIGNERS["bien-ban-sinh-hoat-chi-bo"]).toEqual(["Thư ký", "Chủ trì"]);
     const xml = buildMinutesBody("HD05_", MINUTES_VARIANTS["bien-ban-sinh-hoat-chi-bo"]);
     expect(xml).toContain("Biểu quyết thông qua nghị quyết");

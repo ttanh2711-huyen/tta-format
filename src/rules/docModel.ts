@@ -40,6 +40,10 @@ export interface ParagraphModel extends RunProps {
   /** Độ dài (mm) của các đường thẳng nổi neo trong đoạn. */
   floatingLinesMm?: number[];
   borderBottom?: boolean;
+  /** Phần chữ đậm ở đầu đoạn (tính từ đầu đoạn), chỉ ghi khi sau đó còn chữ không đậm; số thứ tự ở trước có thể không đậm. */
+  boldLead?: string;
+  /** Đoạn có hình vẽ không đọc được là đường thẳng (ảnh, nhóm hình, hộp chữ…). */
+  otherDrawing?: true;
   /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
   breakableSoHieu?: string[];
   /** "Keep with next": đoạn nằm cùng trang với đoạn liền sau (w:keepNext); chỉ ghi khi đoạn khai báo hoặc style có. */
@@ -180,6 +184,18 @@ function restartOf(sectPr: string): number | undefined {
   return start === undefined ? undefined : Number(start);
 }
 
+const VML_UNIT_MM: Record<string, number> = { pt: 25.4 / 72, in: 25.4, cm: 10, mm: 1, px: 25.4 / 96 };
+
+/** Độ dài (mm) của một đường thẳng vẽ bằng Shapes > Line (kiểu mới hoặc kiểu cũ của file .doc); undefined nếu là hình khác. */
+function lineLengthMm(drawing: string): number | undefined {
+  if (/<(?:wpg:wgp|wpc:wpc|v:group)\b/.test(drawing)) return undefined;
+  if (/prst="(?:line|straightConnector1)"/.test(drawing)) return round(Number(/<wp:extent\b[^>]*\bcx="(\d+)"/.exec(drawing)?.[1] ?? 0) * EMU_MM, 1);
+  const ends = /<v:line\b/.test(drawing) ? ["from", "to"].map((name) => new RegExp(`\\b${name}="(-?[\\d.]+)(pt|in|cm|mm|px)?,`).exec(drawing)) : [];
+  if (ends.length !== 2 || !ends[0] || !ends[1]) return undefined;
+  const at = (m: RegExpExecArray): number => Number(m[1]) * VML_UNIT_MM[m[2] ?? "px"];
+  return round(Math.abs(at(ends[1]) - at(ends[0])), 1);
+}
+
 export function readParagraph(raw: string): ParagraphModel {
   const xml = stripFallback(raw);
   const model: ParagraphModel = { kind: "paragraph", text: "" };
@@ -232,14 +248,15 @@ export function readParagraph(raw: string): ParagraphModel {
 
   if (/<w:pBdr>[\s\S]*?<w:bottom\b(?![^>]*w:val="(?:none|nil)")[^>]*>/.test(pPrOnly)) model.borderBottom = true;
 
-  const lines = [...xml.matchAll(/<wp:anchor\b[\s\S]*?<\/wp:anchor>/g)]
-    .filter((anchor) => /prst="line"/.test(anchor[0]))
-    .map((anchor) => round(Number(/<wp:extent\b[^>]*\bcx="(\d+)"/.exec(anchor[0])?.[1] ?? 0) * EMU_MM, 1));
+  const drawings = [...xml.matchAll(/<w:(drawing|pict|object)\b[\s\S]*?<\/w:\1>/g)].map((m) => lineLengthMm(m[0]));
+  const lines = drawings.filter((length): length is number => length !== undefined);
   if (lines.length > 0) model.floatingLinesMm = lines;
+  if (lines.length < drawings.length) model.otherDrawing = true;
 
   const runs = elements(xml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ""), "r");
   let text = "";
   let runProps: string | undefined;
+  const pieces: Array<{ text: string; bold: boolean }> = [];
   const colors = new Set<string>();
   for (const run of runs) {
     const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
@@ -249,15 +266,29 @@ export function readParagraph(raw: string): ParagraphModel {
     if (piece !== "" && runProps === undefined) runProps = rPr;
     const color = piece.trim() === "" ? undefined : readRunProps(rPr).color;
     if (color !== undefined && !isBlack(color)) colors.add(color);
+    if (piece !== "") pieces.push({ text: piece, bold: readRunProps(rPr).bold === true });
     text += piece;
   }
   // Gạch nối không ngắt đọc thành U+2011 để biết số hiệu nào còn gạch nối thường; các quy tắc khác đọc "-" như cũ.
   const breakable = breakableSoHieu(text);
   if (breakable.length > 0) model.breakableSoHieu = breakable;
   model.text = foldNoBreak(text);
+  const lead = boldLeadOf(pieces);
+  if (lead !== undefined) model.boldLead = foldNoBreak(lead);
   Object.assign(model, readRunProps(runProps ?? markRPr));
   if (colors.size > 0) model.textColors = [...colors];
   return model;
+}
+
+function boldLeadOf(pieces: ReadonlyArray<{ text: string; bold: boolean }>): string | undefined {
+  let lead = "";
+  let seen = false;
+  for (const { text, bold } of pieces) {
+    if (bold) seen = true;
+    else if (text.trim() !== "" && (seen || !/^\s*(?:(?:\d{1,2}\.)+|[IVXLC]+[.-])\s*$/u.test(lead + text))) return seen ? lead : undefined;
+    lead += text;
+  }
+  return undefined;
 }
 
 function readTable(xml: string): TableModel {

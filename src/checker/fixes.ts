@@ -1,6 +1,6 @@
 import { parseAppendixLabel } from "../ooxml/appendixLabel";
 import { sectionOf } from "./documentModel";
-import type { CheckDocument, Fix } from "./types";
+import type { CheckDocument, CheckParagraph, Fix } from "./types";
 
 /** Sửa chỉ định dạng, không đổi chữ: được phép chạy tự động trong "Chỉnh toàn bộ". */
 export function isFormatOnly(fix: Fix): boolean {
@@ -15,27 +15,33 @@ export function fixIndex(fix: Fix): number | undefined {
   return fix.kind === "page" || fix.kind === "pageNumber" ? undefined : fix.index;
 }
 
+/** Thêm một đoạn ngay sau đoạn `index`, cùng ô bảng (nếu có); chỉ số các đoạn, bảng, phần đứng sau được dồn như trong Word. */
+function insertParagraph(doc: CheckDocument, index: number, make: (after: CheckParagraph) => Omit<CheckParagraph, "index">): CheckDocument {
+  const shift = (i: number): number => (i > index ? i + 1 : i);
+  return {
+    ...doc,
+    paragraphs: doc.paragraphs.flatMap((p) => (p.index === index ? [p, { ...make(p), index: index + 1 }] : [{ ...p, index: shift(p.index) }])),
+    ...(doc.tables ? { tables: doc.tables.map((table) => ({ ...table, firstParagraph: shift(table.firstParagraph) })) } : {}),
+    ...(doc.sections ? { sections: doc.sections.map((section) => ({ ...section, first: shift(section.first), last: section.last >= index ? section.last + 1 : section.last })) } : {}),
+  };
+}
+
 /**
  * Áp một cách sửa lên bản sao của tài liệu kiểm tra: chỉ đoạn có chỉ số `fix.index` (hoặc phần `fix.section`) thay đổi. Dùng để xem
  * trước và để kiểm tra lại sau khi sửa mà không cần gọi Word.
  */
 export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
   if (fix.kind === "insertAfter") {
-    // Đoạn mới nằm cùng ô bảng (nếu có) với đoạn đứng trước; các đoạn sau được dồn chỉ số như trong Word.
-    const paragraphs: CheckDocument["paragraphs"] = [];
-    for (const p of doc.paragraphs) {
-      if (p.index > fix.index) paragraphs.push({ ...p, index: p.index + 1 });
-      else paragraphs.push(p);
-      if (p.index === fix.index) {
-        paragraphs.push({
-          index: p.index + 1,
-          inTable: p.inTable,
-          table: p.table,
-          resolved: { kind: "paragraph", text: fix.text, align: fix.align, sizePt: fix.sizePt, bold: fix.bold ?? false, italic: fix.italic ?? false },
-        });
-      }
-    }
-    return { ...doc, paragraphs };
+    return insertParagraph(doc, fix.index, (p) => ({ inTable: p.inTable, table: p.table, resolved: { kind: "paragraph", text: fix.text, align: fix.align, sizePt: fix.sizePt, bold: fix.bold ?? false, italic: fix.italic ?? false } }));
+  }
+  if (fix.kind === "split") {
+    const target = doc.paragraphs.find((p) => p.index === fix.index);
+    const at = target?.resolved.text.indexOf(fix.find) ?? -1;
+    if (!target || at < 0) return doc;
+    const { text } = target.resolved;
+    // Chữ sau tiêu đề giữ định dạng của nó: phần nội dung không đậm.
+    const next = insertParagraph(doc, fix.index, (p) => ({ ...p, resolved: { ...p.resolved, text: text.slice(at + fix.find.length), bold: false, boldLead: undefined } }));
+    return { ...next, paragraphs: next.paragraphs.map((p) => (p.index === fix.index ? { ...p, resolved: { ...p.resolved, text: text.slice(0, at) + fix.replacement, boldLead: undefined } } : p)) };
   }
   if (fix.kind === "fitTable") {
     const page = doc.pages[sectionOf(doc, fix.index) ?? 0];
