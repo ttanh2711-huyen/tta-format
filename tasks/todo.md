@@ -781,6 +781,7 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 ### T37: Số thứ tự đề mục, khoản có tiêu đề, đường kẻ khối đầu (1.0.33)
 - [x] Nhận Phần, Chương, Mục, Tiểu mục, Điều gõ tay; kiểu số, thứ tự, dòng riêng, canh giữa, đậm, in hoa, thiếu tên (`src/checker/headingRules.ts`)
 - [x] Khoản có tiêu đề in đậm, chuẩn Chính quyền
+- [x] Tiêu đề đứng riêng một dòng, không có dấu cuối, cả hai chuẩn (`src/checker/titleMarks.ts`); các khung nội dung của add-in trình bày theo cách này
 - [x] Đường kẻ khối đầu: thiếu, sai độ dài (`src/checker/lineRules.ts`); đọc thêm đường kẻ kiểu cũ và hình lạ (`src/rules/docModel.ts`)
 - [ ] Bạn thử trên văn bản thật (hai dòng mới ở mục 4 của `docs/test-matrix.md`)
 

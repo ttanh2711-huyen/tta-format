@@ -36,7 +36,7 @@ const WORDS: Record<HeadingKind, string> = { phan: "Phần", chuong: "Chương",
 const ORDINALS: Record<string, number> = { nhất: 1, hai: 2, ba: 3, tư: 4, bốn: 4, năm: 5, sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9, mười: 10 };
 const HEADING = /^(Phần|PHẦN|Chương|CHƯƠNG|Mục|MỤC|Tiểu mục|TIỂU MỤC|Điều|ĐIỀU)\s+(?:(?:thứ|THỨ)\s+(\p{L}+)|([IVXLC]+)|(\d{1,3})([a-zđ]?))(?![\p{L}\d/])\s*([.:–-]?)\s*(.*)$/u;
 /** Dòng mục lục: có dấu dẫn hoặc số trang sau dấu tab. */
-const CONTENTS_LINE = /\.{4,}|…{2,}|\t\s*\d+\s*$/u;
+export const CONTENTS_LINE = /\.{4,}|…{2,}|\t\s*\d+\s*$/u;
 const ATTACHED = /^\(?\s*(?:ban hành\s+)?(?:kèm|đính kèm)\s+theo(?!\p{L})/iu;
 /** Đầu một phụ lục hoặc một biểu mẫu ("Mẫu số 02"). */
 const APPENDIX = /^(?:phụ\s+lục(?!\p{L})|mẫu\s+(?:số\s*:?\s*)?\d)/iu;
@@ -44,11 +44,11 @@ const APPENDIX = /^(?:phụ\s+lục(?!\p{L})|mẫu\s+(?:số\s*:?\s*)?\d)/iu;
 const CITES = /^(?:của|Luật|Bộ luật|Pháp lệnh|Nghị|Thông tư|Quyết định|Hướng dẫn|Quy|Điều lệ|Hiến pháp)(?!\p{L})/u;
 const CLAUSE = /^(\d{1,2})\.\s+(?=\p{Lu})/u;
 /** Đề mục, tên khoản dài hơn mức này là câu văn. */
-const TITLE_MAX = 200;
-const CLAUSE_TITLE_MAX = 120;
+export const TITLE_MAX = 200;
+export const CLAUSE_TITLE_MAX = 120;
 
-const textOf = (p: CheckParagraph): string => p.resolved.text.replace(/\u00a0/g, " ").trim();
-const isUpper = (text: string): boolean => /\p{L}/u.test(text) && text === text.toUpperCase();
+export const textOf = (p: CheckParagraph): string => p.resolved.text.replace(/\u00a0/g, " ").trim();
+export const isUpper = (text: string): boolean => /\p{L}/u.test(text) && text === text.toUpperCase();
 
 function kindOf(word: string): HeadingKind {
   const lower = word.toLowerCase();
@@ -76,7 +76,7 @@ function parseHeading(p: CheckParagraph): Omit<Heading, "scope"> | undefined {
 }
 
 /** Đoạn nằm trong phần trích nguyên văn nhiều đoạn (“Điều 5. … ”) của văn bản sửa đổi: đề mục ở đó thuộc văn bản khác. */
-function quotedParagraphs(doc: CheckDocument): Set<number> {
+export function quotedParagraphs(doc: CheckDocument): Set<number> {
   const inside = new Set<number>();
   const list = doc.paragraphs;
   for (let i = 0; i < list.length; i += 1) {
@@ -110,7 +110,7 @@ export function findHeadings(doc: CheckDocument, profile: StandardProfile): Head
 const nextFilled = (doc: CheckDocument, at: CheckParagraph): CheckParagraph | undefined => doc.paragraphs.find((p) => p.index > at.index && (p.inTable || textOf(p) !== ""));
 
 /** Tên của Phần, Chương, Mục: dòng ngay dưới nhãn, in hoa hoặc trông như tiêu đề (canh giữa, đậm, không phải câu). */
-function titleOf(doc: CheckDocument, heading: Heading, headings: ReadonlySet<number>): CheckParagraph | undefined {
+export function titleOf(doc: CheckDocument, heading: Heading, headings: ReadonlySet<number>): CheckParagraph | undefined {
   const next = nextFilled(doc, heading.p);
   if (!next || next.inTable || headings.has(next.index)) return undefined;
   const text = textOf(next);
@@ -143,7 +143,7 @@ export function headingRoles(doc: CheckDocument, profile: StandardProfile): Map<
   const headings = findHeadings(doc, profile);
   const indexes = new Set(headings.map(({ p }) => p.index));
   const roles = new Map<number, "center" | "title">();
-  if (profile.headerKind === "quocHieu") for (const p of clauseTitles(doc)) roles.set(p.index, "title");
+  for (const p of clauseTitles(doc)) roles.set(p.index, "title");
   for (const heading of headings) {
     if (heading.kind === "dieu") {
       if (textOf(heading.p).length <= CLAUSE_TITLE_MAX) roles.set(heading.p.index, "title");

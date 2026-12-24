@@ -119,16 +119,9 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
         rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
       } else if (fix.kind === "edits") {
         applied += 1;
-      } else if (fix.kind === "insertAfter") {
-        const added = paragraph.insertParagraph(fix.text, "After");
-        added.alignment = fix.align === "center" ? "Centered" : "Left";
-        added.firstLineIndent = 0;
-        added.font.name = "Times New Roman";
-        added.font.bold = fix.bold ?? false;
-        added.font.italic = fix.italic ?? false;
-        added.font.underline = "None";
-        if (fix.sizePt !== undefined) added.font.size = fix.sizePt;
-        applied += 1;
+      } else if (fix.kind === "insertAfter" || fix.kind === "split") {
+        // Cách sửa làm lệch chỉ số các đoạn sau: chạy sau cùng, xem `addParagraphs`.
+        return;
       } else {
         const found = searches[i];
         if (found && found.items.length > 0) {
@@ -159,8 +152,55 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
 
     for (const { paragraph, pt } of exact) await rewriteWithExact(context, [paragraph], pt);
     applied += await rewriteParagraphsOoxml(context, rewrites, skipped);
+    applied += await addParagraphs(context, fixes, skipped);
     return { applied, skipped };
   });
+}
+
+/**
+ * Thêm đoạn, tách đoạn: chạy sau mọi cách sửa khác vì các cách đó tìm đoạn theo chỉ số; đi từ cuối văn bản lên để chỗ chưa xử lý không
+ * bị lệch. Trả về số cách sửa đã áp.
+ */
+async function addParagraphs(context: Word.RequestContext, fixes: readonly Fix[], skipped: string[]): Promise<number> {
+  const items = fixes.flatMap((fix) => (fix.kind === "insertAfter" || fix.kind === "split" ? [fix] : [])).sort((a, b) => b.index - a.index);
+  if (items.length === 0) return 0;
+  const fresh = context.document.body.paragraphs;
+  fresh.load("items/text");
+  await context.sync();
+  const found = items.map((fix) => {
+    const paragraph = fresh.items[fix.index];
+    if (!paragraph || fix.kind !== "split") return undefined;
+    const matches = paragraph.search(fix.find, { matchCase: true });
+    matches.load("items");
+    return matches;
+  });
+  await context.sync();
+  let done = 0;
+  items.forEach((fix, i) => {
+    const paragraph = fresh.items[fix.index];
+    if (!paragraph) return; // Đã ghi lý do ở vòng chính.
+    if (fix.kind === "split") {
+      const match = found[i]?.items[0];
+      if (!match) {
+        skipped.push(`${fix.label}: không tìm thấy chữ cần sửa (có thể đã được sửa)`);
+        return;
+      }
+      // Ký tự xuống dòng trong insertText tạo đoạn mới, giữ định dạng đoạn; chữ đứng sau giữ định dạng chữ của nó.
+      match.insertText(`${fix.replacement}\n`, "Replace");
+    } else {
+      const added = paragraph.insertParagraph(fix.text, "After");
+      added.alignment = fix.align === "center" ? "Centered" : "Left";
+      added.firstLineIndent = 0;
+      added.font.name = "Times New Roman";
+      added.font.bold = fix.bold ?? false;
+      added.font.italic = fix.italic ?? false;
+      added.font.underline = "None";
+      if (fix.sizePt !== undefined) added.font.size = fix.sizePt;
+    }
+    done += 1;
+  });
+  await context.sync();
+  return done;
 }
 
 const NO_BREAK_UNCHANGED = 'không đổi được tự động (số hiệu bị chia qua nhiều đoạn chữ định dạng khác nhau); bôi đen dấu "-" rồi bấm Ctrl+Shift+-';

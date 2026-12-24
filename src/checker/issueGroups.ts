@@ -122,6 +122,8 @@ const TITLES: Readonly<Record<string, string>> = {
   "structure.title.upper": "Tên Phần, Chương, Mục in hoa",
   "structure.title.format": "Tên Phần, Chương, Mục: đậm, đứng, cỡ chữ",
   "structure.khoan.title": "Khoản có tiêu đề in đậm",
+  "structure.title.mark": "Tiêu đề có dấu ở cuối dòng",
+  "structure.title.line": "Tiêu đề chưa đứng riêng một dòng",
   "header.line.tieuNgu": "Đường kẻ dưới tiêu ngữ",
   "header.line.coQuan": "Đường kẻ dưới tên cơ quan ban hành",
   "header.line.trichYeu": "Đường kẻ dưới trích yếu",

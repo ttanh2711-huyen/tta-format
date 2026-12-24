@@ -40,6 +40,8 @@ export interface ParagraphModel extends RunProps {
   /** Độ dài (mm) của các đường thẳng nổi neo trong đoạn. */
   floatingLinesMm?: number[];
   borderBottom?: boolean;
+  /** Phần chữ đậm ở đầu đoạn (tính từ đầu đoạn), chỉ ghi khi sau đó còn chữ không đậm; số thứ tự ở trước có thể không đậm. */
+  boldLead?: string;
   /** Đoạn có hình vẽ không đọc được là đường thẳng (ảnh, nhóm hình, hộp chữ…). */
   otherDrawing?: true;
   /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
@@ -254,6 +256,7 @@ export function readParagraph(raw: string): ParagraphModel {
   const runs = elements(xml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ""), "r");
   let text = "";
   let runProps: string | undefined;
+  const pieces: Array<{ text: string; bold: boolean }> = [];
   const colors = new Set<string>();
   for (const run of runs) {
     const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
@@ -263,15 +266,29 @@ export function readParagraph(raw: string): ParagraphModel {
     if (piece !== "" && runProps === undefined) runProps = rPr;
     const color = piece.trim() === "" ? undefined : readRunProps(rPr).color;
     if (color !== undefined && !isBlack(color)) colors.add(color);
+    if (piece !== "") pieces.push({ text: piece, bold: readRunProps(rPr).bold === true });
     text += piece;
   }
   // Gạch nối không ngắt đọc thành U+2011 để biết số hiệu nào còn gạch nối thường; các quy tắc khác đọc "-" như cũ.
   const breakable = breakableSoHieu(text);
   if (breakable.length > 0) model.breakableSoHieu = breakable;
   model.text = foldNoBreak(text);
+  const lead = boldLeadOf(pieces);
+  if (lead !== undefined) model.boldLead = foldNoBreak(lead);
   Object.assign(model, readRunProps(runProps ?? markRPr));
   if (colors.size > 0) model.textColors = [...colors];
   return model;
+}
+
+function boldLeadOf(pieces: ReadonlyArray<{ text: string; bold: boolean }>): string | undefined {
+  let lead = "";
+  let seen = false;
+  for (const { text, bold } of pieces) {
+    if (bold) seen = true;
+    else if (text.trim() !== "" && (seen || !/^\s*(?:(?:\d{1,2}\.)+|[IVXLC]+[.-])\s*$/u.test(lead + text))) return seen ? lead : undefined;
+    lead += text;
+  }
+  return undefined;
 }
 
 function readTable(xml: string): TableModel {

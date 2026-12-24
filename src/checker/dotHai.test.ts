@@ -16,6 +16,7 @@ import { checkHeadings } from "./headingRules";
 import { groupTitle } from "./issueGroups";
 import { checkHeaderLines } from "./lineRules";
 import { needsReview } from "./ruleSets";
+import { checkTitleMarks } from "./titleMarks";
 import type { CheckDocument, Issue, PageInfo } from "./types";
 
 /** Số và cách trình bày Phần, Chương, Mục, Điều, khoản có tiêu đề; đường kẻ ở khối đầu. Tài liệu dựng từ OOXML, chữ gõ tay, không style. */
@@ -113,6 +114,72 @@ describe("Phần, Chương, Mục, Điều gõ tay", () => {
   });
 });
 
+describe("tiêu đề không có dấu cuối, đứng riêng một dòng", () => {
+  const marks = (body: string, profile: StandardProfile = ND30): Issue[] => checkTitleMarks(read(body), profile);
+  const texts = (doc: CheckDocument): string[] => doc.paragraphs.map((x) => x.resolved.text);
+  const LONG = "Trong tháng, cơ quan đã ban hành các văn bản chỉ đạo theo kế hoạch.";
+  /** Đoạn có phần đầu đậm, phần sau chữ thường. */
+  const runIn = (lead: string, rest: string, before = ""): string =>
+    `<w:p><w:pPr><w:jc w:val="both"/></w:pPr>${before === "" ? "" : `<w:r><w:t xml:space="preserve">${before}</w:t></w:r>`}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${lead}</w:t></w:r><w:r><w:t xml:space="preserve">${rest}</w:t></w:r></w:p>`;
+
+  it("bỏ dấu cuối của đề mục I., 1., 1.1., Điều và tên Chương ở cả hai chuẩn", () => {
+    const body = p("I. KẾT QUẢ THỰC HIỆN:", { b: true }) + p("1. Công tác chỉ đạo:", { b: true }) + p("1.1. Ban hành văn bản.", { b: true }) + THAN + p("2. Về tuyên truyền:") + THAN + p("II- Nhiệm vụ:") + THAN + h("Chương I") + h("QUY ĐỊNH CHUNG.") + p("Điều 1. Phạm vi điều chỉnh:", { b: true }) + THAN;
+    for (const profile of [ND30, HD05]) {
+      const issues = marks(body, profile);
+      expect(issues.map((x) => [x.ruleId, x.severity])).toEqual(Array(7).fill(["structure.title.mark", "warning"]));
+      const after = fixed(read(body), issues);
+      expect(texts(after)).toEqual(["I. KẾT QUẢ THỰC HIỆN", "1. Công tác chỉ đạo", "1.1. Ban hành văn bản", texts(after)[3], "2. Về tuyên truyền", texts(after)[3], "II- Nhiệm vụ", texts(after)[3], "Chương I", "QUY ĐỊNH CHUNG", "Điều 1. Phạm vi điều chỉnh", texts(after)[3]]);
+      expect(checkTitleMarks(after, profile)).toEqual([]);
+      // Bỏ dấu xong không bị nhắc thêm dấu chấm trở lại.
+      expect(ids(runChecks(after, profile, [])).filter((id) => id === "paragraph.endsWithPeriod")).toEqual([]);
+    }
+  });
+
+  it("giữ dấu của câu dẫn, câu văn, biểu mẫu chưa điền và danh sách", () => {
+    const keep = [
+      p("1. Các đơn vị thực hiện nhiệm vụ sau:", { b: true }) + p("a) Phòng chuyên môn") + THAN,
+      p("Điều 2.", { b: true }) + THAN,
+      p("1. Hồ sơ gồm:") + p("- Tờ trình;") + THAN,
+      p("1. Phòng Quản lý đê điều:") + p("- Theo dõi, đôn đốc.") + THAN,
+      p("1. Quyết định này có hiệu lực kể từ ngày ký.") + THAN,
+      p("1. Họ và tên:", { b: true }) + p("2. Chức vụ:", { b: true }),
+      p("Điều 2. Quyết định này có hiệu lực kể từ ngày ký.", { b: true }) + p("Điều 3. Tổ chức thực hiện", { b: true }) + THAN,
+      p("1. Quyết định này có hiệu lực kể từ ngày ký./.", { b: true }) + THAN,
+    ];
+    for (const body of keep) expect(marks(body)).toEqual([]);
+  });
+
+  it("nội dung viết liền sau tiêu đề đậm: tách xuống dòng dưới, bỏ dấu, phần nội dung vẫn chữ thường", () => {
+    for (const body of [runIn("1. Công tác chỉ đạo:", ` ${LONG}`), runIn("Công tác chỉ đạo: ", LONG, "1. "), runIn("1. Công tác chỉ đạo", `: ${LONG}`), runIn("1. Công tác chỉ đạo.", ` ${LONG}`)]) {
+      const doc = read(body + THAN);
+      const issues = checkTitleMarks(doc, ND30);
+      expect(ids(issues)).toEqual(["structure.title.line"]);
+      const after = fixed(doc, issues);
+      expect(texts(after).slice(0, 2)).toEqual(["1. Công tác chỉ đạo", LONG]);
+      expect(after.paragraphs.map((x) => x.index)).toEqual([0, 1, 2]);
+      expect(after.paragraphs[1].resolved.bold).toBe(false);
+      expect(checkTitleMarks(after, ND30)).toEqual([]);
+    }
+    expect(marks(runIn("1. Công tác chỉ đạo:", ` ${LONG}`), HD05)[0].reference).toContain("không buộc");
+  });
+
+  it("nhãn điền thông tin, chữ đậm giữa câu, dòng ngắn không bị tách", () => {
+    for (const body of [runIn("1. Thời gian:", ` ${LONG}`), runIn("2. Kinh phí:", " 10 triệu đồng.") + THAN, runIn("1. Giao phòng chuyên môn", ` ${LONG}`), runIn("Lưu ý:", ` ${LONG}`), p(`1. Công tác chỉ đạo: ${LONG}`)]) expect(marks(body)).toEqual([]);
+  });
+
+  it("nhiều chỗ tách trong một lượt: sửa từ dưới lên; Sửa nhanh bỏ qua vì cần xem trước", () => {
+    const body = runIn("1. Công tác chỉ đạo:", ` ${LONG}`) + runIn("2. Công tác tuyên truyền:", ` ${LONG}`) + p("3. Về kinh phí:") + THAN;
+    const check = (doc: CheckDocument): Issue[] => checkTitleMarks(doc, ND30);
+    const plan = planFixes(check(read(body)));
+    expect(plan.fixes.map((fix) => [fix.kind, "index" in fix && fix.index])).toEqual([["edits", 2], ["split", 1], ["split", 0]]);
+    expect(planFixes(check(read(body)), { skipRule: needsReview }).fixes).toEqual([]);
+    expect(planFixes(check(read(body)), { includeText: false }).fixes).toEqual([]);
+    const done = simulateFixAll(read(body), check);
+    expect(texts(done.doc).slice(0, 5)).toEqual(["1. Công tác chỉ đạo", LONG, "2. Công tác tuyên truyền", LONG, "3. Về kinh phí"]);
+    expect(done.remaining).toEqual([]);
+  });
+});
+
 describe("khoản có tiêu đề", () => {
   it("chuẩn Chính quyền: tiêu đề khoản một dòng riêng phải đậm; chuẩn Đảng không quy định", () => {
     const body = p("1. Công tác chỉ đạo") + THAN + p("2. Kết quả thực hiện", { b: true }) + p("a) Về đê điều") + THAN;
@@ -205,5 +272,5 @@ describe("đường kẻ khối đầu", () => {
 });
 
 it("mọi quy tắc mới có tên nhóm riêng", () => {
-  for (const id of ["structure.heading.number", "structure.heading.order", "structure.heading.case", "structure.heading.line", "structure.heading.center", "structure.heading.format", "structure.heading.title", "structure.title.center", "structure.title.upper", "structure.title.format", "structure.dieu.dot", "structure.khoan.title", "header.line.tieuNgu", "header.line.coQuan", "header.line.trichYeu", "header.line.tieuDe"]) expect(groupTitle(id, [])).toMatch(/^(?:Đường kẻ|Từ|Tên|Phần|Khoản|Kiểu số|Thứ tự|Dấu chấm)/);
+  for (const id of ["structure.heading.number", "structure.heading.order", "structure.heading.case", "structure.heading.line", "structure.heading.center", "structure.heading.format", "structure.heading.title", "structure.title.mark", "structure.title.line", "structure.title.center", "structure.title.upper", "structure.title.format", "structure.dieu.dot", "structure.khoan.title", "header.line.tieuNgu", "header.line.coQuan", "header.line.trichYeu", "header.line.tieuDe"]) expect(groupTitle(id, [])).toMatch(/^(?:Đường kẻ|Từ|Tên|Tiêu đề|Phần|Khoản|Kiểu số|Thứ tự|Dấu chấm)/);
 });

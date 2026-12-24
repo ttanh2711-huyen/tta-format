@@ -97,6 +97,7 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Tài liệu ISO: ban hành lại, rà soát, ghi đầu trang | Có (trừ ghi đầu trang) | [ ] | [ ] | Mở đúng tệp rồi mới ghi đầu trang |
 | Văn bản gõ tay có Chương, Mục, Điều: báo kiểu số, thứ tự, canh giữa, in hoa; bấm Sửa | Có (tài liệu dựng từ OOXML) | [ ] | [ ] | Thử một quy chế cũ không dùng add-in; câu văn mở đầu "Điều 5 Nghị định này…" không bị báo |
 | Đường kẻ dưới tiêu ngữ, tên cơ quan, trích yếu: thiếu, quá ngắn, quá dài | Có (đường kẻ kiểu mới và kiểu cũ) | [ ] | [ ] | Thử văn bản có đường kẻ vẽ tay bằng Shapes và tệp .doc cũ; đường kẻ đang đúng không bị báo |
+| Tiêu đề không có dấu cuối (`structure.title.mark`), nội dung viết liền sau tiêu đề đậm (`structure.title.line`) | Có (mô hình, Word giả lập); tách đoạn chưa chạy trong Word | [ ] | [ ] | Gõ "1. **Công tác chỉ đạo:** Trong tháng…" (câu dài), bấm Sửa: tiêu đề một dòng, đậm, không dấu; nội dung thành đoạn mới, chữ thường, giữ thụt dòng; Ctrl+Z trả lại như cũ |
 
 ## 5. Trợ năng và xử lý lỗi
 

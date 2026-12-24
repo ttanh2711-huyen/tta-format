@@ -62,7 +62,7 @@ export function styleNameOf(styleId: string, table: StyleTable): string | undefi
 
 const LINE_KEYS = ["lineMultiple", "lineExactPt", "lineAtLeastPt"] as const;
 /** Các khoá thuộc về chính đoạn, không phải định dạng kế thừa. */
-const OWN_KEYS = new Set(["kind", "text", "styleId", "floatingLinesMm", "borderBottom", "otherDrawing", "textColors", "sectionEnd", "autoAppendix"]);
+const OWN_KEYS = new Set(["kind", "text", "styleId", "floatingLinesMm", "borderBottom", "otherDrawing", "textColors", "sectionEnd", "autoAppendix", "boldLead"]);
 
 /** Gộp `over` lên `base`: khoá nào `over` có thì thắng; quy tắc giãn dòng là một nhóm loại trừ nhau. */
 function merge(base: ParagraphModel, over: ParagraphModel): ParagraphModel {
@@ -93,5 +93,5 @@ export function resolveParagraph(paragraph: ParagraphModel, table: StyleTable): 
   let effective: ParagraphModel = table.defaults;
   for (const entry of chainOf(paragraph.styleId, table)) effective = merge(effective, entry.props);
   effective = merge(effective, paragraph);
-  return { ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom, breakableSoHieu: paragraph.breakableSoHieu, keepNext: effective.keepNext, ...(paragraph.textColors ? { textColors: paragraph.textColors } : {}), ...(paragraph.sectionEnd ? { sectionEnd: paragraph.sectionEnd } : {}), ...(paragraph.autoAppendix ? { autoAppendix: true } : {}), ...(paragraph.otherDrawing ? { otherDrawing: true } : {}) } as ParagraphModel;
+  return { ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom, breakableSoHieu: paragraph.breakableSoHieu, keepNext: effective.keepNext, ...(paragraph.textColors ? { textColors: paragraph.textColors } : {}), ...(paragraph.sectionEnd ? { sectionEnd: paragraph.sectionEnd } : {}), ...(paragraph.autoAppendix ? { autoAppendix: true } : {}), ...(paragraph.otherDrawing ? { otherDrawing: true } : {}), ...(paragraph.boldLead ? { boldLead: paragraph.boldLead } : {}) } as ParagraphModel;
 }

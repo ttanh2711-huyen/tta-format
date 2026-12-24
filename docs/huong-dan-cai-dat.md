@@ -106,6 +106,9 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - Số nhảy cóc, trùng, hoặc Điều quay về 1 ở Chương mới. Add-in chỉ nhắc, không tự đổi số, vì chỗ viện dẫn trong nội dung cũng phải đổi theo.
   - Đề mục chưa canh giữa, chưa đậm, tên chưa in hoa, tên viết liền số, thiếu tên. Văn bản Đảng không bắt buộc có tên.
   - Khoản có tiêu đề ("1. Phạm vi" đứng riêng một dòng) chưa đậm. Chỉ áp dụng với văn bản chính quyền, và **Sửa nhanh** không tự in đậm: bấm **Sửa** ở từng chỗ.
+  - Tiêu đề đứng riêng một dòng (I., 1., 1.1., Điều, tên Chương) còn dấu ":" hoặc "." ở cuối. Bấm **Sửa** để bỏ dấu. Câu dẫn ("… như sau:", "… gồm:") và câu văn thì giữ dấu.
+  - Tiêu đề đậm có nội dung viết liền sau ("1. **Công tác chỉ đạo:** Trong tháng…"). Bấm **Sửa** để đưa nội dung xuống dòng dưới và bỏ dấu.
+  - Hai mục trên áp dụng cho cả hai chuẩn, chỉ là cảnh báo; **Sửa nhanh** bỏ qua vì add-in có thể nhận nhầm câu văn là tiêu đề.
   - Số do Word tự đánh thì add-in không đọc được nên không xét thứ tự.
 - **Đường kẻ ở khối đầu** (khi kiểm tra): báo thiếu hoặc sai độ dài. Văn bản chính quyền xét dưới tiêu ngữ, tên cơ quan ban hành, trích yếu; văn bản Đảng xét dưới "ĐẢNG CỘNG SẢN VIỆT NAM". Cách sửa: tab Khối, mục **Sửa khối đầu**, hoặc tự vẽ bằng Insert > Shapes > Line. Khối đầu không đặt trong bảng thì không xét.
 - **Sổ văn bản đến** (tab Theo dõi, mục Sổ văn bản): nhập văn bản đến, thời hạn, tiến độ; xuất sổ đăng ký (10 cột) và sổ theo dõi giải quyết (7 cột) theo Phụ lục IV. Tab Nhanh nhắc văn bản quá hạn hoặc còn 3 ngày; chỉ nhắc khi đang mở bảng add-in.

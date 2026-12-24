@@ -27,6 +27,8 @@ export type Fix =
   | { kind: "fitTable"; index: number; label: string }
   /** Đặt `rows` hàng đầu của bảng chứa đoạn `index` lặp lại khi bảng sang trang (Repeat Header Rows). */
   | { kind: "repeatHeader"; index: number; rows: number; label: string }
+  /** Tách đoạn làm hai: thay `find` bằng `replacement` rồi xuống dòng; phần chữ sau `find` thành đoạn mới, giữ định dạng của nó. */
+  | { kind: "split"; index: number; find: string; replacement: string; label: string }
   | { kind: "insertAfter"; index: number; text: string; align?: "center" | "left"; sizePt?: number; bold?: boolean; italic?: boolean; label: string }
   /** Đánh số trang ở giữa lề trên, ẩn số ở trang 1, cho mọi phần của tài liệu. */
   | { kind: "pageNumber"; sizePt: number; label: string; /** Đánh dấu đầu từng phụ lục để số trang của phụ lục bắt đầu lại từ 1. */ appendices?: boolean }
