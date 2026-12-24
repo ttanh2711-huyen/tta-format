@@ -57,6 +57,11 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - **Định dạng cả văn bản**: áp cho mọi đoạn chưa dùng style chuẩn.
   - Tài liệu chưa có bộ style thì add-in tự cài trước. Hoàn tác bằng Ctrl+Z.
 - **Kiểm tra văn bản**: liệt kê lỗi thể thức theo chuẩn đang chọn; "Sửa" từng lỗi hoặc "Sửa tất cả" có xem trước và hoàn tác; "Sửa nhanh" chạy Chỉnh toàn bộ rồi Sửa tất cả chỉ bằng một nút (hoàn tác được); "Xuất báo cáo" để lưu danh sách lỗi, mở được thành tệp Word.
+- **Bảng đối chiếu thể thức** (tab Kiểm tra): bấm **Kiểm tra**, rồi bấm dòng "Bảng đối chiếu thể thức" ở đầu kết quả.
+  - Mỗi thành phần một dòng: **Đạt**, **Sai**, **Thiếu**, **Cần xem**, **Chưa kiểm tra được** hoặc **Không có**, kèm mục của Nghị định 30, Hướng dẫn 05.
+  - "Đạt" nghĩa là không thấy sai ở các điểm ghi trong dòng đó. Con dấu, chữ ký số, thẩm quyền, tên cơ quan đúng hay chưa thì bạn tự xem.
+  - Khối đầu gõ bằng dấu cách, dấu tab (không đặt trong bảng) sẽ ghi "Chưa kiểm tra được". Dùng **Dựng lại khối đầu** để add-in kiểm tra được.
+  - Bảng này có trong báo cáo .txt và Word (nút **Báo cáo**).
 - **Thành phần còn thiếu** (tab Kiểm tra): báo thiếu quốc hiệu, tiêu ngữ, số, địa danh ngày tháng, tên loại, trích yếu, Kính gửi, Nơi nhận, họ tên người ký, số trang; báo chỗ còn `[…]`, `[TẠO]`, `[LÁCH]`.
 - **Tên cũ** (tab Kiểm tra): nhập mỗi dòng `Tên cũ => Tên mới`; khi kiểm tra, chỗ còn tên cũ được báo. Chỗ đang viện dẫn văn bản có số hiệu chỉ nhắc, không sửa. Sửa nhanh không tự đổi tên.
 - **Phiếu trình** (tab Kiểm tra): 11 mục tự kiểm trước khi trình. Bấm **Điền từ kết quả kiểm tra** để điền mục 5, 8, 9, 11; mục 1, 4, 6 chỉ ghi khi thấy chỗ chưa đạt; các mục còn lại bạn tự đánh giá. Mở thành bảng Word hoặc Excel để kèm hồ sơ.

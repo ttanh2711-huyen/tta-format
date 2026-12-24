@@ -87,8 +87,8 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
             resolved: {
               ...r,
               ...(fix.name === undefined ? {} : { fontName: fix.name }),
-              ...(fix.bold === undefined ? {} : { bold: fix.bold }),
-              ...(fix.italic === undefined ? {} : { italic: fix.italic }),
+              ...(fix.bold === undefined ? {} : { bold: fix.bold, boldLead: undefined, boldInside: undefined }),
+              ...(fix.italic === undefined ? {} : { italic: fix.italic, italicMixed: undefined }),
               ...(fix.underline === undefined ? {} : { underline: fix.underline }),
               ...(fix.sizePt === undefined ? {} : { sizePt: fix.sizePt }),
               ...(fix.color === undefined ? {} : { color: fix.color.replace("#", "").toUpperCase(), textColors: undefined }),

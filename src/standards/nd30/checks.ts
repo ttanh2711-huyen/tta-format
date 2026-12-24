@@ -11,6 +11,7 @@ import type { StandardProfile } from "../types";
  * dựng bằng bảng) nên không đụng tới phần thân.
  */
 
+const AUTHORITY_WITH_SLASH = /^(T|K)\/(M|T|L|UQ)\.?\s/u;
 const AUTHORITY_WITHOUT_DOT = /^(TM|KT|TL|TUQ|Q)(?=\s)/;
 
 /** "Số: 05/QĐ-UBND": có dấu hai chấm, số < 10 thêm số 0, không khoảng trắng quanh "/" và "-". */
@@ -177,6 +178,21 @@ function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
         );
       }
       if (i === 0) {
+        const slash = AUTHORITY_WITH_SLASH.exec(text);
+        if (slash) {
+          const right = `${slash[1]}${slash[2]}.`;
+          issues.push(
+            paragraphIssue(line, {
+              ruleId: "footer.quyenHan.format",
+              severity: "error",
+              message: `Quyền hạn viết "${right}"; "${slash[0].trim()}" là cách ghi của văn bản Đảng.`,
+              reference: chucVu.source,
+              actual: slash[0].trim(),
+              expected: right,
+              fix: replaceFix(line, `${right} ${text.slice(slash[0].length).trim()}`, `Đổi thành "${right}"`),
+            }),
+          );
+        }
         const match = AUTHORITY_WITHOUT_DOT.exec(text);
         if (match) {
           const expected = `${match[1]}.${text.slice(match[1].length)}`;

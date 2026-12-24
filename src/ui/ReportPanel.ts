@@ -1,12 +1,13 @@
 import { summarizeIssues } from "../checker/engine";
+import { buildCompliance, complianceSummary, STATUS_LABELS, type Compliance } from "../checker/compliance";
 import { buildReportDocx, toBase64 } from "../checker/exportDocx";
 import { formatReport } from "../checker/exportReport";
 import { planFixes, type FixPlan } from "../checker/fixAll";
 import { groupIssues, type IssueGroup } from "../checker/issueGroups";
-import type { Issue } from "../checker/types";
+import type { CheckDocument, Issue } from "../checker/types";
 import { applyFixes } from "../office/applyFix";
 import { needsReview, type RuleOptions } from "../checker/ruleSets";
-import { checkDocument, runFixAll } from "../office/fixAll";
+import { reviewDocument, runFixAll } from "../office/fixAll";
 import { isReadDocumentSupported, selectParagraph } from "../office/readDocument";
 import { describeSnapshot, restoreSnapshot, takeSnapshot, type DocumentSnapshot } from "../office/snapshot";
 import { planPipeline, runPipeline, summarizeReport } from "../pipeline/runner";
@@ -20,7 +21,7 @@ export interface ReportPanelDeps {
   /** Tuỳ chọn của bộ kiểm tra (danh sách tên cũ), đọc lại mỗi lần chạy. */
   ruleOptions?: () => RuleOptions;
   /** Đọc và kiểm tra tài liệu; bỏ trống thì đọc từ Word (bản xem trước giao diện truyền lỗi mẫu). */
-  check?: (profile: StandardProfile) => Promise<Issue[]>;
+  check?: (profile: StandardProfile) => Promise<{ doc: CheckDocument; issues: Issue[] }>;
   snapshots?: {
     take: () => Promise<DocumentSnapshot>;
     restore: (snapshot: DocumentSnapshot) => Promise<{ problems: string[] }>;
@@ -51,6 +52,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
   const snapshots = deps.snapshots ?? { take: takeSnapshot, restore: restoreSnapshot };
   let undoSnapshot: DocumentSnapshot | null = null;
   let issuesNow: Issue[] = [];
+  let complianceNow: Compliance | undefined;
 
   const check = create("button", { id: "rp-check", type: "button", textContent: "Kiểm tra", title: "Đọc văn bản và liệt kê lỗi (chỉ đọc)" });
   const summary = create("p", { id: "rp-summary" });
@@ -156,6 +158,18 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
         ),
       ),
     );
+  }
+
+  /** Bảng đối chiếu thể thức: mỗi thành phần một dòng, thu gọn sẵn dưới dòng tóm tắt. */
+  function renderCompliance({ rows, outside }: Compliance): HTMLElement {
+    const items = rows.map((row) => {
+      const item = create("li", {}, create("div", { className: "cp-head" }, create("span", { className: "cp-label", textContent: row.label }), create("span", { className: `cp-status ${row.status}`, textContent: STATUS_LABELS[row.status] })), create("div", { className: "note", textContent: `${row.note} ${row.reference}.` }));
+      item.dataset.status = row.status;
+      return item;
+    });
+    const box = create("details", { id: "rp-compliance", className: "rp-group" }, create("summary", {}, create("span", { className: "rp-group-title", textContent: `Bảng đối chiếu thể thức: ${complianceSummary(rows)}` })), create("ol", { className: "rp-items" }, ...items));
+    if (outside > 0) box.append(create("p", { className: "note", textContent: `Ngoài bảng này còn ${outside} mục soát nội dung (số liệu, chỗ chưa điền, căn cứ…), xem ở danh sách dưới.` }));
+    return box;
   }
 
   function planNow(): FixPlan {
@@ -297,7 +311,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
   });
 
   exportButton.addEventListener("click", () => {
-    const text = formatReport(issuesNow, { standardName: deps.currentStandard().name, checkedAt: new Date() });
+    const text = formatReport(issuesNow, { standardName: deps.currentStandard().name, checkedAt: new Date(), compliance: complianceNow?.rows });
     const area = create("textarea", { id: "rp-report-text", readOnly: true, value: text, rows: 10 });
     const copy = create("button", { type: "button", textContent: "Sao chép" });
     copy.addEventListener("click", () => {
@@ -309,7 +323,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
     const docx = create("button", { type: "button", textContent: "Mở .docx trong Word", id: "rp-docx" });
     docx.addEventListener("click", () => {
       docx.disabled = true;
-      const base64 = toBase64(buildReportDocx(issuesNow, { standardName: deps.currentStandard().name, checkedAt: new Date() }));
+      const base64 = toBase64(buildReportDocx(issuesNow, { standardName: deps.currentStandard().name, checkedAt: new Date(), compliance: complianceNow?.rows }));
       void Word.run(async (context) => {
         context.application.createDocument(base64).open();
         await context.sync();
@@ -335,10 +349,12 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
     show("ok", "Đang đọc tài liệu…");
     try {
       const profile = deps.currentStandard();
-      const issues = await (deps.check ? deps.check(profile) : checkDocument(profile, deps.ruleOptions?.()));
+      const { doc, issues } = await (deps.check ? deps.check(profile) : reviewDocument(profile, deps.ruleOptions?.()));
       issuesNow = issues;
+      complianceNow = buildCompliance(doc, issues, profile);
       const counts = summarizeIssues(issues);
       renderList(issues);
+      list.prepend(renderCompliance(complianceNow));
       const pending = planNow().fixes.length;
       fixAll.hidden = pending === 0;
       fixAll.textContent = `Sửa tất cả (${pending})`;

@@ -42,6 +42,12 @@ export interface ParagraphModel extends RunProps {
   borderBottom?: boolean;
   /** Phần chữ đậm ở đầu đoạn (tính từ đầu đoạn), chỉ ghi khi sau đó còn chữ không đậm; số thứ tự ở trước có thể không đậm. */
   boldLead?: string;
+  /** Đoạn mở đầu bằng chữ không đậm nhưng phía sau có chữ đậm. */
+  boldInside?: true;
+  /** Đoạn vừa có chữ nghiêng vừa có chữ đứng. */
+  italicMixed?: true;
+  /** Đoạn có xuống dòng bằng Shift+Enter: nhiều dòng chữ nằm chung một đoạn. */
+  softBreak?: true;
   /** Đoạn có hình vẽ không đọc được là đường thẳng (ảnh, nhóm hình, hộp chữ…). */
   otherDrawing?: true;
   /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
@@ -256,7 +262,7 @@ export function readParagraph(raw: string): ParagraphModel {
   const runs = elements(xml.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ""), "r");
   let text = "";
   let runProps: string | undefined;
-  const pieces: Array<{ text: string; bold: boolean }> = [];
+  const pieces: Array<{ text: string; bold: boolean; italic: boolean }> = [];
   const colors = new Set<string>();
   for (const run of runs) {
     const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
@@ -266,7 +272,7 @@ export function readParagraph(raw: string): ParagraphModel {
     if (piece !== "" && runProps === undefined) runProps = rPr;
     const color = piece.trim() === "" ? undefined : readRunProps(rPr).color;
     if (color !== undefined && !isBlack(color)) colors.add(color);
-    if (piece !== "") pieces.push({ text: piece, bold: readRunProps(rPr).bold === true });
+    if (piece !== "") pieces.push({ text: piece, bold: readRunProps(rPr).bold === true, italic: readRunProps(rPr).italic === true });
     text += piece;
   }
   // Gạch nối không ngắt đọc thành U+2011 để biết số hiệu nào còn gạch nối thường; các quy tắc khác đọc "-" như cũ.
@@ -275,6 +281,10 @@ export function readParagraph(raw: string): ParagraphModel {
   model.text = foldNoBreak(text);
   const lead = boldLeadOf(pieces);
   if (lead !== undefined) model.boldLead = foldNoBreak(lead);
+  const words = pieces.filter((piece) => /\p{L}/u.test(piece.text));
+  if (words.length > 0 && !words[0].bold && words.some((piece) => piece.bold)) model.boldInside = true;
+  if (words.some((piece) => piece.italic) && words.some((piece) => !piece.italic)) model.italicMixed = true;
+  if (runs.some((run) => /<w:br(?![^>]*w:type="(?:page|column)")[^>]*>/.test(run))) model.softBreak = true;
   Object.assign(model, readRunProps(runProps ?? markRPr));
   if (colors.size > 0) model.textColors = [...colors];
   return model;

@@ -647,6 +647,45 @@ main {
   margin: 6px 0 0;
 }
 
+/* Bảng đối chiếu thể thức: tên thành phần bên trái, kết quả bên phải */
+.cp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp-label {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cp-status {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.cp-status.dat {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.cp-status.sai,
+.cp-status.thieu {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+.cp-status.xem {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
 /* ---------- Chữ phụ, thông báo ---------- */
 .note {
   margin: 4px 0;

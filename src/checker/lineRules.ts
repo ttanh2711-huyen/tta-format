@@ -3,6 +3,7 @@ import { lastLineWidthMm, textWidthMm } from "../ooxml/textWidth";
 import { LINE_RULES } from "../standards/nd30/rules";
 import type { StandardProfile } from "../standards/types";
 import { matchTitle, paragraphIssue } from "./common";
+import { columnTop } from "./componentMap";
 import { typeTitle } from "./componentRules";
 import type { CheckDocument, CheckParagraph, Issue } from "./types";
 
@@ -21,9 +22,6 @@ const TOLERANCE = 0.12;
 /** Tên cơ quan dài hơn mức này (mm) thường xuống dòng trong cột trái, không biết dòng nào dài bao nhiêu. */
 const AGENCY_WRAP_MM = 85;
 
-const SO = /^Số(?!\p{L})/u;
-const DATE = /ngày.*tháng.*năm/u;
-const SUBJECT = /^(?:V\/v|về việc)(?!\p{L})/iu;
 /** Đường kẻ gõ bằng phím: gạch dưới liền nét được, dấu gạch nối, dấu sao thì không phải nét liền. */
 const TYPED_SOLID = /[_—]{3,}$/u;
 const TYPED_BROKEN = /[-–*=~]{3,}$/u;
@@ -53,13 +51,6 @@ function widthOf(lines: readonly CheckParagraph[], maxMm: number): Region["width
   const full = lines.map((p) => textWidthMm(textOf(p), p.resolved.sizePt!, p.resolved.bold === true));
   const last = lines.map((p) => lastLineWidthMm(textOf(p), p.resolved.sizePt!, p.resolved.bold === true, maxMm));
   return { min: Math.min(...last), max: Math.min(maxMm, Math.max(...full)) };
-}
-
-/** Đoạn của một cột trong bảng khối đầu, từ trên xuống, dừng ở dòng số, ngày tháng hoặc trích yếu. */
-function columnTop(table: readonly CheckParagraph[], col: number): CheckParagraph[] {
-  const column = table.filter((p) => p.table?.col === col);
-  const end = column.findIndex((p) => SO.test(textOf(p)) || DATE.test(textOf(p)) || SUBJECT.test(textOf(p)));
-  return end < 0 ? column : column.slice(0, end);
 }
 
 /** Trích yếu dưới tên loại và các đoạn trống sau đó, tới hết đoạn có chữ kế tiếp (đường kẻ có thể neo ở đoạn này). */

@@ -1,3 +1,4 @@
+import { complianceTable } from "./compliance";
 import { summarizeIssues } from "./engine";
 import type { ReportHeader } from "./exportReport";
 import type { Issue } from "./types";
@@ -18,6 +19,15 @@ function paragraph(text: string, options: { bold?: boolean; sizeHalfPt?: number;
   return `<w:p>${pPr}<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`;
 }
 
+/** Bảng kẻ ô khổ dọc, dòng đầu đậm và lặp lại ở trang sau; `widths` là phần trăm bề rộng từng cột. */
+function gridXml(rows: readonly (readonly string[])[], widths: readonly number[]): string {
+  const border = ["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join("");
+  const cell = (text: string, col: number, head: boolean): string => `<w:tc><w:tcPr><w:tcW w:w="${widths[col] * 50}" w:type="pct"/></w:tcPr>${paragraph(text, { bold: head, sizeHalfPt: 22 })}</w:tc>`;
+  const body = rows.map((row, r) => `<w:tr><w:trPr><w:cantSplit/>${r === 0 ? "<w:tblHeader/>" : ""}</w:trPr>${row.map((text, col) => cell(text, col, r === 0)).join("")}</w:tr>`).join("");
+  const grid = widths.map((width) => `<w:gridCol w:w="${Math.round((width * 9922) / 100)}"/>`).join("");
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
+}
+
 function documentXml(issues: readonly Issue[], header: ReportHeader): string {
   const counts = summarizeIssues(issues);
   const fixable = issues.filter((issue) => issue.fix).length;
@@ -26,6 +36,7 @@ function documentXml(issues: readonly Issue[], header: ReportHeader): string {
     paragraph(`Kiểm tra lúc: ${header.checkedAt.toLocaleString("vi-VN")}`),
     paragraph(`Tổng: ${counts.errors} lỗi, ${counts.warnings} cảnh báo; ${fixable} mục sửa được tự động.`),
   ];
+  if (header.compliance) body.push(paragraph("Bảng đối chiếu thể thức", { bold: true }), gridXml(complianceTable(header.compliance), [6, 25, 13, 36, 20]), paragraph("Danh sách lỗi", { bold: true }));
   if (issues.length === 0) body.push(paragraph("Không thấy lỗi."));
   issues.forEach((issue, i) => {
     const where = issue.location.kind === "page" ? `Trang, phần ${issue.location.section}` : `Đoạn "${issue.location.excerpt}"`;

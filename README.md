@@ -33,6 +33,7 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; ribbon bảy tab **Nhan
 - Dấu chỉ mức độ khẩn, các thành phần bổ sung của văn bản Đảng.
 - **Phụ lục**: chèn phụ lục trang dọc hoặc trang ngang, đánh số trang riêng cho từng phụ lục; kiểm tra số thứ tự, tên, dòng kèm theo.
 - **Bố cục và đường kẻ**: kiểm tra số thứ tự, kiểu số và cách trình bày Phần, Chương, Mục, Điều gõ tay, khoản có tiêu đề; tiêu đề đứng riêng một dòng, không có dấu cuối; đường kẻ dưới tiêu ngữ, tên cơ quan, trích yếu, tiêu đề Đảng.
+- **Bảng đối chiếu thể thức**: sau khi kiểm tra, mỗi thành phần của chuẩn một dòng, ghi đạt, sai, thiếu hoặc chưa kiểm tra được, kèm mục của Nghị định 30, Hướng dẫn 05. Khối đầu, khối cuối được xét phông, cỡ chữ, đậm, nghiêng, canh giữa, ký hiệu theo tên loại, "Như trên", nơi lưu.
 - **Bảng biểu và màu chữ**: giữ nguyên trang ngang khi chỉnh lề, lặp hàng tiêu đề, không cắt đôi hàng, canh phải cột số; báo và sửa chữ không phải màu đen.
 - Hồ sơ cơ quan, preset, xuất và nhập cấu hình.
 

@@ -785,6 +785,15 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Đường kẻ khối đầu: thiếu, sai độ dài (`src/checker/lineRules.ts`); đọc thêm đường kẻ kiểu cũ và hình lạ (`src/rules/docModel.ts`)
 - [ ] Bạn thử trên văn bản thật (hai dòng mới ở mục 4 của `docs/test-matrix.md`)
 
+### T38: Khối đầu, khối cuối, nội dung thể thức, bảng đối chiếu (1.0.34)
+- [x] Nhận các thành phần thể thức (`src/checker/componentMap.ts`); xét phông, cỡ, đậm, nghiêng, in hoa, canh giữa (`componentLook.ts`)
+- [x] Ký hiệu khớp tên loại, "Như trên", nơi lưu, chức vụ người ký thay, dấu hai chấm sau "Kính gửi"
+- [x] Mục La Mã in hoa, đậm; nội dung nghiêng, câu văn đậm cả đoạn; điểm "a."; phông trong bảng (`bodyLook.ts`, `pointLabels.ts`)
+- [x] Bỏ báo nhầm "tiêu đề có dấu cuối" với câu văn đậm và câu dẫn trước "a."
+- [x] Bảng đối chiếu thể thức, có trong báo cáo (`compliance.ts`)
+- [x] Bộ thử cố ý làm sai, chạy cùng mọi lần phát hành (`coYLamSai.test.ts`)
+- [ ] Bạn thử trên văn bản thật (hai dòng mới ở `docs/test-matrix.md`)
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

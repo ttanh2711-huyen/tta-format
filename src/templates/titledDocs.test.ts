@@ -59,7 +59,7 @@ describe("nhóm có tên loại và trích yếu (Chính quyền, Mẫu 1.4)", (
 const partyInput = (typeName: string): PartyAssembleInput => {
   const sizes = { theLoai: 16, trichYeu: 14, trichYeuCongVan: 12, kinhGui: 14 };
   return {
-    header: { parentLines: ["Tỉnh ủy Đồng Tháp"], issuerLines: ["Ban Tổ chức"], sizes: { title: 15, parent: 14, issuer: 14, so: 14, placeDate: 14 }, numberRow: { so: "Số 05-BC/BTCTU", placeDate: "Đồng Tháp, ngày 03 tháng 02 năm 2026" }, textWidthMm: 165 },
+    header: { parentLines: ["Tỉnh ủy Đồng Tháp"], issuerLines: ["Ban Tổ chức"], sizes: { title: 15, parent: 14, issuer: 14, so: 14, placeDate: 14 }, numberRow: { so: `Số 05-${HD05.docTypes.find((type) => type.name === typeName)?.abbr ?? "BC"}/BTCTU`, placeDate: "Đồng Tháp, ngày 03 tháng 02 năm 2026" }, textWidthMm: 165 },
     title: { variant: "coTenLoai", typeName, subject: "kết quả thực hiện nhiệm vụ", recipients: [], basis: [], sizes, lineExactPt: 20, textWidthMm: 165 },
     footer: {
       recipients: ["Như trên"],
@@ -101,7 +101,7 @@ describe("tạo văn bản có khung nội dung dựng sẵn", () => {
     const nd30 = { styleId: "ND30NoiDung" };
     const hd05 = { styleId: "HD05NoiDung", exactPt: 18 };
     for (const [profile, body, xml] of [
-      [ND30, nd30, assembleDocumentBody(nd30Input(label, "XX"), nd30)],
+      [ND30, nd30, assembleDocumentBody(nd30Input(label, ND30.docTypes.find((type) => type.name === label)?.abbr ?? ""), nd30)],
       [HD05, hd05, assemblePartyDocumentBody(partyInput(label), hd05)],
     ] as const) {
       expect(xml.split(markerParagraph(body))).toHaveLength(2);
@@ -110,7 +110,7 @@ describe("tạo văn bản có khung nội dung dựng sẵn", () => {
       const { issues, model } = check(profile, filled);
       expect(issues).toEqual([]);
       const texts = model.blocks.flatMap((block) => (block.kind === "paragraph" ? [block.text] : []));
-      for (const line of outline.lines) if ("heading" in line) expect(texts).toContain(line.heading);
+      for (const line of outline.lines) if ("heading" in line) expect(texts).toContain(profile === ND30 ? line.heading.toUpperCase() : line.heading);
     }
   });
 });

@@ -34,6 +34,12 @@ function isBodyLike(p: CheckParagraph, element: { id: string } | undefined): boo
   return (element === undefined || element.id === "noiDung") && alignOk && !indented;
 }
 
+/** Đoạn mà phông và cỡ chữ đã do `checkParagraphs` xét. */
+export function isBodyParagraph(p: CheckParagraph, profile: StandardProfile): boolean {
+  const element = elementOf(p.styleName, profile);
+  return !p.inTable && (element !== undefined || isBodyLike(p, element));
+}
+
 function describeLine(r: CheckParagraph["resolved"]): string {
   if (r.lineExactPt !== undefined) return `Exactly ${vn(r.lineExactPt)} pt`;
   if (r.lineAtLeastPt !== undefined) return `tối thiểu ${vn(r.lineAtLeastPt)} pt`;
