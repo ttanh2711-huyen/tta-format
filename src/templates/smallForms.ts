@@ -159,9 +159,11 @@ export function findSmallForm(docTypeId: string): SmallForm | undefined {
   return SMALL_FORMS.find((form) => form.docTypeId === docTypeId);
 }
 
-function field(label: string, styleId: string, marker: boolean): string {
+/** Nhãn in đậm, trừ "Kính gửi": Nghị định 30 trình bày chữ đứng không đậm, Hướng dẫn 05 trình bày chữ nghiêng. */
+function field(label: string, styleId: string, marker: boolean, party: boolean): string {
+  const look = !label.startsWith("Kính gửi") ? "<w:rPr><w:b/></w:rPr>" : party ? "<w:rPr><w:i/></w:rPr>" : "";
   const mark = marker ? `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:t>${BODY_MARKER}</w:t></w:r>` : "";
-  return `<w:p><w:pPr><w:pStyle w:val="${styleId}"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r>${mark}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="${styleId}"/></w:pPr><w:r>${look}<w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r>${mark}</w:p>`;
 }
 
 /** Câu kết của mẫu; chuẩn Chính quyền kết thúc nội dung bằng "./." như các mẫu ở Phụ lục III. */
@@ -174,7 +176,7 @@ export function buildSmallFormBody(form: SmallForm, stylePrefix: string): string
   const style = styleIdFromName(`${stylePrefix}NoiDung`);
   const ending = closingText(form, stylePrefix);
   const closing = ending === "" ? "" : `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(ending)}</w:t></w:r></w:p>`;
-  return form.fields.map((label, index) => field(label, style, index === 0)).join("") + closing;
+  return form.fields.map((label, index) => field(label, style, index === 0, stylePrefix !== "ND30_")).join("") + closing;
 }
 
 /** Các dòng của mẫu gốc ở Phụ lục III, chữ thường, bằng style nội dung. */

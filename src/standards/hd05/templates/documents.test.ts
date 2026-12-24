@@ -122,11 +122,11 @@ describe("giấy tờ hành chính nhỏ của chuẩn Đảng", () => {
   it.each(forms.map((entry) => [entry.docTypeId, entry.typeName] as const))("%s: 0 lỗi", (id, typeName) => {
     const form = findSmallForm(id)!;
     expect(SMALL_FORMS).toContain(form);
-    expect(issuesOf(assemblePartyFormBody(input(typeName), form, "HD05_"))).toEqual([]);
+    expect(issuesOf(assemblePartyFormBody(input(typeName, HD05.docTypes.find((type) => type.name === typeName)?.abbr ?? "BC"), form, "HD05_"))).toEqual([]);
   });
 
   it("golden một giấy tờ của Đảng", () => {
-    expectMatchesGolden("partyForm-giay-chung-nhan.xml", assemblePartyFormBody(input("Giấy chứng nhận"), findSmallForm("giay-chung-nhan")!, "HD05_"));
+    expectMatchesGolden("partyForm-giay-chung-nhan.xml", assemblePartyFormBody(input("Giấy chứng nhận", "GCN"), findSmallForm("giay-chung-nhan")!, "HD05_"));
   });
 });
 

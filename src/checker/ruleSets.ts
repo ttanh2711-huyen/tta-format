@@ -24,6 +24,8 @@ import { checkSignatureKeepWithBody } from "./layoutRules";
 import { checkPointLabels } from "./pointLabels";
 import { checkUrgencyMarks } from "./urgencyRules";
 import { checkMissingComponents, checkPageNumber } from "./componentRules";
+import { checkComponentLook } from "./componentLook";
+import { checkBodyLook } from "./bodyLook";
 import { checkImpossibleDates, checkMissingAppendix, checkNumberSequence, checkSpaces, checkToneStyle, oldNamesRule, type OldName } from "./contentRules";
 import { checkPlaceholders } from "./placeholderRules";
 import { basisLibraryRule } from "./basisLibraryRules";
@@ -34,7 +36,7 @@ import { isoDay } from "../settings/ngay";
 
 /** Các bộ quy tắc khối đầu và khối cuối theo kiểu khối của chuẩn (`headerKind`), kèm phát hiện tiêu đề của chuẩn khác. */
 export function headerFooterRules(profile: StandardProfile): Rule[] {
-  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkKinhGuiList, checkNd30Basis, checkNd30Structure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkBasisBlocks, checkPartyStructure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
+  return profile.headerKind === "quocHieu" ? [checkNd30HeaderFooter, checkComponentLook, checkBodyLook, checkKinhGuiList, checkNd30Basis, checkNd30Structure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels] : [checkPartyHeaderFooter, checkComponentLook, checkBodyLook, checkBasisBlocks, checkPartyStructure, checkHeadings, checkTitleMarks, checkHeaderLines, checkUrgencyMarks, checkMixedStandards, checkCapitalization, checkPointLabels];
 }
 
 /**
@@ -64,7 +66,7 @@ export function reviewRules(options: RuleOptions = {}): Rule[] {
  * Cách sửa theo suy đoán, hoặc đổi số mà nội dung có thể đang nhắc tới: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line"].includes(ruleId);
+export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line", "header.coQuanChuQuan.bold", "header.so.type", "footer.noiNhan.nhuTren", "footer.noiNhan.luu", "title.trichYeu.mark", "body.italic", "body.bold"].includes(ruleId);
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {

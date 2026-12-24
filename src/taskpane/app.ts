@@ -4,11 +4,9 @@ import { browserStore } from "../settings/storage";
 import { listOldNames } from "../settings/tenCu";
 import { listBases } from "../settings/canCu";
 import type { RuleOptions } from "../checker/ruleSets";
-import type { Issue } from "../checker/types";
 import { STANDARDS } from "../standards";
 import { isoDay } from "../settings/ngay";
 import { foldYearCounters } from "../settings/soVanBan";
-import type { StandardProfile } from "../standards/types";
 import { watchControls } from "../ui/a11y";
 import { appVersion, mountEnvironmentPanel } from "../ui/EnvironmentPanel";
 import { mountFixAllButton } from "../ui/FixAllButton";
@@ -30,7 +28,7 @@ import { watchNotes } from "../ui/foldNotes";
 import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
-import { mountReportPanel } from "../ui/ReportPanel";
+import { mountReportPanel, type ReportPanelDeps } from "../ui/ReportPanel";
 import { mountDossierPanel } from "../ui/DossierPanel";
 import { mountHangLoatPanel, type HangLoatDeps } from "../ui/HangLoatPanel";
 import { mountMeetingPanel } from "../ui/MeetingPanel";
@@ -129,7 +127,7 @@ function need(id: string): HTMLElement {
  * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Theo dõi, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
  * Nhanh gom các việc hay làm, mỗi việc một lần bấm.
  */
-export function mountApp(options: { check?: (profile: StandardProfile) => Promise<Issue[]>; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"]; readDoc?: TaskPanelDeps["readDoc"] } = {}): void {
+export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"]; readDoc?: TaskPanelDeps["readDoc"] } = {}): void {
   const store = browserStore(() => setStatus("Word không lưu được dữ liệu trên máy (bộ nhớ đầy hoặc bị chặn). Dữ liệu vừa nhập sẽ mất khi đóng bảng: hãy xuất cấu hình ở tab Cơ quan để sao lưu, rồi xoá bớt đợt tổng hợp cũ."));
   // Bản trước đếm số văn bản Đảng theo năm; gộp vào nhiệm kỳ hiện tại trước khi các bảng đọc sổ.
   for (const standard of STANDARDS) foldYearCounters(store, standard, isoDay(new Date()));

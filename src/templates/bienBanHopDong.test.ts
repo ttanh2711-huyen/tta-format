@@ -95,7 +95,7 @@ describe("hợp đồng, bản ghi nhớ, bản thỏa thuận", () => {
   it.each([2, 4])("golden %i bên và văn bản đầy đủ không báo lỗi, không cần Nơi nhận", (count) => {
     const body = buildAgreementBody({ ...agreement, parties: count });
     expectMatchesGolden(`hopDong-${count}.xml`, body);
-    const xml = assembleAgreementBody({ ...header, title: { ...header.title!, typeName: "Hợp đồng" } }, { ...agreement, parties: count }, sign(defaultAgreementParties(count)));
+    const xml = assembleAgreementBody({ ...header, header: { ...header.header, numberRow: { ...header.header.numberRow!, so: "Số: 05/HĐ-VP" } }, title: { ...header.title!, typeName: "Hợp đồng" } }, { ...agreement, parties: count }, sign(defaultAgreementParties(count)));
     expect(issuesOf(xml)).toEqual([]);
     expect(xml).not.toContain("Nơi nhận");
   });

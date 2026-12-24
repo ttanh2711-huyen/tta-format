@@ -1,7 +1,7 @@
 import { diemLabel, VIETNAMESE_LETTERS } from "../ooxml/numbering";
 import type { StandardProfile } from "../standards/types";
 import { paragraphIssue } from "./common";
-import type { CheckDocument, Issue } from "./types";
+import type { CheckDocument, CheckParagraph, Issue } from "./types";
 
 const LABEL = /^(\s*)([\p{Ll}])\)(?=\s)/u;
 
@@ -42,5 +42,43 @@ export function checkPointLabels(doc: CheckDocument, profile: StandardProfile): 
       }),
     );
   }
+  return [...issues, ...dottedLabels(doc, reference)];
+}
+
+const DOTTED = /^(\s*)([\p{Ll}])\.(?=\s)/u;
+/** Khoản, điều, mục mới hoặc bảng kết thúc một dãy điểm. */
+const ENDS_POINTS = /^\s*(?:\d+\.|[IVX]+\.|Điều\s)/u;
+
+/** Điểm ghi "a." "b." thay vì "a)" "b)". Phải có ít nhất "a." rồi "b." thì mới là dãy điểm. */
+function dottedLabels(doc: CheckDocument, reference: string): Issue[] {
+  const issues: Issue[] = [];
+  let run: CheckParagraph[] = [];
+  const close = (): void => {
+    if (run.length > 1) {
+      for (const p of run) {
+        const m = DOTTED.exec(p.resolved.text)!;
+        issues.push(
+          paragraphIssue(p, {
+            ruleId: "list.diem.paren",
+            severity: "error",
+            message: `Sau chữ cái của điểm là dấu đóng ngoặc đơn: "${m[2]})", không phải "${m[2]}.".`,
+            reference,
+            actual: `${m[2]}.`,
+            expected: `${m[2]})`,
+            fix: { kind: "edits", index: p.index, edits: [{ find: m[0], replacement: `${m[1]}${m[2]})` }], label: `Đổi "${m[2]}." thành "${m[2]})"` },
+          }),
+        );
+      }
+    }
+    run = [];
+  };
+  for (const p of doc.paragraphs) {
+    const letter = p.inTable ? undefined : DOTTED.exec(p.resolved.text)?.[2];
+    if (letter !== undefined) {
+      if (letter === "a") close();
+      if (letter === "a" || run.length > 0) run.push(p);
+    } else if (p.inTable || ENDS_POINTS.test(p.resolved.text)) close();
+  }
+  close();
   return issues;
 }

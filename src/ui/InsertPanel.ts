@@ -6,7 +6,7 @@ import { buildUrgencyMark } from "../ooxml/urgencyMark";
 import { buildCirculationMark, CIRCULATION_NOTES, buildContactInfo, buildDraftNote, buildNoPublicNote, buildPartyAppendix, NO_PUBLIC_NOTE, partyAppendixNumberingXml } from "../standards/hd05/extras";
 import type { StyleSpec } from "../ooxml/styleSpecs";
 import { toStyleDefinitionsXml } from "../ooxml/styleXml";
-import { buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
+import { headingText, buildOutlineXml, buildTableXml, MAX_TASK_ROWS, OUTLINES, TASK_HEADERS, taskTable } from "../templates/khungNoiDung";
 import { NOTICE_OUTLINE } from "../templates/hopHanh";
 import { toPageSetupSettings, type FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
@@ -92,7 +92,7 @@ export function mountInsertPanel(container: HTMLElement, deps: InsertPanelDeps):
         if (!outline) return;
         const spacing = deps.styleSpecs().find((spec) => spec.name === `${prefix}NoiDung`)?.paragraph.lineSpacing;
         const first = outline.lines.find((line) => "heading" in line);
-        void run(() => insertStyledAtCursor(buildOutlineXml(outline, { stylePrefix: prefix, exactPt: spacing?.kind === "exactly" ? spacing.pt : undefined }), styles(), first && "heading" in first ? first.heading : ""));
+        void run(() => insertStyledAtCursor(buildOutlineXml(outline, { stylePrefix: prefix, exactPt: spacing?.kind === "exactly" ? spacing.pt : undefined }), styles(), first && "heading" in first ? headingText(first.heading, prefix) : ""));
       })),
       create("label", {}, "Số nhiệm vụ trong bảng phân công ", rows),
       create("div", {}, button("ip-insert-tasks", "Chèn bảng phân công nhiệm vụ", () => void run(() => insertStyledAtCursor(`${buildTableXml(taskTable(Number(state.taskRows)), prefix)}<w:p/>`, styles(), TASK_HEADERS[5])))),

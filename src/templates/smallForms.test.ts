@@ -18,7 +18,7 @@ const input = (typeName: string): AssembleInput => ({
     sizes: { parent: 13, issuer: 13, quocHieu: 13, tieuNgu: 14, so: 13, placeDate: 13 },
     agencyLineRatio: 1 / 2,
     textWidthMm: 160,
-    numberRow: { so: "Số: 05/GM-VP", placeDate: "Cần Thơ, ngày 05 tháng 01 năm 2026" },
+    numberRow: { so: `Số: 05/${ND30.docTypes.find((type) => type.name === typeName)?.abbr ?? "GM"}-VP`, placeDate: "Cần Thơ, ngày 05 tháng 01 năm 2026" },
   },
   title: { variant: "named", typeName, subject: "Về việc tham dự hội nghị", recipients: [], sizes: { tenLoai: 14, trichYeu: 14, kinhGui: 14 }, titleLineRatio: 1 / 2, textWidthMm: 160, lineMultiple: 1.17 },
   footer: {

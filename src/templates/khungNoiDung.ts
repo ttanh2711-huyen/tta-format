@@ -149,6 +149,9 @@ export interface OutlineOptions {
   keepLast?: boolean;
 }
 
+/** Mục đánh số La Mã theo Nghị định 30 in hoa ("I. NHỮNG KẾT QUẢ…", Mục V.6.b); Hướng dẫn 05 không quy định nên giữ chữ thường. */
+export const headingText = (heading: string, stylePrefix: string): string => (stylePrefix === "ND30_" && /^[IVX]+\./u.test(heading) ? heading.toUpperCase() : heading);
+
 export function buildOutlineXml(outline: Pick<Outline, "lines">, options: OutlineOptions): string {
   const style = styleIdFromName(`${options.stylePrefix}NoiDung`);
   const spacing = options.exactPt === undefined ? "" : `<w:spacing w:line="${Math.round(options.exactPt * 20)}" w:lineRule="exact"/>`;
@@ -159,7 +162,7 @@ export function buildOutlineXml(outline: Pick<Outline, "lines">, options: Outlin
   return outline.lines
     .map((line, i) => {
       if ("table" in line) return buildTableXml(line.table, options.stylePrefix);
-      if ("heading" in line) return paragraph(run(line.heading, true), true);
+      if ("heading" in line) return paragraph(run(headingText(line.heading, options.stylePrefix), true), true);
       if ("sub" in line) return paragraph(run(line.sub, true), true);
       // Dấu "./." kết thúc nội dung chỉ có ở văn bản theo Nghị định 30.
       const text = options.stylePrefix === "ND30_" ? line.text : line.text.replace(/\.\/\.$/u, ".");

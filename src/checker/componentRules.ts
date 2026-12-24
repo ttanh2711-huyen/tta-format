@@ -23,7 +23,7 @@ const KINH_GUI = /^Kính\s+(?:gửi|trình)\b/iu;
 const NOT_SUBJECT = /^(?:Kính\s+(?:gửi|trình)|Căn cứ|Theo đề nghị|Điều\s+\d|Chương\s|Phần\s|[IVX]+\.|\d+\.)/u;
 /** Tên loại của mẫu gốc không có trích yếu (Mẫu 1.8, 1.10) hoặc không có mẫu (thư công). */
 const NO_SUBJECT = ["GIẤY GIỚI THIỆU", "GIẤY NGHỈ PHÉP", "THƯ CÔNG", "BẢN KIỂM ĐIỂM", "GIẤY CHỨNG NHẬN", "GIẤY ĐI ĐƯỜNG", "PHIẾU"];
-const MULTI_SIGN = ["BIÊN BẢN", "HỢP ĐỒNG", "BẢN GHI NHỚ", "BẢN THỎA THUẬN"];
+export const MULTI_SIGN: readonly string[] = ["BIÊN BẢN", "HỢP ĐỒNG", "BẢN GHI NHỚ", "BẢN THỎA THUẬN"];
 const NO_NUMBER = ["BẢN KIỂM ĐIỂM"];
 /** Chữ chỉ có trong chức vụ, không có trong họ tên người. */
 const POSITION_WORDS = /(?:TRƯỞNG|GIÁM ĐỐC|CHỦ TỊCH|CHỦ NHIỆM|CHÁNH |BÍ THƯ|THỦ TƯỚNG|TỔNG |VIỆN|CỤC|BỘ |BAN |CHỨC VỤ|CHUYÊN VIÊN|ỦY VIÊN|UỶ VIÊN|HIỆU |QUYỀN HẠN)/u;
@@ -55,12 +55,21 @@ function signCellsOf(doc: CheckDocument, noiNhan: CheckParagraph): CheckParagrap
   return beside.length > 0 ? beside : cellsOfRow(at.row - 1);
 }
 
-/** Tên loại: dòng in hoa ngoài bảng, bắt đầu bằng một tên loại của chuẩn. */
+/** Tên loại gõ chữ thường chỉ được nhận khi nằm trong bấy nhiêu đoạn có chữ đầu tiên của phần ngoài bảng. */
+const LOWER_TITLE_WITHIN = 4;
+
+/**
+ * Tên loại: dòng in hoa ngoài bảng, bắt đầu bằng một tên loại của chuẩn. Dòng chữ thường chỉ có đúng tên loại ("Báo cáo"), canh giữa hoặc
+ * in đậm ở đầu văn bản cũng là tên loại, chỉ sai kiểu chữ.
+ */
 export function typeTitle(doc: CheckDocument, profile: StandardProfile): CheckParagraph | undefined {
-  const names = [...profile.docTypes.map((type) => type.name.toUpperCase()), "BẢN KIỂM ĐIỂM", "BẢN THOẢ THUẬN"];
-  return doc.paragraphs.find((p) => {
+  // Danh mục ghi "Quyết định (cá biệt)", văn bản chỉ ghi "QUYẾT ĐỊNH".
+  const names = [...profile.docTypes.map((type) => type.name.replace(/\s*\(.*\)$/u, "").toUpperCase()), "BẢN KIỂM ĐIỂM", "BẢN THOẢ THUẬN"];
+  const outside = doc.paragraphs.filter((p) => !p.inTable && textOf(p) !== "");
+  return outside.find((p, i) => {
     const text = textOf(p);
-    return !p.inTable && text !== "" && text === text.toUpperCase() && startsWithAny(text, names);
+    if (text === text.toUpperCase()) return startsWithAny(text, names);
+    return i < LOWER_TITLE_WITHIN && names.includes(text.toUpperCase()) && (p.resolved.align === "center" || p.resolved.bold === true);
   });
 }
 
@@ -81,7 +90,7 @@ export function checkMissingComponents(doc: CheckDocument, profile: StandardProf
   const source = (id: string): string => el[id]?.source ?? "";
 
   const title = typeTitle(doc, profile);
-  const titleText = title ? textOf(title) : "";
+  const titleText = title ? textOf(title).toUpperCase() : "";
   // Nhiều dòng gõ chung một đoạn (xuống dòng bằng Shift+Enter) thì tiêu đề chỉ là một phần chữ của đoạn.
   const shows = (canonical: string): boolean => has((t) => matchTitle(t, canonical) !== "no" || t.includes(canonical));
   const hasTitle = shows(profile.identifyingTitle);

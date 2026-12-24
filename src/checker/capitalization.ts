@@ -14,7 +14,7 @@ const isLower = (ch: string): boolean => LOWER.test(ch) && ch !== ch.toUpperCase
 const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Nhãn đầu dòng, số thứ tự, dấu mở ngoặc hoặc mở nháy đứng trước chữ đầu đoạn. */
-const LEADING_LABEL = /^\s*(?:(?:\d+(?:\.\d+)*[.)]|[a-zđ]\)|[IVXLC]+[.)]|[-+*•–—])\s+)?[("“'‘[]*/u;
+const LEADING_LABEL = /^\s*(?:(?:\d+(?:\.\d+)*[.)]|[a-zđ][.)]|[IVXLC]+[.)]|[-+*•–—])\s+)?[("“'‘[]*/u;
 
 /** Chữ viết tắt thường đứng trước dấu chấm mà không kết câu. */
 const ABBREVIATIONS = new Set(["tp", "tx", "tt", "q", "p", "h", "x", "ths", "th.s", "ts", "tskh", "pgs", "gs", "ks", "bs", "cn", "ds", "kt", "tl", "tuq", "tm", "st", "vd", "tr", "v.v", "sđd", "nxb", "đ/c", "ttg"]);

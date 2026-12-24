@@ -100,7 +100,7 @@ describe("văn bản dựng từ trình tạo cho 0 lỗi", () => {
 
   it("tờ trình, nhiều nơi nhận, không quyền hạn", () => {
     const input: PartyAssembleInput = {
-      header,
+      header: { ...header, numberRow: { ...header.numberRow!, so: "Số 05-TTr/BTCTU" } },
       title: { ...base, variant: "toTrinh", typeName: "Tờ trình", subject: "xin ý kiến về đề án", recipients: ["Ban Thường vụ Tỉnh ủy", "Ban Bí thư"], basis: [] },
       footer: { ...footer, authority: "", positionLines: ["Trưởng ban"], confirmation: "", drafter: "" },
     };

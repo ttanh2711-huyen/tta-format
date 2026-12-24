@@ -16,9 +16,20 @@ const ROMAN = /^[IVXLC]+[.-]\s*(?=\p{Lu})/u;
 const NUMBER = /^(?:\d{1,2}\.)+\s*(?=\p{Lu})/u;
 /** Câu dẫn vào phần liệt kê ("… như sau:", "… gồm:") phải giữ dấu hai chấm. */
 const LEAD_IN = /(?<!\p{L})(?:sau|sau đây|gồm|gồm có|như|là|rằng|cụ thể|trong đó|(?:có|chịu) trách nhiệm)\s*:$/iu;
-const LIST_ITEM = /^(?:[-–+•*]|[a-zđ]\))\s*/u;
+const LIST_ITEM = /^(?:[-–+•*]\s*|[a-zđ](?:\)\s*|\.\s+))/u;
 /** Nhãn điền thông tin ("1. Thời gian: 8 giờ …") không phải tiêu đề của khoản. */
 const FIELD_LABEL = /^(?:thời gian|địa điểm|thành phần|chủ trì|chủ tọa|thư ký|họ và tên|ngày sinh|chức vụ|đơn vị|địa chỉ|số điện thoại|điện thoại|kính gửi)(?!\p{L})/iu;
+/** Dấu hiệu của một câu văn hoàn chỉnh, khác với cụm từ làm tiêu đề. */
+const SENTENCE = /(?<!\p{L})(?:đã|đang|sẽ|phải|không|được|có|là|đề nghị|yêu cầu|giao|căn cứ)(?!\p{L})/iu;
+const EFFECT = /(?:có hiệu lực|chịu trách nhiệm)/iu;
+const SENTENCE_MIN = 60;
+
+/** Câu văn in đậm cả đoạn: kết thúc bằng dấu chấm, dài và có vị ngữ. */
+export function isBoldSentence(p: CheckParagraph): boolean {
+  const text = textOf(p);
+  if (p.resolved.bold !== true || p.resolved.boldLead !== undefined || !/[.;]$/u.test(text)) return false;
+  return EFFECT.test(text) || (text.length >= SENTENCE_MIN && SENTENCE.test(text));
+}
 /** Nội dung ngắn hơn mức này sau tiêu đề coi như giá trị của một nhãn, không phải lời văn của khoản. */
 const CONTENT_MIN = 40;
 
@@ -43,6 +54,7 @@ function titlesWithMark(doc: CheckDocument, profile: StandardProfile): CheckPara
     const text = textOf(p);
     if (p.inTable || quoted.has(p.index) || !/[\p{L}\p{N})”"]\s*[.:;,]$/u.test(text) || CONTENTS_LINE.test(text)) return false;
     if (names.has(p.index)) return true;
+    if (isBoldSentence(p)) return false;
     // Chỉ đậm phần đầu, sau đó còn chữ thường: không phải cả dòng là tiêu đề, xem `runInTitles`.
     if (p.resolved.boldLead !== undefined && /[\p{L}\p{N}]/u.test(p.resolved.text.slice(p.resolved.boldLead.length))) return false;
     const roman = ROMAN.test(text);
