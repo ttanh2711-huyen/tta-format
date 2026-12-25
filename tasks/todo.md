@@ -794,6 +794,13 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Bộ thử cố ý làm sai, chạy cùng mọi lần phát hành (`coYLamSai.test.ts`)
 - [ ] Bạn thử trên văn bản thật (hai dòng mới ở `docs/test-matrix.md`)
 
+### T39: Đường kẻ dưới trích yếu bằng Shapes > Line, gạch nối ở dòng Lưu (1.0.35)
+- [x] Vẽ đường thẳng dài 1/2 dòng cuối thay cho viền đoạn (`src/ooxml/lineShape.ts`, `titleBlock.ts`)
+- [x] Nút Sửa khi thiếu hoặc sai độ dài (`lineRules.ts`)
+- [x] Gạch nối không ngắt trước chữ viết tắt người soạn thảo (`noBreak.ts`)
+- [x] Nhiều cách sửa ghi lại cùng một đoạn không còn đè mất nhau (`applyFix.ts`)
+- [ ] Bạn thử trong Word (hai dòng mới ở `docs/test-matrix.md`)
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận

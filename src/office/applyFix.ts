@@ -1,5 +1,6 @@
 import type { Fix } from "../checker/types";
 import { rewriteKeepNext } from "../ooxml/keepNext";
+import { rewriteTitleLine } from "../ooxml/lineShape";
 import { rewriteNoBreak } from "../ooxml/noBreak";
 import { stripBodySectPr } from "../ooxml/exactSpacing";
 import { mmToPt } from "../standards/units";
@@ -117,6 +118,8 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
         applied += 1;
       } else if (fix.kind === "noBreak" || fix.kind === "keepNext") {
         rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
+      } else if (fix.kind === "titleLine") {
+        rewrites.push({ index: fix.index, label: fix.label, rewrite: (xml) => rewriteTitleLine(xml, fix.lengthMm, fix.sizePt), unchangedNote: TITLE_LINE_UNCHANGED });
       } else if (fix.kind === "edits") {
         applied += 1;
       } else if (fix.kind === "insertAfter" || fix.kind === "split") {
@@ -206,6 +209,8 @@ async function addParagraphs(context: Word.RequestContext, fixes: readonly Fix[]
 const NO_BREAK_UNCHANGED = 'không đổi được tự động (số hiệu bị chia qua nhiều đoạn chữ định dạng khác nhau); bôi đen dấu "-" rồi bấm Ctrl+Shift+-';
 const KEEP_NEXT_UNCHANGED = 'không đặt được tự động (đoạn đã có "Keep with next" hoặc không đọc được đoạn); đặt trong Paragraph > Line and Page Breaks';
 
+const TITLE_LINE_UNCHANGED = "không vẽ được tự động (đoạn có hình khác hoặc không đọc được đoạn); vẽ bằng Insert > Shapes > Line, giữ Shift khi kéo";
+
 interface OoxmlRewriteItem {
   index: number;
   label: string;
@@ -227,21 +232,31 @@ async function rewriteParagraphsOoxml(context: Word.RequestContext, items: reado
   fresh.load("items/text");
   await context.sync();
   const countBefore = fresh.items.length;
-  const targets = items.map((item) => ({ item, paragraph: fresh.items[item.index] })).filter(({ item, paragraph }) => {
-    if (!paragraph) skipped.push(`${item.label}: không còn đoạn số ${item.index + 1}`);
-    return paragraph !== undefined;
+  // Nhiều cách sửa trên cùng một đoạn phải nối tiếp nhau trên một bản OOXML, nếu không lần ghi sau xoá mất lần trước.
+  const targets = [...new Set(items.map((item) => item.index))].flatMap((index) => {
+    const group = items.filter((item) => item.index === index);
+    const paragraph = fresh.items[index];
+    if (!paragraph) for (const item of group) skipped.push(`${item.label}: không còn đoạn số ${index + 1}`);
+    return paragraph ? [{ group, paragraph }] : [];
   });
   const ooxmls = targets.map(({ paragraph }) => paragraph.getOoxml());
   await context.sync();
-  const results = targets.map(({ item }, i) => item.rewrite(stripBodySectPr(ooxmls[i].value)));
   let done = 0;
-  targets.forEach(({ item, paragraph }, i) => {
-    if (results[i].changed === 0) {
-      skipped.push(`${item.label}: ${item.unchangedNote}`);
-      return;
+  targets.forEach(({ group, paragraph }, i) => {
+    let xml = stripBodySectPr(ooxmls[i].value);
+    let changed = 0;
+    for (const item of group) {
+      const result = item.rewrite(xml);
+      if (result.changed === 0) {
+        skipped.push(`${item.label}: ${item.unchangedNote}`);
+        continue;
+      }
+      xml = result.xml;
+      changed += 1;
     }
-    paragraph.getRange("Whole").insertOoxml(results[i].xml, "Replace");
-    done += 1;
+    if (changed === 0) return;
+    paragraph.getRange("Whole").insertOoxml(xml, "Replace");
+    done += changed;
   });
   await context.sync();
   const after = context.document.body.paragraphs;

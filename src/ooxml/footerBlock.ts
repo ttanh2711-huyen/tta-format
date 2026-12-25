@@ -1,6 +1,7 @@
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 import { mmToTwips } from "./flatOpc";
+import { wText } from "./noBreak";
 
 /**
  * Khối cuối văn bản chuẩn Chính quyền (T10): bảng 2 cột không viền, trái là "Nơi nhận" và danh sách,
@@ -36,10 +37,6 @@ export interface FooterBlockInput {
 
 function clean(text: string): string {
   return text.replace(/\s+/g, " ").trim();
-}
-
-function escapeXml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** Danh sách nơi nhận hoàn chỉnh: gạch đầu dòng, ";" cuối mục, "." cuối mục cuối; mục "Lưu" luôn ở cuối. */
@@ -91,7 +88,7 @@ export function validateFooterInput(input: FooterBlockInput): string[] {
 
 function paragraph(text: string, sizePt: number, style: { bold?: boolean; italic?: boolean; align: "left" | "center" }): string {
   const half = sizePt * 2;
-  const run = text === "" ? "" : `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
+  const run = text === "" ? "" : `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>${wText(text)}</w:r>`;
   const mark = `<w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>`;
   return `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${style.align}"/>${mark}</w:pPr>${run}</w:p>`;
 }

@@ -1,6 +1,7 @@
 import { mmToTwips } from "../../ooxml/flatOpc";
 import { MAX_POSITION_LINES, recipientLines, secondTitleLines } from "../../ooxml/footerBlock";
-import { borderlessTable, cell, escapeXml } from "../../ooxml/headerBlock";
+import { borderlessTable, cell } from "../../ooxml/headerBlock";
+import { wText } from "../../ooxml/noBreak";
 import type { FormatValues } from "../../settings/formatOptions";
 import type { StandardProfile } from "../types";
 
@@ -55,13 +56,15 @@ interface Run {
   text: string;
   bold?: boolean;
   underline?: boolean;
+  /** Ký hiệu người soạn thảo: mọi dấu gạch nối giữa các chữ viết tắt đều không ngắt dòng. */
+  symbols?: boolean;
 }
 
 /** Đoạn gồm nhiều run (có thể khác đậm, gạch chân); không có run nào thì là đoạn trống mang cỡ chữ. */
 function paragraph(runs: readonly Run[], sizePt: number, align: "left" | "center", beforePt = 0): string {
   const half = sizePt * 2;
   const props = (run: Run) => `${FONT}${run.bold ? "<w:b/>" : ""}${run.underline ? '<w:u w:val="single"/>' : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  const body = runs.map((run) => `<w:r><w:rPr>${props(run)}</w:rPr><w:t xml:space="preserve">${escapeXml(run.text)}</w:t></w:r>`).join("");
+  const body = runs.map((run) => `<w:r><w:rPr>${props(run)}</w:rPr>${wText(run.text, run.symbols)}</w:r>`).join("");
   const mark = `<w:rPr>${FONT}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>`;
   return `<w:p><w:pPr><w:spacing w:before="${beforePt * 20}" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${align}"/>${mark}</w:pPr>${body}</w:p>`;
 }
@@ -84,7 +87,7 @@ export function buildPartyFooterBlock(input: PartyFooterInput): string {
       : [
           paragraph([{ text: "Nơi nhận:", underline: true }], sizes.noiNhanTu, "left"),
           ...lines.map((line) => paragraph([{ text: line }], sizes.noiNhanDanhSach, "left")),
-          ...(drafter === "" ? [] : [paragraph([{ text: drafter }], sizes.kyHieuNguoiSoan, "left", 6)]),
+          ...(drafter === "" ? [] : [paragraph([{ text: drafter, symbols: true }], sizes.kyHieuNguoiSoan, "left", 6)]),
         ];
 
   const positions = input.positionLines.map(clean).filter((line) => line !== "").map((line) => line.toUpperCase());

@@ -35,9 +35,20 @@ export function soHieuTokens(text: string): string[] {
   return [...text.matchAll(SO_HIEU)].map((m) => m[0]);
 }
 
-/** Các số hiệu còn dấu gạch nối thường ("-"), tức Word có thể ngắt dòng ở giữa. */
+/** Dòng nơi lưu: "- Lưu: VT, ĐĐPCTT-TTA." */
+const LUU = /^\s*(?:[-–]\s*Lưu(?!\s+ý)|Lưu\s*:)/iu;
+/** Chữ viết tắt đơn vị, người soạn thảo nối bằng gạch nối: "ĐĐPCTT-TTA". */
+const KY_HIEU = new RegExp(`[\\p{L}\\d/]+(?:${DASH}[\\p{Lu}\\d][\\p{L}\\d]*)+`, "gu");
+
+/** Dòng này là dòng nơi lưu, nơi ghi chữ viết tắt đơn vị và người soạn thảo. */
+export const isLuuLine = (text: string): boolean => LUU.test(text);
+
+/** Các cụm phải liền một khối: số hiệu văn bản; ở dòng nơi lưu thì thêm chữ viết tắt đơn vị, người soạn thảo. */
+const joined = (text: string, symbols = isLuuLine(text)): RegExpMatchArray[] => [...text.matchAll(symbols ? KY_HIEU : SO_HIEU)];
+
+/** Các cụm còn dấu gạch nối thường ("-"), tức Word có thể ngắt dòng ở giữa. */
 export function breakableSoHieu(text: string): string[] {
-  return soHieuTokens(text).filter((token) => token.includes("-"));
+  return joined(text).map((m) => m[0]).filter((token) => token.includes("-"));
 }
 
 /** Đổi dấu gạch nối không ngắt (U+2011) về "-" để các quy tắc khác đọc như cũ. */
@@ -53,9 +64,10 @@ const T_OPEN = '<w:t xml:space="preserve">';
 
 /**
  * Nội dung chữ của một run, dùng thay cho `<w:t xml:space="preserve">${escapeXml(text)}</w:t>` khi dựng OOXML: dấu "-" trong
- * số hiệu được ghi thành `<w:noBreakHyphen/>`; phần chữ còn lại giữ nguyên.
+ * số hiệu và ở chữ viết tắt của dòng "Lưu: ..." được ghi thành `<w:noBreakHyphen/>`; phần chữ còn lại giữ nguyên. `symbols` là true khi cả
+ * chuỗi là ký hiệu người soạn thảo.
  */
-export function wText(text: string): string {
+export function wText(text: string, symbols?: boolean): string {
   // U+001E là cách Word ghi gạch nối không ngắt trong chữ của đoạn; quy về U+2011 như phần còn lại của add-in.
   text = text.split("\u001E").join(NO_BREAK_HYPHEN);
   let out = "";
@@ -65,7 +77,7 @@ export function wText(text: string): string {
     buffer = "";
   };
   let last = 0;
-  for (const match of text.matchAll(SO_HIEU)) {
+  for (const match of joined(text, symbols)) {
     if (!/[-\u2011]/.test(match[0])) continue;
     const start = match.index ?? 0;
     buffer += text.slice(last, start);
