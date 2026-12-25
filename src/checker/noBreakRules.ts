@@ -1,5 +1,4 @@
 import type { StandardProfile } from "../standards/types";
-import { isLuuLine } from "../ooxml/noBreak";
 import { paragraphIssue } from "./common";
 import type { CheckDocument, Issue } from "./types";
 
@@ -15,25 +14,23 @@ import type { CheckDocument, Issue } from "./types";
  * được báo, kèm hướng dẫn sửa tay.
  */
 export function checkNoBreakSoHieu(doc: CheckDocument, profile: StandardProfile): Issue[] {
+  const reference = profile.elements.so?.source ?? profile.legalBasis;
   const issues: Issue[] = [];
   for (const p of doc.paragraphs) {
     const tokens = p.resolved.breakableSoHieu;
     if (!tokens || tokens.length === 0) continue;
     const list = tokens.map((token) => `"${token}"`).join(", ");
-    const luu = isLuuLine(p.resolved.text);
-    const what = luu ? "Ký hiệu đơn vị, người soạn thảo" : "Số hiệu";
-    const reference = (luu ? profile.elements.noiNhanDanhSach : profile.elements.so)?.source ?? profile.legalBasis;
     issues.push(
       paragraphIssue(p, {
         ruleId: "text.sohieu.nobreak",
         severity: "warning",
         message: p.inTable
-          ? `${what} ${list} dùng dấu gạch nối thường nên Word có thể ngắt dòng ở giữa. Bôi đen dấu "-" rồi bấm Ctrl+Shift+- để thay bằng gạch nối không ngắt.`
-          : `${what} ${list} dùng dấu gạch nối thường nên Word có thể ngắt dòng ở giữa; đổi sang gạch nối không ngắt để cả cụm liền một khối.`,
+          ? `Số hiệu ${list} dùng dấu gạch nối thường nên Word có thể ngắt dòng ở giữa. Bôi đen dấu "-" rồi bấm Ctrl+Shift+- để thay bằng gạch nối không ngắt.`
+          : `Số hiệu ${list} dùng dấu gạch nối thường nên Word có thể ngắt dòng ở giữa; đổi sang gạch nối không ngắt để số hiệu liền một khối.`,
         reference,
         actual: tokens[0],
         expected: tokens[0].split("-").join("\u2011"),
-        fix: p.inTable ? undefined : { kind: "noBreak", index: p.index, label: "Giữ ký hiệu liền một khối (gạch nối không ngắt)" },
+        fix: p.inTable ? undefined : { kind: "noBreak", index: p.index, label: "Giữ số hiệu liền một khối (gạch nối không ngắt)" },
       }),
     );
   }

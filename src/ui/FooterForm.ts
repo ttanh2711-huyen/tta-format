@@ -1,8 +1,10 @@
 import { insertFooterBlock } from "../office/insertFooter";
 import { isInsertHeaderSupported } from "../office/insertHeader";
+import { lowerNguoiSoan } from "../office/nguoiSoan";
 import { buildPartyFooterBlock, partyFooterFromOptions, validatePartyFooter, type PartyFooterInput } from "../standards/hd05/footerBlock";
 import { MAX_POSITION_LINES, buildFooterBlock, findAcademicTitle, footerInputFromOptions, validateFooterInput, type FooterBlockInput } from "../ooxml/footerBlock";
 import type { FormatValues } from "../settings/formatOptions";
+import { loadNguoiSoan, saveNguoiSoan } from "../settings/nguoiSoan";
 import type { AgencyProfile } from "../settings/profile";
 import type { KeyValueStore } from "../settings/storage";
 import { assumeFooter } from "../templates/assumptions";
@@ -42,6 +44,7 @@ export type FooterCollect =
 export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): { refresh: () => void; collect: (options?: { assumeDefaults?: boolean }) => FooterCollect; applyAgency: (agency: AgencyProfile) => void } {
   let recipients = "Như trên";
   let luu = "VT";
+  let nguoiSoan = loadNguoiSoan(deps.store);
   let authority = "";
   let positionLines = [""];
   let secondTitle = "";
@@ -70,6 +73,7 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
       const party = partyFooterFromOptions(profile, deps.values(), {
         recipients: draft.recipients.split(/\r?\n/),
         luu,
+        nguoiSoan,
         drafter,
         authority,
         positionLines: draft.positionLines,
@@ -80,7 +84,7 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
       const partyProblems = validatePartyFooter(party);
       return partyProblems.length > 0 ? { ok: false, error: partyProblems.join(" ") } : { ok: true, kind: "dang", input: party, academicTitle, assumed };
     }
-    const input = footerInputFromOptions(profile, deps.values(), { recipients: draft.recipients.split(/\r?\n/), luu, authority, positionLines: draft.positionLines, secondTitle, signerName: draft.signerName });
+    const input = footerInputFromOptions(profile, deps.values(), { recipients: draft.recipients.split(/\r?\n/), luu, nguoiSoan, authority, positionLines: draft.positionLines, secondTitle, signerName: draft.signerName });
     const problems = validateFooterInput(input);
     return problems.length > 0 ? { ok: false, error: problems.join(" ") } : { ok: true, kind: "quocHieu", input, academicTitle, assumed };
   }
@@ -104,6 +108,19 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
       show(result.verified ? "ok" : "warning", result.verified ? "Đã chèn khối cuối văn bản ở cuối tài liệu." : "Đã chèn nhưng đọc lại không thấy họ tên người ký trong bảng cuối; hãy kiểm tra tài liệu.");
     } catch (error) {
       show("error", `Không chèn được khối cuối: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /** Hạ chữ viết tắt người soạn ở dòng Lưu có sẵn trong văn bản đang mở. */
+  async function lower(): Promise<void> {
+    const name = nguoiSoan.trim();
+    if (name === "") return show("error", "Hãy nhập chữ viết tắt người soạn, ví dụ TTA.");
+    try {
+      const { lines, changed } = await lowerNguoiSoan(name);
+      if (changed > 0) show("ok", `Đã hạ chữ "${name}" ở dòng Lưu. Hoàn tác bằng Ctrl+Z.`);
+      else show("warning", lines === 0 ? "Không thấy dòng \"Lưu: ...\" trong văn bản." : `Dòng Lưu không có chữ "${name}" ở cuối; hãy gõ thêm rồi bấm lại.`);
+    } catch (error) {
+      show("error", `Không hạ được chữ: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -151,7 +168,13 @@ export function mountFooterForm(container: HTMLElement, deps: FooterFormDeps): {
     });
     body.append(
       create("p", { className: "note", textContent: party ? "Chèn bảng nơi nhận (gạch chân) và chữ ký (chức vụ không đậm) ở cuối tài liệu. Add-in tự thêm gạch đầu dòng, dấu ; và dấu . cuối mục." : "Chèn bảng nơi nhận và chữ ký ở cuối tài liệu. Add-in tự thêm gạch đầu dòng, dấu ; và dấu . cuối mục." }),
-      group("nhan", "Nơi nhận", create("div", {}, list), recipientPicker(deps.store, profile, list), create("div", {}, "Lưu: ", text("ff-luu", "VT, ...", luu, (v) => (luu = v)))),
+      group("nhan", "Nơi nhận", create("div", {}, list), recipientPicker(deps.store, profile, list), create("div", {}, "Lưu: ", text("ff-luu", "VT, ...", luu, (v) => (luu = v))),
+        create("div", {}, "Người soạn: ", text("ff-nguoi-soan", "Chữ viết tắt, ví dụ TTA", nguoiSoan, (v) => {
+          nguoiSoan = v;
+          saveNguoiSoan(deps.store, v);
+        })),
+        create("p", { className: "note", textContent: "Chữ viết tắt người soạn được hạ xuống dưới, nhỏ hơn, ở cuối dòng Lưu. Add-in nhớ cho lần sau; để trống nếu không dùng." }),
+        button("Hạ chữ này ở văn bản đang mở", () => void lower(), { id: "ff-ha-chu" })),
       group("ky", "Người ký", signer),
     );
     signer.append(authoritySection(profile));

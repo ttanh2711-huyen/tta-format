@@ -178,7 +178,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "cap.documentName": "Viết hoa tên văn bản khi viện dẫn",
   "cap.reference": "Viết hoa Phần, Chương, Mục, Điều khi viện dẫn",
   "cap.referenceLower": "Viết thường khoản, điểm khi viện dẫn",
-  "text.sohieu.nobreak": "Số hiệu, ký hiệu có thể bị ngắt dòng ở dấu gạch nối",
+  "text.sohieu.nobreak": "Số hiệu bị ngắt dòng ở dấu gạch nối",
   "footer.keepWithBody": "Chữ ký rơi một mình sang trang sau",
   "header.kinhGui.dash": "Gạch đầu dòng các nơi nhận của Kính gửi",
   "header.kinhGui.punctuation": "Dấu cuối các nơi nhận của Kính gửi",

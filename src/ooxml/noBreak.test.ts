@@ -80,20 +80,3 @@ describe("rewriteNoBreak: sửa OOXML có sẵn của đoạn", () => {
     expect(rewriteNoBreak(xml).changed).toBe(0);
   });
 });
-
-describe("dòng nơi lưu: chữ viết tắt đơn vị, người soạn thảo", () => {
-  it("dấu '-' trước chữ viết tắt người soạn không ngắt dòng; dấu gạch đầu dòng giữ nguyên", () => {
-    expect(wText("- Lưu: VT, ĐĐPCTT-TTA.")).toBe(`<w:t xml:space="preserve">- Lưu: VT, ĐĐPCTT${NB}TTA.</w:t>`);
-    expect(wText("- Lưu: VT, CCTL-ĐĐPCTT-TTA (02).").match(/<w:noBreakHyphen\/>/g)).toHaveLength(2);
-    expect(breakableSoHieu("- Lưu: VT, ĐĐPCTT-TTA.")).toEqual(["ĐĐPCTT-TTA"]);
-    expect(breakableSoHieu(`- Lưu: VT, ĐĐPCTT${NO_BREAK_HYPHEN}TTA.`)).toEqual([]);
-  });
-
-  it("ký hiệu người soạn của văn bản Đảng", () => {
-    expect(wText("PCTT-TTA-05b", true).match(/<w:noBreakHyphen\/>/g)).toHaveLength(2);
-  });
-
-  it("câu thường và nơi nhận khác không bị đụng", () => {
-    for (const text of ["Lưu ý: các đơn vị A-B phối hợp", "- Phòng Tài chính - Kế hoạch;", "- Đảng ủy A-B;", "Lưu trữ hồ sơ A-B"]) expect(breakableSoHieu(text)).toEqual([]);
-  });
-});

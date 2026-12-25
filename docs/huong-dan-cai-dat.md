@@ -60,7 +60,7 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
 - **Đường kẻ dưới trích yếu** (báo cáo, tờ trình, kế hoạch, quyết định và các văn bản có tên loại): add-in vẽ bằng Insert > Shapes > Line, dài bằng 1/2 dòng cuối của trích yếu.
   - Văn bản có sẵn: bấm **Kiểm tra**. Thiếu đường kẻ hoặc đường kẻ sai độ dài thì bấm **Sửa** ở lỗi "Đường kẻ dưới trích yếu".
   - Độ dài dòng chữ là ước tính. Sửa lại trích yếu sau khi kẻ thì kiểm tra lại.
-- **Dấu gạch nối ở dòng "Lưu: VT, …-TTA"**: khối cuối do add-in dựng dùng gạch nối không ngắt (Ctrl+Shift+-), chữ viết tắt người soạn không bị rơi xuống dòng.
+- **Chữ viết tắt người soạn ở dòng Lưu** (khối cuối văn bản, ô "Người soạn"): nhập một lần, ví dụ TTA. Khối cuối ghi "Lưu: VT, CCTL" rồi chữ TTA nhỏ, hạ xuống dưới. Văn bản có sẵn thì bấm **Hạ chữ này ở văn bản đang mở**. Tự làm trong Word: bôi đen chữ, bấm Ctrl và dấu bằng (=).
 - **Bảng đối chiếu thể thức** (tab Kiểm tra): bấm **Kiểm tra**, rồi bấm dòng "Bảng đối chiếu thể thức" ở đầu kết quả.
   - Mỗi thành phần một dòng: **Đạt**, **Sai**, **Thiếu**, **Cần xem**, **Chưa kiểm tra được** hoặc **Không có**, kèm mục của Nghị định 30, Hướng dẫn 05.
   - "Đạt" nghĩa là không thấy sai ở các điểm ghi trong dòng đó. Con dấu, chữ ký số, thẩm quyền, tên cơ quan đúng hay chưa thì bạn tự xem.
