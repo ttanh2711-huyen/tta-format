@@ -12,6 +12,9 @@ export interface ExactRepairPlan {
 /**
  * Lập kế hoạch sửa giãn dòng Exactly cho các style. importStylesFromJson chỉ cho atLeast; chỉ cài mới bằng OOXML mới
  * đặt được Exactly (spike T3). Style đang bị sai không cập nhật tại chỗ được nên phải xoá rồi cài lại.
+ *
+ * Giãn dòng bội số cũng bị ghi thành atLeast (bản 1.0.35, thử trong Word thật), nên 1,17 dòng không có tác dụng. Khi tạo văn bản mới (thân
+ * sắp được thay) thì dựng lại bằng OOXML như Exactly; tài liệu đang có nội dung thì giữ cách cũ để không chèn đoạn mẫu vào.
  */
 export function planExactRepair(
   specs: readonly StyleSpec[],
@@ -22,7 +25,10 @@ export function planExactRepair(
   const rebuild: StyleSpec[] = [];
   const blocked: StyleSpec[] = [];
   for (const spec of specs) {
-    if (spec.paragraph.lineSpacing.kind !== "exactly") continue;
+    if (spec.paragraph.lineSpacing.kind !== "exactly") {
+      if (bodyWillBeReplaced) rebuild.push(spec);
+      continue;
+    }
     const readback = readbacks.get(spec.name);
     if (readback?.exists && readback.lineRule === "exact") continue;
     if (!readback?.exists) rebuild.push(spec);

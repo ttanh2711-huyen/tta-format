@@ -1,6 +1,6 @@
 /** Gói OOXML phẳng (flat OPC) để đưa vào insertOoxml. */
 
-import { HEADER_CELL_STYLE_XML, usesHeaderCellStyle } from "./headerCellStyle";
+import { HEADER_CELL_STYLE_XML, usesHeaderCellStyle, withoutNormal } from "./headerCellStyle";
 
 /** Phần `w:docDefaults` trong OOXML (của `body.getOoxml()`), hoặc undefined nếu không có. */
 export function extractDocDefaults(ooxml: string): string | undefined {
@@ -20,7 +20,8 @@ export function mmToTwips(mm: number): number {
 
 /** Gói OOXML phẳng đưa vào insertOoxml; có phần styles khi truyền `stylesXml`, phần numbering khi truyền `numberingXml` (cả thẻ `w:numbering`). */
 export function flatOpc(options: { bodyXml: string; stylesXml?: string; numberingXml?: string; docDefaultsXml?: string }): string {
-  const { bodyXml, numberingXml } = options;
+  const { numberingXml } = options;
+  const bodyXml = withoutNormal(options.bodyXml);
   // Word bỏ các thuộc tính đoạn trực tiếp bằng giá trị mặc định của gói (thụt dòng 0, giãn trước 0) rồi lấy mặc định của
   // tài liệu đích (có thể là thụt dòng đầu 1,27 cm, giãn 6 pt). Cho gói mang đúng docDefaults của tài liệu đích thì các giá trị 0 được giữ.
   // Thân văn bản dùng style ô của khối đầu thì gói mang theo định nghĩa style đó (xem headerCellStyle).

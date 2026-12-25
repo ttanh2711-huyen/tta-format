@@ -80,7 +80,13 @@ const centered = (p: CheckParagraph): boolean => p.resolved.align === "center";
 const centerFix = (p: CheckParagraph): Fix => ({ kind: "paragraph", index: p.index, align: "center", firstLineIndentMm: 0, label: "Canh giữa" });
 
 export function checkCenter(p: CheckParagraph, ruleId: string, what: string, reference: string): Issue[] {
-  if (centered(p)) return [];
+  const indent = p.resolved.firstLineIndentMm ?? 0;
+  if (centered(p)) {
+    // Dòng canh giữa mà còn thụt dòng đầu thì chữ lệch sang phải một nửa khoảng thụt, không thẳng với đường kẻ bên dưới.
+    if (indent < 1) return [];
+    const actual = `thụt dòng đầu ${String(Math.round(indent * 10) / 10).replace(".", ",")} mm`;
+    return [paragraphIssue(p, { ruleId, severity: "error", message: `${what} đã canh giữa nhưng còn thụt dòng đầu nên lệch sang phải.`, reference, actual, expected: "không thụt dòng đầu", fix: { ...centerFix(p), label: "Bỏ thụt dòng đầu" } as Fix })];
+  }
   return [paragraphIssue(p, { ruleId, severity: "error", message: `${what} phải canh giữa.`, reference, expected: "canh giữa", fix: centerFix(p) })];
 }
 

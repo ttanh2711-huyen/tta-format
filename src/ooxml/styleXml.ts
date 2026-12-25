@@ -23,7 +23,8 @@ function toStyleXml(spec: StyleSpec): string {
   const pPr =
     (paragraph.keepWithNext ? "<w:keepNext/>" : "") +
     `<w:spacing w:before="${twips(paragraph.spaceBeforePt)}" w:after="${twips(paragraph.spaceAfterPt)}" ${lineAttributes(paragraph.lineSpacing)}/>` +
-    (paragraph.firstLineIndentPt > 0 ? `<w:ind w:firstLine="${twips(paragraph.firstLineIndentPt)}"/>` : "") +
+    // Ghi cả khi bằng 0: Normal của máy người dùng có thể thụt dòng đầu, style dựa trên Normal sẽ theo.
+    `<w:ind w:left="0" w:firstLine="${twips(paragraph.firstLineIndentPt)}"/>` +
     `<w:jc w:val="${JC[paragraph.alignment]}"/>`;
   const rPr =
     `<w:rFonts w:ascii="${font.name}" w:hAnsi="${font.name}" w:cs="${font.name}"/>` +

@@ -28,4 +28,11 @@ describe("docDefaults trong gói OOXML", () => {
     const xml = flatOpc({ bodyXml: "<w:p/>", stylesXml: "<w:style/>", docDefaultsXml: DEFAULTS });
     expect(xml.indexOf("<w:docDefaults>")).toBeLessThan(xml.indexOf("<w:style/>"));
   });
+
+  it("đoạn có định dạng nhưng không ghi style thì dùng style ô thụt 0, không theo Normal của máy người dùng", () => {
+    const xml = flatOpc({ bodyXml: '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p><w:p><w:pPr><w:pStyle w:val="ND30NoiDung"/></w:pPr></w:p><w:p/>' });
+    expect(xml).toContain('<w:p><w:pPr><w:pStyle w:val="TTAKhoiDau"/><w:jc w:val="center"/></w:pPr></w:p><w:p><w:pPr><w:pStyle w:val="ND30NoiDung"/></w:pPr></w:p><w:p/>');
+    expect(xml).toContain('w:styleId="TTAKhoiDau"');
+    expect(xml).toContain('<w:ind w:left="0" w:right="0" w:firstLine="0"/>');
+  });
 });

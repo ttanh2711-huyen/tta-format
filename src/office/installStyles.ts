@@ -1,4 +1,5 @@
 import { flatOpc } from "../ooxml/flatOpc";
+import { readDocDefaults } from "./docDefaults";
 import { paragraphStyleIds, readLineRule, styleDefinition, styleIdByName } from "../ooxml/facts";
 import { toStyleImportJson } from "../ooxml/styleJson";
 import type { StyleSpec } from "../ooxml/styleSpecs";
@@ -80,8 +81,9 @@ async function insertStylesFromOoxml(context: Word.RequestContext, specs: readon
   paragraphs.load("items");
   await context.sync();
   const countBefore = paragraphs.items.length;
+  const docDefaultsXml = await readDocDefaults(context);
   const bodyXml = specs.map((spec) => `<w:p><w:pPr><w:pStyle w:val="${styleIdFromName(spec.name)}"/></w:pPr><w:r><w:t>.</w:t></w:r></w:p>`).join("");
-  const inserted = paragraphs.getFirst().getRange("Start").insertOoxml(flatOpc({ bodyXml, stylesXml: toStyleDefinitionsXml(specs) }), "Replace");
+  const inserted = paragraphs.getFirst().getRange("Start").insertOoxml(flatOpc({ bodyXml, stylesXml: toStyleDefinitionsXml(specs), docDefaultsXml }), "Replace");
   await context.sync();
   inserted.delete();
   await context.sync();
@@ -139,7 +141,16 @@ export async function installStyles(specs: readonly StyleSpec[], options: { body
     }
     if (repair.rebuild.length > 0) await insertStylesFromOoxml(context, repair.rebuild);
 
-    const { readbacks: after } = await readStyles(context, specs);
+    let { readbacks: after } = await readStyles(context, specs);
+    // OOXML không tạo được style hoặc style còn sai điểm khác ngoài giãn dòng thì quay về importStylesFromJson, để không kém cách cũ.
+    const failed = repair.rebuild.filter((spec) => findStyleMismatches(spec, after.get(spec.name)!).some((m) => !KNOWN_LIMIT.test(m)));
+    if (failed.length > 0) {
+      const json = toStyleImportJson(failed);
+      if (canOverwrite) context.document.importStylesFromJson(json, "Overwrite");
+      else context.document.importStylesFromJson(json);
+      await context.sync();
+      after = (await readStyles(context, specs)).readbacks;
+    }
     const items: StyleInstallItem[] = specs.map((spec) => {
       const existedBefore = before.get(spec.name)?.exists === true;
       const readback = after.get(spec.name);

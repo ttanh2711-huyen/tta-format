@@ -32,6 +32,14 @@ describe("kế hoạch sửa giãn dòng Exactly của style", () => {
   it("style sai quy tắc nhưng đang có đoạn dùng thì giữ nguyên và báo bị chặn, trừ khi thân sắp được thay", () => {
     const used = new Set(["HD05NoiDung"]);
     expect(planExactRepair(hd, maps(atLeast), used, false)).toEqual({ rebuild: [], blocked: [noiDung] });
-    expect(planExactRepair(hd, maps(atLeast), used, true)).toEqual({ rebuild: [noiDung], blocked: [] });
+    expect(planExactRepair(hd, maps(atLeast), used, true).rebuild).toContain(noiDung);
+    expect(planExactRepair(hd, maps(atLeast), used, true).blocked).toEqual([]);
+  });
+
+  it("tạo văn bản mới: style bội số cũng dựng bằng OOXML, vì importStylesFromJson ghi thành atLeast", () => {
+    const nd = buildStyleSpecs(ND30);
+    const now = new Map(nd.map((s) => [s.name, { ...readbackFromSpec(s), lineRule: "atLeast" }]));
+    expect(planExactRepair(nd, now, new Set(), true)).toEqual({ rebuild: nd, blocked: [] });
+    expect(planExactRepair(nd, now, new Set(), false)).toEqual({ rebuild: [], blocked: [] });
   });
 });

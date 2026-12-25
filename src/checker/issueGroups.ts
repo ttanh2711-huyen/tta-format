@@ -158,6 +158,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "footer.noiNhan.font": "Chữ \"Nơi nhận\": phông",
   "footer.noiNhan.nhuTren": "Nơi nhận thiếu Như trên",
   "footer.noiNhan.luu": "Nơi lưu văn bản",
+  "footer.noiNhan.indent": "Nơi nhận sát lề trái",
   "footer.chucVu.look": "Quyền hạn, chức vụ: chữ đứng, phông",
   "footer.chucVu.missing": "Thiếu chức vụ của người ký thay",
   "footer.hoTen.look": "Họ tên: chữ đứng, cỡ chữ, phông",

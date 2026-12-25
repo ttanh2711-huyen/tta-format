@@ -86,7 +86,7 @@ describe("toStyleDefinitionsXml", () => {
     expect(readLineRule(def)).toBe("auto");
     expect(def).toContain('w:line="281"');
     expect(readJustification(def)).toBe("both");
-    expect(def).toContain('<w:ind w:firstLine="720"/>');
+    expect(def).toContain('<w:ind w:left="0" w:firstLine="720"/>');
     expect(def).toContain('<w:sz w:val="28"/>');
     expect(def).toContain('w:ascii="Times New Roman"');
   });

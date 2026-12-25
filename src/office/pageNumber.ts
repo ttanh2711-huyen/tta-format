@@ -167,6 +167,7 @@ export async function applyPageNumbers(given: PageNumberOptions, actions: { mark
       }
       for (const paragraph of keep) {
         paragraph.alignment = "Centered";
+        paragraph.firstLineIndent = 0;
         paragraph.spaceBefore = 0;
         paragraph.spaceAfter = 0;
       }

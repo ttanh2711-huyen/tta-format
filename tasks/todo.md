@@ -801,6 +801,12 @@ Danh sách loại và họ mẫu lấy từ `docTypes` của từng chuẩn (NĐ
 - [x] Nhiều cách sửa ghi lại cùng một đoạn không còn đè mất nhau (`applyFix.ts`)
 - [ ] Bạn thử trong Word (hai dòng mới ở `docs/test-matrix.md`)
 
+### T40: Đường kẻ thẳng giữa với tên loại và trích yếu (1.0.36)
+- [x] Đoạn không ghi style dùng style `TTA_KhoiDau` thay cho `Normal` của máy (`headerCellStyle.ts`, `flatOpc.ts`)
+- [x] Kiểm tra: tên loại, trích yếu canh giữa mà còn thụt dòng đầu; nơi nhận không sát lề trái; đều có nút Sửa
+- [x] Tạo văn bản mới: style giãn dòng bội số cài bằng OOXML, không còn bị ghi thành atLeast (`exactStyles.ts`)
+- [ ] Bạn thử trong Word
+
 ### Checkpoint cuối
 - [ ] Mọi tiêu chí nghiệm thu đạt; ma trận kiểm thử hoàn thành
 - [ ] Bạn dùng thử trên văn bản thật và xác nhận
