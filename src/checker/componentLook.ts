@@ -170,6 +170,12 @@ function checkRecipients(found: Components, profile: StandardProfile): Issue[] {
   const state = profile.headerKind === "quocHieu";
   const rule = profile.elements.noiNhanDanhSach;
   const issues: Issue[] = checkLook({ paragraphs: recipients, ruleId: "footer.noiNhan.look", what: "Danh sách nơi nhận", rule, check: ["font", "bold", "italic"] }, profile);
+  if (state) {
+    for (const p of [noiNhan, ...recipients]) {
+      if ((p.resolved.firstLineIndentMm ?? 0) < 1) continue;
+      issues.push(paragraphIssue(p, { ruleId: "footer.noiNhan.indent", severity: "error", message: "Phần nơi nhận trình bày sát lề trái, không thụt dòng đầu.", reference: rule.source, fix: { kind: "paragraph", index: p.index, firstLineIndentMm: 0, label: "Bỏ thụt dòng đầu" } }));
+    }
+  }
   const texts = recipients.map(plain);
   if (found.kinhGui && !texts.some((t) => /như (?:trên|kính gửi)/iu.test(t))) {
     issues.push(
