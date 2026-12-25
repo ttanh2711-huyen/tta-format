@@ -5,7 +5,7 @@ import type { StandardProfile } from "../standards/types";
 import { matchTitle, paragraphIssue } from "./common";
 import { columnTop } from "./componentMap";
 import { typeTitle } from "./componentRules";
-import type { CheckDocument, CheckParagraph, Issue } from "./types";
+import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 
 /**
  * Đường kẻ ngang ở khối đầu. Nghị định 30: dưới tiêu ngữ, dài bằng dòng chữ (Mục II.1.b); dưới tên cơ quan ban hành (II.2.b) và dưới
@@ -41,6 +41,8 @@ interface Region {
   ratio: { min: number; max: number };
   /** Độ dài ngắn nhất và dài nhất của các dòng chữ (mm); không có nếu không ước tính được. */
   width?: { min: number; max: number };
+  /** Dòng cuối của trích yếu (mm) và cỡ chữ, để vẽ lại đường kẻ dài bằng 1/2 dòng này. */
+  redraw?: { lastMm: number; sizePt: number };
 }
 
 const floating = (list: readonly CheckParagraph[]): number[] => list.flatMap((p) => p.resolved.floatingLinesMm ?? []);
@@ -75,7 +77,17 @@ function titleRegion(doc: CheckDocument, profile: StandardProfile, after: number
   }
   if (subject.length === 0) return undefined;
   const at = subject[subject.length - 1];
-  return { ruleId: "header.line.trichYeu", what: "trích yếu", reference: LINE_RULES.trichYeu.source, at, paragraphs, ratio: LINE_RULES.trichYeu.lengthRatio, width: widthOf(subject, maxMm) };
+  const { sizePt } = at.resolved;
+  const redraw = sizePt === undefined || at.resolved.otherDrawing ? undefined : { lastMm: lastLineWidthMm(textOf(at), sizePt, true, maxMm), sizePt };
+  return { redraw, ruleId: "header.line.trichYeu", what: "trích yếu", reference: LINE_RULES.trichYeu.source, at, paragraphs, ratio: LINE_RULES.trichYeu.lengthRatio, width: widthOf(subject, maxMm) };
+}
+
+/** Cách sửa: vẽ đường thẳng dài 1/2 dòng cuối, thay đường cũ nếu nó neo ở đoạn trích yếu hoặc đoạn trống ngay dưới. */
+function redrawFix({ redraw, at, paragraphs }: Region): Fix | undefined {
+  if (!redraw) return undefined;
+  const holder = paragraphs.find((p) => (p.resolved.floatingLinesMm ?? []).length > 0) ?? at;
+  if (holder !== at && (holder.index < at.index || textOf(holder) !== "")) return undefined;
+  return { kind: "titleLine", index: holder.index, lengthMm: redraw.lastMm / 2, sizePt: redraw.sizePt, label: "Kẻ đường thẳng dài bằng 1/2 dòng cuối của trích yếu" };
 }
 
 function checkRegions(regions: readonly Region[], all: readonly CheckParagraph[]): Issue[] {
@@ -95,6 +107,7 @@ function checkRegions(regions: readonly Region[], all: readonly CheckParagraph[]
           severity: "error",
           message: `${typed ? `Dưới ${what} đang gõ dấu gạch, dấu sao thay cho đường kẻ` : `Không thấy đường kẻ dưới ${what}`}; phải là đường kẻ ngang, nét liền, ${howLong}. Vào Khối > Sửa khối đầu để dựng lại, hoặc vẽ bằng Insert > Shapes > Line.`,
           reference,
+          fix: typed ? undefined : redrawFix(region),
         }),
       );
       return;
@@ -113,6 +126,7 @@ function checkRegions(regions: readonly Region[], all: readonly CheckParagraph[]
         reference,
         actual: `${vn(lengths[0])} mm`,
         expected,
+        fix: redrawFix(region),
       }),
     );
   });

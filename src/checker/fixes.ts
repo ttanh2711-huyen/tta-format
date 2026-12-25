@@ -109,6 +109,8 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
           return { ...p, resolved: { ...r, lineExactPt: fix.pt, lineMultiple: undefined, lineAtLeastPt: undefined } };
         case "noBreak":
           return { ...p, resolved: { ...r, breakableSoHieu: undefined } };
+        case "titleLine":
+          return { ...p, resolved: { ...r, floatingLinesMm: [Math.round(fix.lengthMm * 10) / 10] } };
         case "keepNext":
           return { ...p, resolved: { ...r, keepNext: true } };
       }

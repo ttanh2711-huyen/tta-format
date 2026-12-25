@@ -224,10 +224,14 @@ describe("đường kẻ khối đầu", () => {
     expect(ids(lines(party.replace(/<mc:AlternateContent>[\s\S]*?<\/mc:AlternateContent>/g, ""), HD05))).toEqual(["header.line.tieuDe"]);
   });
 
-  it("thiếu đường kẻ: báo từng chỗ, chỉ sang mục Sửa khối đầu", () => {
+  it("thiếu đường kẻ: báo từng chỗ, chỉ sang mục Sửa khối đầu; dưới trích yếu thì vẽ được ngay", () => {
     const issues = lines(head({}, {}, report()));
     expect(ids(issues)).toEqual(["header.line.tieuNgu", "header.line.coQuan", "header.line.trichYeu"]);
-    expect(issues.every((x) => x.severity === "error" && x.fix === undefined && x.message.includes("Sửa khối đầu"))).toBe(true);
+    expect(issues.every((x) => x.severity === "error" && x.message.includes("Sửa khối đầu"))).toBe(true);
+    expect(issues.map((x) => x.fix?.kind)).toEqual([undefined, undefined, "titleLine"]);
+    const doc = read(head({}, {}, report()));
+    const fixed = checkHeaderLines(applyFix(doc, issues[2].fix!), ND30);
+    expect(ids(fixed)).toEqual(["header.line.tieuNgu", "header.line.coQuan"]);
     expect(ids(lines(head({}, { raw: line(62) }, report(BORDER))))).toEqual(["header.line.coQuan"]);
     // Công văn không có tên loại: không đòi đường kẻ dưới trích yếu.
     expect(lines(head({ raw: line(15) }, { raw: line(62) }, p("Kính gửi: Sở Mẫu", { jc: "center" })))).toEqual([]);
@@ -253,6 +257,7 @@ describe("đường kẻ khối đầu", () => {
     const [issue] = lines(head({ raw: line(15) }, { raw: line(62) }, report(p("-------", { jc: "center" }))));
     expect(issue.ruleId).toBe("header.line.trichYeu");
     expect(issue.message).toContain("đang gõ dấu gạch");
+    expect(issue.fix).toBeUndefined();
     expect(lines(head({ raw: line(15) }, { raw: line(62) }, report(p("_______", { jc: "center" }))))).toEqual([]);
   });
 
@@ -260,6 +265,9 @@ describe("đường kẻ khối đầu", () => {
     const issues = lines(head({ raw: line(33) }, { raw: line(30) }, report(p("", { raw: line(60) }))));
     expect(issues.map((x) => [x.ruleId, x.severity, x.actual])).toEqual([["header.line.tieuNgu", "warning", "30 mm"], ["header.line.coQuan", "warning", "33 mm"], ["header.line.trichYeu", "warning", "60 mm"]]);
     expect(issues[0].expected).toMatch(/^khoảng 6\d mm$/);
+    // Vẽ lại ngay trong đoạn trống đang chứa đường kẻ cũ.
+    const doc = read(head({ raw: line(33) }, { raw: line(30) }, report(p("", { raw: line(60) }))));
+    expect(ids(checkHeaderLines(applyFix(doc, issues[2].fix!), ND30))).toEqual(["header.line.tieuNgu", "header.line.coQuan"]);
   });
 
   it("đọc đường thẳng kiểu cũ của file .doc và mũi tên thẳng không đầu", () => {

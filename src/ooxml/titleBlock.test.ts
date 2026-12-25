@@ -25,16 +25,15 @@ describe("buildTitleBody: có tên loại", () => {
     const [type, subject, line] = paragraphs(named);
     expect(type).toMatchObject({ text: "QUYẾT ĐỊNH", bold: true, align: "center", sizePt: 14 });
     expect(subject).toMatchObject({ text: "Về việc ban hành Quy chế làm việc", bold: true, align: "center", sizePt: 14 });
-    expect(line).toMatchObject({ text: "", borderBottom: true });
+    expect(line.text).toBe("");
+    expect(line.borderBottom).toBeUndefined();
+    expect(line.floatingLinesMm).toHaveLength(1);
   });
 
   it("đường kẻ dưới trích yếu dài đúng tỉ lệ so với dòng chữ", () => {
     const width = textWidthMm("Về việc ban hành Quy chế làm việc", 14, true);
     for (const ratio of [1 / 3, 1 / 2]) {
-      const xml = buildTitleBody({ ...named, titleLineRatio: ratio });
-      const ind = /<w:ind w:left="(\d+)" w:right="(\d+)"\/>/.exec(xml);
-      const lineMm = ((9071 - Number(ind?.[1]) - Number(ind?.[2])) * 25.4) / 1440;
-      expect(lineMm).toBeCloseTo(width * ratio, 0);
+      expect(paragraphs({ ...named, titleLineRatio: ratio })[2].floatingLinesMm?.[0]).toBeCloseTo(width * ratio, 0);
     }
   });
 
@@ -43,9 +42,7 @@ describe("buildTitleBody: có tên loại", () => {
     const blocks = paragraphs({ ...named, subject: long });
     expect(blocks).toHaveLength(3);
     expect(blocks[1].text).toBe(long);
-    const xml = buildTitleBody({ ...named, subject: long });
-    const ind = /<w:ind w:left="(\d+)" w:right="(\d+)"\/>/.exec(xml);
-    expect(Number(ind?.[1])).toBeGreaterThanOrEqual(0);
+    expect(blocks[2].floatingLinesMm?.[0]).toBeLessThanOrEqual(160);
   });
 
   it("trích yếu xuống dòng: đường kẻ bằng 1/2 độ dài dòng chữ cuối cùng, không phải 1/2 cả trích yếu", () => {
@@ -53,9 +50,7 @@ describe("buildTitleBody: có tên loại", () => {
     const lastLine = lastLineWidthMm(long, 14, true, 160);
     expect(lastLine).toBeGreaterThan(0);
     expect(lastLine).toBeLessThan(160);
-    const xml = buildTitleBody({ ...named, subject: long, titleLineRatio: 1 / 2 });
-    const ind = /<w:ind w:left="(\d+)" w:right="(\d+)"\/>/.exec(xml);
-    const lineMm = ((9071 - Number(ind?.[1]) - Number(ind?.[2])) * 25.4) / 1440;
+    const lineMm = paragraphs({ ...named, subject: long, titleLineRatio: 1 / 2 })[2].floatingLinesMm?.[0];
     expect(lineMm).toBeCloseTo(lastLine / 2, 0);
     expect(lineMm).toBeLessThan(80);
   });

@@ -30,11 +30,54 @@
 </w:p>
 <w:p>
 <w:pPr>
-<w:pBdr>
-<w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/>
-</w:pBdr>
 <w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>
-<w:ind w:left="3492" w:right="3492"/>
 <w:jc w:val="center"/>
 </w:pPr>
+<w:r>
+<w:rPr>
+<w:noProof/>
+</w:rPr>
+<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+<mc:Choice Requires="wps">
+<w:drawing>
+<wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251658344" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">
+<wp:simplePos x="0" y="0"/>
+<wp:positionH relativeFrom="column">
+<wp:align>center</wp:align>
+</wp:positionH>
+<wp:positionV relativeFrom="paragraph">
+<wp:posOffset>38100</wp:posOffset>
+</wp:positionV>
+<wp:extent cx="1326121" cy="0"/>
+<wp:effectExtent l="0" t="0" r="0" b="0"/>
+<wp:wrapNone/>
+<wp:docPr id="104" name="Straight Connector 104"/>
+<wp:cNvGraphicFramePr/>
+<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+<wps:wsp>
+<wps:cNvCnPr/>
+<wps:spPr>
+<a:xfrm>
+<a:off x="0" y="0"/>
+<a:ext cx="1326121" cy="0"/>
+</a:xfrm>
+<a:prstGeom prst="line">
+<a:avLst/>
+</a:prstGeom>
+<a:ln w="9525">
+<a:solidFill>
+<a:srgbClr val="000000"/>
+</a:solidFill>
+</a:ln>
+</wps:spPr>
+<wps:bodyPr/>
+</wps:wsp>
+</a:graphicData>
+</a:graphic>
+</wp:anchor>
+</w:drawing>
+</mc:Choice>
+</mc:AlternateContent>
+</w:r>
 </w:p>

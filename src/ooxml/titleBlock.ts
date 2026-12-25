@@ -1,7 +1,8 @@
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
-import { lineParagraph, type RecipientsRow } from "./headerBlock";
+import type { RecipientsRow } from "./headerBlock";
 import { mmToTwips } from "./flatOpc";
+import { titleLineParagraph } from "./lineShape";
 import { lastLineWidthMm, textWidthMm } from "./textWidth";
 import { wText } from "./noBreak";
 
@@ -106,7 +107,7 @@ function namedBody(input: TitleBlockInput): string {
   if (input.withoutSubject) {
     return [
       paragraph(typeName, { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
-      lineParagraph(textWidthMm(typeName, input.sizes.tenLoai, true) * input.titleLineRatio, mmToTwips(input.textWidthMm)),
+      titleLineParagraph(Math.min(textWidthMm(typeName, input.sizes.tenLoai, true), input.textWidthMm) * input.titleLineRatio),
       namedRecipients(input),
     ].join("");
   }
@@ -115,7 +116,7 @@ function namedBody(input: TitleBlockInput): string {
   return [
     paragraph(typeName, { sizePt: input.sizes.tenLoai, bold: true, beforePt: 12 }),
     paragraph(subject, { sizePt: input.sizes.trichYeu, bold: true }),
-    lineParagraph(width * input.titleLineRatio, mmToTwips(input.textWidthMm)),
+    titleLineParagraph(width * input.titleLineRatio),
     namedRecipients(input),
   ].join("");
 }

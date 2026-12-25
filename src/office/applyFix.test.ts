@@ -60,3 +60,18 @@ describe("applyFixes với cách sửa làm thay đổi số đoạn", () => {
     expect(result.skipped).toHaveLength(2);
   });
 });
+
+describe("nhiều cách sửa ghi lại cùng một đoạn bằng OOXML", () => {
+  it("nối tiếp nhau trên một bản, đoạn chỉ ghi lại một lần", async () => {
+    const written: string[] = [];
+    const ooxml = '<w:document><w:body><w:p><w:r><w:t>Triển khai Quyết định số 12/QĐ-UBND</w:t></w:r></w:p></w:body></w:document>';
+    const item = { text: "", getOoxml: () => ({ value: ooxml }), getRange: () => ({ insertOoxml: (xml: string) => written.push(xml) }) };
+    const context = { document: { body: { paragraphs: { load: () => undefined, items: [item] } }, sections: { load: () => undefined, items: [] } }, sync: () => Promise.resolve() };
+    Object.assign(globalThis, { Word: { run: (action: (c: unknown) => unknown) => action(context) }, Office: { context: { requirements: { isSetSupported: () => false } } } });
+    const result = await applyFixes([{ kind: "noBreak", index: 0, label: "liền" }, { kind: "titleLine", index: 0, lengthMm: 40, sizePt: 14, label: "kẻ" }]);
+    expect(result).toEqual({ applied: 2, skipped: [] });
+    expect(written).toHaveLength(1);
+    expect(written[0]).toContain("<w:noBreakHyphen/>");
+    expect(written[0]).toContain('prst="line"');
+  });
+});

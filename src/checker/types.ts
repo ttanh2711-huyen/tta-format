@@ -23,6 +23,8 @@ export type Fix =
   | { kind: "noBreak"; index: number; label: string }
   /** Đặt "Keep with next" cho đoạn (đoạn cùng trang với đoạn liền sau); ghi lại đoạn bằng OOXML. */
   | { kind: "keepNext"; index: number; label: string }
+  /** Vẽ lại đường kẻ dưới trích yếu bằng đường thẳng (Shapes > Line) dài `lengthMm`, neo ở đoạn `index`; ghi lại đoạn bằng OOXML. */
+  | { kind: "titleLine"; index: number; lengthMm: number; sizePt: number; label: string }
   /** Co bảng chứa đoạn `index` vừa vùng chữ (AutoFit Window). */
   | { kind: "fitTable"; index: number; label: string }
   /** Đặt `rows` hàng đầu của bảng chứa đoạn `index` lặp lại khi bảng sang trang (Repeat Header Rows). */

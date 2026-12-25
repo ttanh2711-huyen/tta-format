@@ -1,6 +1,7 @@
 import type { FormatValues } from "../settings/formatOptions";
 import type { StandardProfile } from "../standards/types";
 import { mmToTwips } from "./flatOpc";
+import { splitNguoiSoan } from "./nguoiSoan";
 
 /**
  * Khối cuối văn bản chuẩn Chính quyền (T10): bảng 2 cột không viền, trái là "Nơi nhận" và danh sách,
@@ -18,6 +19,8 @@ export interface FooterBlockInput {
   recipients: readonly string[];
   /** Nội dung sau "Lưu:", ví dụ "VT, CCTLTTA"; trống thì không có mục Lưu. */
   luu: string;
+  /** Chữ viết tắt người soạn thảo, hạ xuống dưới ở cuối dòng Lưu; trống thì không có. */
+  nguoiSoan?: string;
   /** Quyền hạn ký (TM., KT., TL., TUQ., Q.); chuỗi rỗng nếu ký trực tiếp. */
   authority: string;
   /** Chức vụ, một hoặc hai dòng; dòng đầu đi cùng quyền hạn. */
@@ -89,9 +92,10 @@ export function validateFooterInput(input: FooterBlockInput): string[] {
   return errors;
 }
 
-function paragraph(text: string, sizePt: number, style: { bold?: boolean; italic?: boolean; align: "left" | "center" }): string {
+function paragraph(content: string | ReturnType<typeof splitNguoiSoan>, sizePt: number, style: { bold?: boolean; italic?: boolean; align: "left" | "center" }): string {
   const half = sizePt * 2;
-  const run = text === "" ? "" : `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
+  const parts = typeof content === "string" ? [{ text: content }] : content;
+  const run = parts.filter((part) => part.text !== "").map(({ text, sub }: { text: string; sub?: boolean }) => `<w:r><w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>${sub ? '<w:vertAlign w:val="subscript"/>' : ""}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`).join("");
   const mark = `<w:rPr>${FONT}${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}<w:sz w:val="${half}"/><w:szCs w:val="${half}"/></w:rPr>`;
   return `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${style.align}"/>${mark}</w:pPr>${run}</w:p>`;
 }
@@ -121,7 +125,7 @@ export function buildFooterBlock(input: FooterBlockInput): string {
       ? [paragraph("", sizes.noiNhanDanhSach, { align: "left" })]
       : [
           paragraph("Nơi nhận:", sizes.noiNhanTieuDe, { bold: true, italic: true, align: "left" }),
-          ...lines.map((line) => paragraph(line, sizes.noiNhanDanhSach, { align: "left" })),
+          ...lines.map((line) => paragraph(splitNguoiSoan(line, input.nguoiSoan), sizes.noiNhanDanhSach, { align: "left" })),
         ];
 
   const positions = input.positionLines.map(clean).filter((line) => line !== "").map((line) => line.toUpperCase());
@@ -147,7 +151,7 @@ export function buildFooterBlock(input: FooterBlockInput): string {
 export function footerInputFromOptions(
   profile: StandardProfile,
   values: FormatValues,
-  text: { recipients: readonly string[]; luu: string; authority: string; positionLines: readonly string[]; secondTitle?: string; signerName: string },
+  text: { recipients: readonly string[]; luu: string; nguoiSoan?: string; authority: string; positionLines: readonly string[]; secondTitle?: string; signerName: string },
 ): FooterBlockInput {
   const num = (id: string, fallback: number): number => (typeof values[id] === "number" ? (values[id] as number) : fallback);
   const fixed = profile.pageDefaults.marginsMm;

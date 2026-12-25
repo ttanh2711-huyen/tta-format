@@ -99,6 +99,8 @@ Cần bản có WordApiDesktop 1.3 (Microsoft 365 bản 2507 trở lên). Word t
 | Đường kẻ dưới tiêu ngữ, tên cơ quan, trích yếu: thiếu, quá ngắn, quá dài | Có (đường kẻ kiểu mới và kiểu cũ) | [ ] | [ ] | Thử văn bản có đường kẻ vẽ tay bằng Shapes và tệp .doc cũ; đường kẻ đang đúng không bị báo |
 | Tiêu đề không có dấu cuối (`structure.title.mark`), nội dung viết liền sau tiêu đề đậm (`structure.title.line`) | Có (mô hình, Word giả lập); tách đoạn chưa chạy trong Word | [ ] | [ ] | Gõ "1. **Công tác chỉ đạo:** Trong tháng…" (câu dài), bấm Sửa: tiêu đề một dòng, đậm, không dấu; nội dung thành đoạn mới, chữ thường, giữ thụt dòng; Ctrl+Z trả lại như cũ |
 | Khối đầu, khối cuối sai phông, cỡ, đậm, nghiêng, canh lề; ký hiệu sai tên loại; thiếu "Như trên", "Lưu: VT" | Có (bộ thử cố ý làm sai, `src/checker/coYLamSai.test.ts`) | [ ] | [ ] | Lấy một văn bản thật, đổi sai vài chỗ rồi kiểm tra; bấm Sửa từng chỗ. Văn bản nào báo nhầm thì ghi lại câu báo |
+| Đường kẻ dưới trích yếu bằng Shapes > Line; nút Sửa trên văn bản có sẵn, trích yếu một dòng và hai dòng | Có (OOXML; nhìn thử bằng LibreOffice) | [ ] | [ ] | Đường kẻ nằm dưới dòng cuối, giữa trang, dài 1/2 dòng cuối; bấm vào phải chọn được như một hình vẽ; Ctrl+Z hoàn tác |
+| Chữ viết tắt người soạn hạ xuống dưới ở dòng Lưu; nút "Hạ chữ này ở văn bản đang mở" | Có (OOXML và Word giả) | [ ] | [ ] | Chỉ chữ TTA nhỏ và thấp hơn dòng; dấu chấm cuối vẫn bình thường; Ctrl+Z hoàn tác |
 | Bảng đối chiếu thể thức; báo cáo Word có bảng | Có (tệp .docx dựng thử) | [ ] | [ ] | Mở báo cáo .docx từ nút Báo cáo: bảng năm cột, không tràn lề |
 
 ## 5. Trợ năng và xử lý lỗi
