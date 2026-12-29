@@ -43,6 +43,11 @@ export function dashList(items: readonly string[]): string[] {
   return entries.map((entry, index) => `- ${entry}${index === entries.length - 1 ? "." : ";"}`);
 }
 
+/** Danh sách "Kính gửi", "Kính trình": sau mỗi nơi nhận có dấu ";", kể cả nơi cuối (HD 05, I.9.2.5). */
+function addresseeList(items: readonly string[]): string[] {
+  return dashList(items).map((line) => line.replace(/\.$/, ";"));
+}
+
 function recipientsOf(input: PartyTitleInput): string[] {
   return input.recipients.map(clean).filter((item) => item !== "");
 }
@@ -69,7 +74,7 @@ export function partyRecipientsRow(input: PartyTitleInput): RecipientsRow | unde
   if (input.variant !== "congVan") return undefined;
   const names = recipientsOf(input);
   // Một nơi nhận ghi nguyên tên, cùng dòng với nhãn; từ hai nơi nhận trở lên thì gạch đầu dòng.
-  return { label: "Kính gửi:", italicLabel: true, lines: names.length === 1 ? names : dashList(names), sizePt: input.sizes.kinhGui };
+  return { label: "Kính gửi:", italicLabel: true, lines: names.length === 1 ? names : addresseeList(names), sizePt: input.sizes.kinhGui };
 }
 
 function typeAndSubject(input: PartyTitleInput): string[] {
@@ -83,7 +88,7 @@ function typeAndSubject(input: PartyTitleInput): string[] {
 
 function recipientList(input: PartyTitleInput): string[] {
   const size = input.sizes.kinhGui;
-  const lines = dashList(recipientsOf(input));
+  const lines = addresseeList(recipientsOf(input));
   return [
     paragraph(`${verbOf(input)}:`, { sizePt: size, italic: true, beforePt: 6, exactPt: input.lineExactPt }),
     ...lines.map((line) => paragraph(line, { sizePt: size, align: "left", leftMm: 0, hangingMm: DASH_HANGING_MM, exactPt: input.lineExactPt })),

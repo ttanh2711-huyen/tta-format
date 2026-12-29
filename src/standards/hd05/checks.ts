@@ -14,6 +14,8 @@ import { HEADER_MARKS } from "./rules";
  */
 
 const AUTHORITY_ABBR = /^(T\/M|K\/T|T\/L|Q\.)(?=\s|$)/;
+/** Cả cách ghi của Chính quyền (KT., TM.), để không coi dòng quyền hạn là dòng chức vụ. */
+const AUTHORITY_ANY = /^(T\/M|K\/T|T\/L|Q\.|(TM|KT|TL|TUQ)\.?)(?=\s|$)/;
 /** Quyền hạn theo cách viết của Chính quyền và cách viết tương ứng của Đảng. */
 const AUTHORITY_GOV: Record<string, string> = { TM: "T/M", KT: "K/T", TL: "T/L" };
 const FIRST_TITLE_PARAGRAPHS = 6;
@@ -36,7 +38,7 @@ function checkSo(p: CheckParagraph, source: string): Issue[] {
   const parts = /^(\d*)\s*-\s*([^/]*?)\s*\/\s*(.*)$/.exec(rest);
   if (!parts) {
     if (!/^\d*\s*\//.test(rest)) return [];
-    const message = `Số và ký hiệu "${raw}" ghi theo cách của Chính quyền; chuẩn Đảng ghi "Số 05-HD/VPTW" (không dấu hai chấm, dấu "-" trước tên loại).`;
+    const message = `Số và ký hiệu "${raw}" ghi theo cách của Chính quyền; chuẩn Đảng ghi "Số 05-HD/VPTW" (không dấu hai chấm, dấu "-" trước tên loại; công văn ghi loại "CV", ví dụ "Số 138-CV/BTGDVTU").`;
     return [paragraphIssue(p, { ruleId: "header.so.format", severity: "error", message, reference: source, actual: raw })];
   }
   const agency = parts[3];
@@ -99,6 +101,32 @@ function siblingCell(cells: Map<string, CheckParagraph[]>, key: string): CheckPa
   })?.[1];
 }
 
+const REF_SUBJECT = "HD 05, Phần II, Mục I.5.2.3 (ví dụ trích yếu công văn)";
+const REF_RECIPIENT_MARK = "HD 05, Phần II, Mục I.9.2.5";
+
+/** Mỗi nơi nhận trong danh sách "Kính gửi", "Kính trình" kết thúc bằng ";", kể cả nơi cuối cùng. */
+function checkRecipientMarks(doc: CheckDocument): Issue[] {
+  const issues: Issue[] = [];
+  doc.paragraphs.forEach((label, at) => {
+    if (!/^Kính (gửi|trình)\s*:$/u.test(label.resolved.text.trim())) return;
+    const lines: CheckParagraph[] = [];
+    for (const p of doc.paragraphs.slice(at + 1)) {
+      const t = p.resolved.text.trim();
+      if (t === "") continue;
+      if (p.inTable !== label.inTable || !/^[-–—]/u.test(t) || /^[-–—]\s*(Căn cứ|Xét|Theo)(?![\p{L}])/u.test(t)) break;
+      lines.push(p);
+    }
+    if (lines.length < 2) return;
+    for (const p of lines) {
+      const text = p.resolved.text.trim();
+      if (/(?<![;.,:]);$/u.test(text)) continue;
+      const tail = text.slice(-30);
+      issues.push(paragraphIssue(p, { ruleId: "header.kinhGui.punctuation", severity: "error", message: 'Sau mỗi nơi nhận ở "Kính gửi", "Kính trình" có dấu chấm phẩy (;).', reference: REF_RECIPIENT_MARK, actual: text.slice(-1), expected: ";", fix: { kind: "edits", index: p.index, edits: [{ find: tail, replacement: `${tail.replace(/[;.,:]+$/u, "")};` }], label: "Kết thúc nơi nhận bằng dấu chấm phẩy" } }));
+    }
+  });
+  return issues;
+}
+
 /** Khối đầu: tiêu đề, cơ quan ban hành và dấu *, số và ký hiệu, ngày tháng, "Kính gửi". */
 function checkHeader(doc: CheckDocument, profile: StandardProfile): Issue[] {
   const issues: Issue[] = [];
@@ -115,6 +143,10 @@ function checkHeader(doc: CheckDocument, profile: StandardProfile): Issue[] {
       issues.push(paragraphIssue(p, { ruleId: "header.tieuNguChinhQuyen", severity: "error", message: "Văn bản của Đảng không dùng tiêu ngữ \"Độc lập - Tự do - Hạnh phúc\" của Chính quyền.", reference: HEADER_MARKS.source, actual: text }));
     }
     issues.push(...checkSo(p, profile.elements.soKyHieu.source));
+    const vv = /^V\/v(\s*:)?/iu.exec(text);
+    if (vv) {
+      issues.push(paragraphIssue(p, { ruleId: "header.vv.prefix", severity: "warning", message: 'Trích yếu công văn của Đảng ghi "về việc …", không dùng "V/v".', reference: REF_SUBJECT, actual: vv[0], expected: "về việc", fix: { kind: "replace", index: p.index, find: vv[0], replacement: "về việc", label: 'Sửa "V/v" thành "về việc"' } }));
+    }
     issues.push(...checkDate(p, date.source));
     const place = placeAdvice(DATE_PATTERN.exec(text)?.[1] ?? "");
     if (place) {
@@ -256,7 +288,12 @@ function checkAuthority(lines: CheckParagraph[], issuer: string): Issue[] {
   const first = lines[0];
   const text = first.resolved.text.trim();
   const authority = authorityAdvice(text, issuer);
-  if (authority) return [paragraphIssue(first, { ruleId: "footer.quyenHan.thayMat", severity: "error", message: authority.message, reference: REF_AUTHORITY, actual: text })];
+  if (authority) {
+    // Chi bộ có phó bí thư ký: dòng đầu chắc chắn là "T/M CHI BỘ" (I.7.1.1.a), nên sửa được.
+    const chiBo = /^CHI\s+BỘ/iu.test(issuer.trim()) && /^(K\/T|KT\.?)\s+/u.test(text) && /^PHÓ\s+BÍ\s+THƯ$/u.test(lines[1]?.resolved.text.trim() ?? "");
+    const fix = chiBo ? replaceFix(first, "T/M CHI BỘ", 'Sửa thành "T/M CHI BỘ"') : undefined;
+    return [paragraphIssue(first, { ruleId: "footer.quyenHan.thayMat", severity: "error", message: authority.message, reference: REF_AUTHORITY, actual: text, ...(fix ? { expected: "T/M CHI BỘ", fix } : {}) })];
+  }
   // Có quyền hạn ở dòng đầu thì dòng thứ hai cũng là chức vụ; các dòng sau có thể là chức danh thứ hai.
   return lines.slice(0, Math.min(lines.length - 1, AUTHORITY_ABBR.test(text) ? 2 : 1)).flatMap((line) => {
     const advice = positionAdvice(line.resolved.text, issuer);
@@ -268,6 +305,7 @@ function checkAuthority(lines: CheckParagraph[], issuer: string): Issue[] {
 /** Ô chữ ký: quyền hạn, chức vụ (in hoa, không đậm), họ tên người ký. */
 function checkSignature(lines: CheckParagraph[], profile: StandardProfile, issuer: string): Issue[] {
   const issues: Issue[] = checkAuthority(lines, issuer);
+  const wrongCollective = issues.some((issue) => issue.ruleId === "footer.quyenHan.thayMat");
   const chucVu = profile.elements.chucVu;
   const quyenHan = profile.elements.quyenHan;
   const hoTen = profile.elements.hoTen;
@@ -279,7 +317,7 @@ function checkSignature(lines: CheckParagraph[], profile: StandardProfile, issue
       issues.push(paragraphIssue(line, { ruleId: "footer.chucVu.upper", severity: "error", message: "Chức vụ của người ký phải in hoa.", reference: chucVu.source, actual: text, expected: text.toUpperCase(), fix: replaceFix(line, text.toUpperCase(), "In hoa chức vụ") }));
     }
     // Dòng đầu có quyền hạn thì quyền hạn đậm, chức vụ không đậm: không so đậm theo cả đoạn.
-    const hasAuthority = i === 0 && AUTHORITY_ABBR.test(text);
+    const hasAuthority = i === 0 && AUTHORITY_ANY.test(text);
     const rule = hasAuthority ? quyenHan : chucVu;
     if (!hasAuthority && line.resolved.bold === true) {
       issues.push(paragraphIssue(line, { ruleId: "footer.chucVu.bold", severity: "error", message: "Chức vụ của người ký không in đậm.", reference: chucVu.source, fix: fontFix(line, { bold: false }, "Bỏ in đậm chức vụ") }));
@@ -289,6 +327,8 @@ function checkSignature(lines: CheckParagraph[], profile: StandardProfile, issue
     }
     if (i !== 0) return;
     const gov = /^(TM|KT|TL)\.?(?=\s)/.exec(text);
+    // Sai cả quyền hạn (phó bí thư "KT.") thì đổi sang "K/T" vẫn sai: chỉ báo lỗi thay mặt tập thể.
+    if (gov && wrongCollective) return;
     if (gov) {
       const wanted = AUTHORITY_GOV[gov[1]];
       issues.push(paragraphIssue(line, { ruleId: "footer.quyenHan.format", severity: "error", message: `Quyền hạn "${gov[0]}" phải viết "${wanted}" theo cách của Đảng.`, reference: quyenHan.source, actual: gov[0], expected: wanted, fix: replaceFix(line, `${wanted}${text.slice(gov[0].length)}`, "Sửa cách viết quyền hạn") }));
@@ -347,5 +387,5 @@ function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
 
 /** Quy tắc khối đầu, tiêu đề và khối cuối của chuẩn Đảng, dùng làm `extraRules` của engine. */
 export function checkPartyHeaderFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
-  return [...checkHeader(doc, profile), ...checkTitleBlock(doc, profile), ...checkFooter(doc, profile), ...checkPartyExtras(doc, profile)];
+  return [...checkHeader(doc, profile), ...checkRecipientMarks(doc), ...checkTitleBlock(doc, profile), ...checkFooter(doc, profile), ...checkPartyExtras(doc, profile)];
 }

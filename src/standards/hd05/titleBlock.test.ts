@@ -79,7 +79,7 @@ describe("buildPartyTitleBody: công văn", () => {
     expect(partyRecipientsRow(letter)).toEqual({
       label: "Kính gửi:",
       italicLabel: true,
-      lines: ["- Ban Thường vụ Tỉnh ủy;", "- Các đồng chí Ủy viên Ban Chấp hành."],
+      lines: ["- Ban Thường vụ Tỉnh ủy;", "- Các đồng chí Ủy viên Ban Chấp hành;"],
       sizePt: 14,
     });
     expect(partyRecipientsRow(base)).toBeUndefined();
@@ -101,7 +101,7 @@ describe("buildPartyTitleBody: tờ trình và căn cứ", () => {
   const trinh: PartyTitleInput = { ...base, variant: "toTrinh", typeName: "Tờ trình", subject: "Về việc xin chủ trương", recipients: ["Ban Thường vụ Tỉnh ủy"] };
 
   it("tờ trình: thể loại, trích yếu, 5 dấu gạch nối rồi 'Kính trình:' và danh sách", () => {
-    expect(blocks(trinh).map((p) => p.text)).toEqual(["TỜ TRÌNH", "Về việc xin chủ trương", "-----", "Kính trình:", "- Ban Thường vụ Tỉnh ủy."]);
+    expect(blocks(trinh).map((p) => p.text)).toEqual(["TỜ TRÌNH", "Về việc xin chủ trương", "-----", "Kính trình:", "- Ban Thường vụ Tỉnh ủy;"]);
   });
 
   it("căn cứ ban hành: mỗi căn cứ một dòng gạch đầu dòng, dấu câu tự chuẩn hoá, căn đều, Exactly", () => {
