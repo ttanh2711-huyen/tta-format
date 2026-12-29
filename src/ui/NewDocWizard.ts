@@ -22,7 +22,7 @@ import { appendToEnd } from "../office/insertExtras";
 import type { KeyValueStore } from "../settings/storage";
 import { basisPicker } from "./BasisLibrary";
 import { assembleRegulationBody, MAX_ARTICLES_PER_CHAPTER, MAX_CHAPTERS, regulationInputFromOptions, regulationNumberingXml, validateRegulation } from "../templates/quyChe";
-import { assembleDecisionBody, decisionInputFromOptions, decisionKindInfo, decisionNumberingXml, MAX_ARTICLES, validateDecision } from "../templates/quyetDinh";
+import { assembleDecisionBody, decisionInputFromOptions, decisionKindInfo, decisionNumberingXml, decisionRecipients, MAX_ARTICLES, validateDecision } from "../templates/quyetDinh";
 import { assemblePartyDocumentBody } from "../standards/hd05/assembleDocument";
 import type { StandardId, StandardProfile } from "../standards/types";
 import type { FooterCollect } from "./FooterForm";
@@ -392,6 +392,8 @@ export function mountNewDocWizard(container: HTMLElement, deps: NewDocWizardDeps
     }
     // Báo cáo gửi ngang cấp: không có "Kính gửi", cơ quan nhận đưa xuống "Nơi nhận" (thay "Như trên").
     if (footer.ok && header.noiNhan.length > 0) footer.input = { ...footer.input, recipients: mergeNoiNhan(footer.input.recipients, header.noiNhan) };
+    // Mẫu 1.1–1.3: nơi nhận của nghị quyết, quyết định ghi "Như Điều …" (Điều cuối nêu trách nhiệm thi hành).
+    if (footer.ok && footer.kind === "quocHieu" && entry?.family === "decision") footer.input = { ...footer.input, recipients: decisionRecipients(footer.input.recipients, Number(decision.articles)) };
     const content = preparedXml(profile, header.kind === "dang" ? header.input.issuerLines.join(" ") : header.input.issuer);
     let parts: DocumentParts;
     if (multiSign && header.ok && header.kind === "quocHieu") {

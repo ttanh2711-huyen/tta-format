@@ -65,7 +65,7 @@ Tài liệu đi kèm `src/rules/nd30.ts` và `src/rules/docTypes.ts`. Cập nh�
     | Kết thúc bằng "./." | `body.endMark` | Lời văn không nêu; **mọi mẫu 1.1 đến 1.10** đều có, không riêng công văn như video | Cảnh báo; mở rộng cho mọi văn bản (1.0.24, trước là `body.congVan.endMark`) |
     | Bảng nằm trong lề | `table.width` | I.3 quy định lề, không nói riêng về bảng; I.2 cho trình bày theo chiều ngang khi có bảng, biểu | Cảnh báo |
 
-    - **Viện dẫn.** Văn bản đã ghi đầy đủ ở khối căn cứ coi như đã nhắc tới. Lần đầu coi là đầy đủ khi cùng vế câu có ngày ban hành và "của" cơ quan ban hành; add-in không kiểm tra được trích yếu. Cụm "ngày … của …" ở lần sau chỉ tự cắt khi trùng từng chữ với lần đầu và nằm ở đoạn khác. Luật, Pháp lệnh (chỉ ghi tên loại và tên) chưa được kiểm tra. Chỉ áp cho chuẩn Chính quyền.
+    - **Viện dẫn.** Văn bản đã ghi đầy đủ ở khối căn cứ coi như đã nhắc tới. Lần đầu coi là đầy đủ khi cùng vế câu có ngày ban hành và "của" cơ quan ban hành; add-in không kiểm tra được trích yếu. Cụm "ngày … của …" ở lần sau chỉ tự cắt khi trùng từng chữ với lần đầu và nằm ở đoạn khác. Luật, Pháp lệnh ghi số hiệu được kiểm tra ở khối căn cứ từ 1.0.37 (mục 41). Chỉ áp cho chuẩn Chính quyền.
     - **Kính gửi.** II.9.d còn yêu cầu "các gạch đầu dòng được trình bày thẳng hàng với nhau dưới dấu hai chấm (:)": công văn do add-in dựng đã đúng; tờ trình, báo cáo trước 1.0.24 đặt gạch đầu dòng ở lề trái, nay đặt dưới dấu hai chấm. Kính gửi chỉ dùng cho công văn, và tờ trình, báo cáo gửi cấp trên.
     - **"./.".** Câu kết "nếu có vướng mắc, đề nghị phản ánh…" không có trong Nghị định nên không kiểm tra. Giấy mời, giấy giới thiệu, thư công do add-in tạo nay kết thúc bằng "./.".
     - **Đoạn cuối.** Khi liền trên khối cuối là bảng số liệu thì `body.endMark` và `footer.keepWithBody` không xét, vì không có đoạn văn khép lại nội dung.
@@ -91,3 +91,14 @@ Tài liệu đi kèm `src/rules/nd30.ts` và `src/rules/docTypes.ts`. Cập nh�
 38. **Khoảng cách 6pt giữa số, ký hiệu và "V/v" (1.0.34).** Mục II.5.b có quy định nhưng add-in chưa kiểm tra.
 39. **Đường kẻ dưới trích yếu bằng Shapes > Line (yêu cầu người dùng, 25/12/2026; phiên bản 1.0.35).** Mục II.5.b: "đường kẻ ngang, nét liền, có độ dài bằng từ 1/3 đến 1/2 độ dài của dòng chữ và đặt cân đối so với dòng chữ", không quy định công cụ. Trước đây add-in dùng viền dưới của một đoạn trống; nay dùng đường thẳng vẽ, dài 1/2 dòng cuối của trích yếu, áp cho mọi văn bản có tên loại. Công văn không có đường kẻ này; văn bản Đảng dùng dấu gạch nối. Đường kẻ bằng viền trong văn bản cũ vẫn đúng quy định nên không báo lỗi.
 40. **Chữ viết tắt người soạn ở dòng Lưu (yêu cầu người dùng, 25/12/2026; phiên bản 1.0.35).** Người dùng ghi "Lưu: VT, CCTL" rồi chữ viết tắt người soạn (ví dụ TTA) hạ xuống dưới như chỉ số công thức hoá học. Nghị định không quy định cách ghi này: Mục II.9.d chỉ nêu chữ viết tắt đơn vị soạn thảo; ký hiệu người soạn thảo là thành phần riêng ở Mục III.3 (ô số 12, cỡ chữ 11, đứng). Vì vậy đây là lựa chọn, mặc định trống, và bộ kiểm tra không đòi.
+41. **Lỗi thường gặp ở quyết định (video người dùng gửi, 29/12/2026; phiên bản 1.0.37).** Đối chiếu bản gốc:
+
+    | Điểm | Quy tắc | Nghị định 30 ghi gì | Mức |
+    |---|---|---|---|
+    | Căn cứ Luật, Pháp lệnh không ghi số hiệu | `basis.law.symbol` | Mục II.6.a ghi rõ "không ghi số, ký hiệu, cơ quan ban hành" | Lỗi; chỉ nhận số của Quốc hội, Uỷ ban Thường vụ Quốc hội; phần "cơ quan ban hành" chưa kiểm tra |
+    | Thiếu dòng thẩm quyền ban hành | `basis.authority.missing`, `basis.authority.bold` | Chỉ có ở Mẫu 1.1 đến 1.3 | Cảnh báo |
+    | "Xét đề nghị" ở quyết định | `basis.proposal.wording` | Chỉ có ở Mẫu 1.2, 1.3 ("Theo đề nghị của") | Cảnh báo; không xét nghị quyết |
+    | "QUYẾT ĐỊNH" thiếu dấu ":" | `basis.verdict.colon` | Chỉ có ở Mẫu 1.1 đến 1.3 | Cảnh báo |
+    | "Như trên" ở quyết định, nghị quyết | `footer.noiNhan.nhuDieu` | Mẫu 1.1 đến 1.3 ghi "Như Điều …" | Cảnh báo; chỉ tự sửa khi đọc được số Điều nêu trách nhiệm thi hành |
+
+    Khi tạo nghị quyết, quyết định, "Như trên" trong ô nơi nhận được đổi thành "Như Điều N", N là Điều cuối.

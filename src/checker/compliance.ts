@@ -121,7 +121,7 @@ export const ROWS: readonly RowSpec[] = [
   {
     label: "Căn cứ ban hành",
     at: ["Mục II.6.a", "Mục I.6.2.3"],
-    rules: ["basis.dash", "basis.italic", "basis.upright", "basis.size", "basis.punctuation", "basis.verdict", "basis.order"],
+    rules: ["basis.dash", "basis.italic", "basis.upright", "basis.size", "basis.punctuation", "basis.verdict", "basis.order", "basis.law", "basis.proposal", "basis.authority"],
     checked: "chữ nghiêng hoặc đứng, dấu cuối dòng, thứ tự hiệu lực",
     presence: ({ doc }) => optional(findBasisBlocks(doc).length),
     absent: "Văn bản không có khối căn cứ.",

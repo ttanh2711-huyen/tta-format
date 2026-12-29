@@ -66,6 +66,11 @@ function clean(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
+/** Nơi nhận của nghị quyết, quyết định theo Mẫu 1.1–1.3: "Như Điều N" (Điều cuối nêu trách nhiệm thi hành) thay cho "Như trên". */
+export function decisionRecipients(recipients: readonly string[], articleCount: number): string[] {
+  return recipients.map((line) => line.replace(/^Như trên(?=\s*[;,.]?$)/iu, `Như Điều ${articleCount}`));
+}
+
 export function validateDecision(input: DecisionInput): string[] {
   const errors: string[] = [];
   if (clean(input.authority) === "") errors.push("Hãy nhập thẩm quyền ban hành (chức danh hoặc tên cơ quan).");

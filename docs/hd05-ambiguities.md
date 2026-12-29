@@ -54,3 +54,8 @@ Văn bản trích chữ làm mất chữ "Đ", dẫn đến mã sai nếu chỉ 
 30. **"Như trên" (1.0.34).** Mục I.9.2.3, I.9.2.4: công văn, tờ trình có dòng đầu nơi nhận là "Như trên". Add-in chỉ báo, không tự thêm, vì đoạn thêm vào lấy định dạng gạch chân của chữ "Nơi nhận".
 31. **Mục số La Mã (1.0.34).** Hướng dẫn không quy định mục "I.", "II." phải in hoa hay in đậm nên không xét, khác với Nghị định 30.
 32. **Nơi lưu (1.0.34).** Mục I.9.1.1 và ví dụ ở Phụ lục 2 ("- Lưu Văn phòng Tỉnh uỷ."): chỉ đòi có dòng "Lưu", không đòi dấu hai chấm hay "VT".
+33. **Lỗi thường gặp ở công văn (video người dùng gửi, 29/12/2026; phiên bản 1.0.37).**
+    - Mục I.9.2.5: sau mỗi nơi nhận ở "Kính gửi", "Kính trình" có dấu chấm phẩy, kể cả nơi cuối (bảng minh hoạ ở Phụ lục 2 cũng vậy), khác Nghị định 30. Trước 1.0.37 add-in tạo dấu chấm ở nơi cuối. Một nơi nhận ghi cùng dòng với "Kính gửi:" không được xét.
+    - "về việc", không dùng "V/v": Hướng dẫn không cấm "V/v", chỉ có ví dụ ở Mục I.5.2.3, nên là cảnh báo.
+    - Phó bí thư chi bộ ghi "KT. BÍ THƯ": đổi được thành "T/M CHI BỘ" (Mục I.7.1.1.a).
+    - "Số 25-CV/…": ký hiệu cơ quan không suy ra được từ cách ghi sai nên chỉ báo, không tự sửa.

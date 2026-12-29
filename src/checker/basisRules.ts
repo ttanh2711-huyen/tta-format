@@ -18,9 +18,10 @@ import type { CheckDocument, CheckParagraph, Fix, Issue } from "./types";
 /** Không dùng `\b`: chữ có dấu không được coi là ký tự chữ trong JavaScript. */
 export const BASIS_LINE = /^[-–—]?\s*(Căn cứ|Xét đề nghị|Theo đề nghị|Xét|Theo)(?=\s|$)/u;
 const BASIS_FIRST = /^[-–—]?\s*Căn cứ(?=\s|$)/u;
-const VERDICT = /^(QUYẾT\s+(ĐỊNH|NGHỊ)|KẾT\s+LUẬN|CHỈ\s+THỊ|QUY\s+ĐỊNH)\s*:\s*$/u;
+// Quyết định, nghị quyết gõ thiếu ":" vẫn là dòng chốt; nếu không nhận thì căn cứ bị coi là phải để chữ đứng.
+const VERDICT = /^(QUYẾT\s+(ĐỊNH|NGHỊ)\s*:?|(KẾT\s+LUẬN|CHỈ\s+THỊ|QUY\s+ĐỊNH)\s*:)\s*$/u;
 /** Chỉ nghị quyết, quyết định có căn cứ in nghiêng (người dùng chốt 22/12/2026); dòng chốt khác thì căn cứ chữ đứng. */
-const ITALIC_VERDICT = /^QUYẾT\s+(ĐỊNH|NGHỊ)\s*:\s*$/u;
+const ITALIC_VERDICT = /^QUYẾT\s+(ĐỊNH|NGHỊ)\s*:?\s*$/u;
 const KINH = /^(Kính\s+(gửi|trình)|[-–—+•]\s)/u;
 const DASH = /^[-–—]\s*/u;
 /** Chữ đầu, cuối đoạn dùng để thay mà không phải tìm cả đoạn dài (Word chỉ tìm được tối đa 255 ký tự). */
