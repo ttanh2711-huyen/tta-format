@@ -28,7 +28,7 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 
 ## 4. Dùng hằng ngày
 
-Đầu bảng TTA-Format có logo và nút gạt **NĐ 30 | HD 05** để chọn chuẩn đang dùng (Nghị định 30 hay Hướng dẫn 05). Toàn bộ giao diện đổi màu theo chuẩn: **xanh** cho Chính quyền (logo có dấu tích), **đỏ** cho Đảng (logo có ngôi sao); giao diện tối tự theo Office hoặc Windows. Dưới đó là thanh ribbon bảy tab theo trình tự công việc:
+Đầu bảng TTA-Format có logo và nút gạt **NĐ 30 | HD 05** để chọn chuẩn đang dùng (Nghị định 30 hay Hướng dẫn 05). Toàn bộ giao diện đổi màu theo chuẩn: **xanh** cho Chính quyền (logo có dấu tích), **đỏ** cho Đảng (logo có ngôi sao); giao diện tối tự theo Office hoặc Windows. Mép trái là **thanh bên** bảy tab theo trình tự công việc. Nút trên cùng của thanh mở **Danh mục**: thấy mọi tab và mục con, bấm một mục để tới thẳng đó; bấm Esc hoặc bấm ra ngoài để đóng. Khung hẹp hoặc thấp thì thanh bên chỉ còn biểu tượng, rê chuột để xem tên.
 
 | Tab | Mục con |
 |---|---|

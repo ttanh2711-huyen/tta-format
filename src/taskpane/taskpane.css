@@ -98,8 +98,13 @@
   /* Chuyển động: vào nhanh, dừng êm; phần lớn dưới 0,3 giây để không bắt người dùng chờ */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: var(--ease);
-  /* Chiều cao ribbon, để thanh mục con dính ngay dưới */
-  --ribbon-h: 57px;
+  /* Kính mờ: thanh bên và danh mục. Vành sáng quanh mép, hai dải cong nhạt phía sau chữ */
+  --glass: rgba(238, 240, 245, 0.72);
+  --glass-strong: rgba(238, 240, 245, 0.88);
+  --rim: rgba(255, 255, 255, 0.95);
+  --curve: rgba(11, 85, 196, 0.07);
+  --curves: radial-gradient(140% 45% at 120% 18%, transparent 60%, var(--curve) 61%, var(--curve) 68%, transparent 69%),
+    radial-gradient(150% 40% at -30% 82%, transparent 58%, var(--curve) 59%, var(--curve) 72%, transparent 73%);
   color-scheme: light;
   /* Cho phép chuyển động tới chiều cao "auto" (nhóm mở ra, Xem thêm); bản Word cũ thì mở ngay */
   interpolate-size: allow-keywords;
@@ -110,6 +115,7 @@
   --accent: #b3171c;
   --accent-strong: #8f1217;
   --accent-soft: #f7e1e0;
+  --curve: rgba(179, 23, 28, 0.06);
 }
 
 /* Giao diện tối: theo giao diện Office hoặc Windows (app.ts đặt data-theme), không có công tắc riêng */
@@ -133,6 +139,10 @@
   --err-bg: #3e2024;
   --hi: rgba(255, 255, 255, 0.05);
   --lo: rgba(0, 0, 0, 0.5);
+  --glass: rgba(34, 37, 43, 0.72);
+  --glass-strong: rgba(34, 37, 43, 0.9);
+  --rim: rgba(255, 255, 255, 0.14);
+  --curve: rgba(141, 180, 255, 0.07);
   color-scheme: dark;
 }
 
@@ -140,6 +150,7 @@
   --accent: #ff9d97;
   --accent-strong: #ffbab5;
   --accent-soft: #3d2224;
+  --curve: rgba(255, 157, 151, 0.07);
   --accent-ink: #2b0b0d;
 }
 
@@ -193,7 +204,7 @@ a {
 main {
   flex: 1 0 auto;
   overflow-x: clip;
-  padding: 0 12px 16px;
+  padding: 0 10px 16px;
 }
 
 /* ---------- Đầu trang: logo, tên, nút gạt chuẩn ---------- */
@@ -329,44 +340,95 @@ main {
   transition: transform 0.32s var(--spring), width 0.32s var(--spring), background-color 0.35s var(--ease);
 }
 
-/* ---------- Ribbon: sáu tab, nền chọn trượt sau tab đang mở; dính ở đầu khi cuộn ---------- */
-.ribbon {
+/* ---------- Thanh bên: bảy tab xếp dọc trên tấm kính mờ, nền chọn trượt theo tab đang mở; dính ở đầu khi cuộn ---------- */
+.app-body {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: flex-start;
+}
+
+.app-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rail {
   position: sticky;
-  top: 0;
+  top: 6px;
   z-index: 6;
-  padding: 0 6px;
-  background: var(--bg);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 62px;
+  max-height: calc(100vh - 40px);
+  margin: 4px 0 8px 6px;
+  padding: 6px 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  background: var(--curves), var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--raise);
+}
+
+#nav-open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border-color: var(--border);
+  border-radius: 14px;
+}
+
+.nv-icon,
+.nv-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tabs {
   position: relative;
   isolation: isolate;
   display: flex;
-  padding: 4px;
-  border-radius: 18px;
-  box-shadow: var(--sink);
+  flex-direction: column;
+  gap: 2px;
 }
 
 .tab {
   position: relative;
   z-index: 1;
   display: flex;
-  flex: 1 1 auto;
+  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  width: 100%;
   min-height: 48px;
   margin: 0;
-  padding: 6px 1px;
+  padding: 5px 0;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: 14px;
   background: transparent;
   box-shadow: none;
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: -0.2px;
   line-height: 1.15;
   white-space: nowrap;
   cursor: pointer;
@@ -398,11 +460,10 @@ main {
   stroke-linejoin: round;
 }
 
-/* Nền chọn: Tabs.ts đặt vị trí và bề rộng */
+/* Nền chọn: Tabs.ts đặt vị trí, bề rộng và chiều cao */
 .tab-indicator {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
   left: 0;
   z-index: 0;
   border: 1px solid var(--border);
@@ -410,16 +471,28 @@ main {
   background: var(--surface);
   box-shadow: var(--shadow);
   pointer-events: none;
-  transition: transform 0.32s var(--spring), width 0.32s var(--spring), background-color 0.35s var(--ease);
+  transition: transform 0.32s var(--spring), width 0.32s var(--spring), height 0.32s var(--spring), background-color 0.35s var(--ease);
 }
 
-/* ---------- Mục con của tab: thanh chọn dạng viên thuốc, dính ngay dưới ribbon ---------- */
+/* Vạch đánh dấu ở mép trái tab đang chọn */
+.rail .tab-indicator::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ---------- Mục con của tab: viên thuốc trong rãnh lõm, nhiều mục thì xuống hàng, không phải cuộn ngang ---------- */
 .subnav-bar {
   position: sticky;
-  top: var(--ribbon-h);
+  top: 0;
   z-index: 5;
-  margin: 0 -12px;
-  padding: 10px 12px 8px;
+  margin: 0 -10px;
+  padding: 6px 10px 8px;
   background: var(--bg);
 }
 
@@ -427,65 +500,27 @@ main {
   position: relative;
   isolation: isolate;
   display: flex;
+  flex-wrap: wrap;
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--bg);
   box-shadow: var(--sink);
 }
 
 .subnav .tab {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   flex-direction: row;
+  width: auto;
   min-height: 30px;
-  padding: 4px;
-  border-radius: 9px;
-  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: 11px;
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .subnav .tab-indicator {
-  top: 3px;
-  bottom: 3px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-/* Năm mục trở lên: nhãn nhỏ hơn một chút để vừa khung rộng mặc định của Word */
-.subnav:has(> .tab:nth-of-type(5)) .tab {
-  padding: 4px 3px;
-  font-size: 11.5px;
-}
-
-/* Sáu mục: không ép nhãn, thiếu chỗ thì cuộn ngang ở mọi bề rộng */
-.subnav:has(> .tab:nth-of-type(6)) {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.subnav:has(> .tab:nth-of-type(6)) .tab {
-  flex: 1 0 auto;
-  padding-inline: 10px;
-}
-
-/* Khung hẹp: còn thiếu chỗ thì cuộn ngang chứ không bị cắt; rất hẹp thì nhãn nhỏ lại */
-@media (max-width: 345px) {
-  .subnav {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .subnav .tab {
-    flex: 1 0 auto;
-  }
-}
-
-@media (max-width: 300px) {
-  .subnav .tab {
-    padding: 4px 5px;
-    font-size: 11px;
-  }
+  border-radius: 11px;
 }
 
 /* Khung thấp: thanh mục con trôi theo nội dung để nhường chỗ */
@@ -495,13 +530,178 @@ main {
   }
 }
 
+/* ---------- Danh mục dạng cây: kính mờ phủ lên nội dung ---------- */
+#nav-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.nv-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 20, 28, 0.3);
+}
+
+#nav-drawer {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  display: flex;
+  flex-direction: column;
+  width: min(248px, calc(100% - 40px));
+  padding: 12px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  background: var(--curves), var(--glass-strong);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.4);
+  animation: tta-from-left 0.26s var(--ease);
+}
+
+.nv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.nv-head strong {
+  display: block;
+  font-size: 15px;
+}
+
+.nv-standard {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+#nav-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  margin: 0;
+  padding: 0;
+  border-color: var(--border);
+}
+
+.nv-list,
+.nv-sub {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nv-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 2px 2px;
+}
+
+button.nv-tab,
+button.nv-sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  margin: 2px 0;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+button.nv-sec {
+  min-height: 30px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.nv-label {
+  flex: 1 1 auto;
+}
+
+.nv-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s var(--ease);
+}
+
+.nv-tab[aria-expanded="true"] .nv-chevron {
+  transform: rotate(90deg);
+}
+
+button.nv-tab:hover:not(:disabled),
+button.nv-sec:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+button.nv-tab[aria-current="page"],
+button.nv-sec[aria-current="page"] {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Cành cây: đường dọc và chấm trước mỗi mục con */
+.nv-sub {
+  margin: 0 0 4px 18px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-strong);
+}
+
+.nv-sub li {
+  position: relative;
+}
+
+.nv-sub li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -15px;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+/* Máy không hỗ trợ làm mờ, hoặc người dùng giảm độ trong suốt: nền đặc */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .rail,
+  #nav-drawer {
+    background: var(--curves), var(--surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .rail,
+  #nav-drawer {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* ---------- Thông báo và thanh trạng thái ---------- */
 .notice:empty {
   display: none;
 }
 
 .notice > :not(:empty) {
-  margin: 8px 12px 0;
+  margin: 8px 10px 0;
 }
 
 .status-bar {
@@ -1459,10 +1659,10 @@ button.page-spec:hover:not(:disabled) {
 button.qa-tile {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-height: 50px;
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 6px 8px 8px;
   border-radius: var(--r-card);
   text-align: left;
   font-size: 13px;
@@ -1499,8 +1699,8 @@ button.qa-tile.primary:hover:not(:disabled) {
 
 .qa-icon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.75;
@@ -1546,11 +1746,68 @@ button.qa-chip {
   font-weight: 600;
 }
 
+/* Ô lõm chứa vòng đo, như bệ đặt vật thể */
+.ov-stage {
+  margin: 10px 0 12px;
+  padding: 10px 6px 0;
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow: var(--sink);
+}
+
 .ov-gauge {
   position: relative;
-  width: 216px;
+  width: 210px;
   max-width: 100%;
-  margin: 10px auto 0;
+  margin: 0 auto;
+}
+
+.ov-spin,
+.ov-ok {
+  display: none;
+}
+
+[data-state="checking"] .ov-spin {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: tta-spin 0.8s linear infinite;
+}
+
+[data-state="checking"] .ov-hub > :not(.ov-spin) {
+  display: none;
+}
+
+[data-clean="true"] .ov-ok {
+  display: block;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-clean="true"] .ov-ok path {
+  animation: tta-draw 0.6s var(--ease);
+}
+
+[data-clean="true"] .ov-value {
+  font-size: 30px;
+}
+
+/* Đã kiểm thì nút lún xuống; đạt hết thì chữ màu đạt. Bấm được để kiểm lại */
+[data-state="done"] #ov-check {
+  background: var(--bg);
+  box-shadow: var(--sink);
+}
+
+[data-clean="true"] #ov-check {
+  color: var(--ok);
 }
 
 .ov-dial {
@@ -1631,6 +1888,8 @@ button.qa-chip {
 .ov-actions button {
   min-height: 44px;
   margin: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
   border-radius: 14px;
 }
 
@@ -2068,26 +2327,6 @@ button#fs-go {
 .rp-cat:nth-child(5) { animation-delay: 0.14s; }
 .rp-cat:nth-child(n + 6) { animation-delay: 0.175s; }
 
-/* Khung hẹp: phông rộng hơn Segoe nên bớt lề và cỡ nhãn để bảy tab vẫn đủ chỗ */
-@media (max-width: 320px) {
-  .ribbon {
-    padding: 0 2px;
-  }
-
-  .tabs {
-    padding: 4px 2px;
-  }
-
-  .ribbon .tab {
-    font-size: 10.5px;
-  }
-
-  .subnav:has(> .tab:nth-of-type(5)):not(:has(> .tab:nth-of-type(6))) .tab {
-    padding: 4px 1px;
-    font-size: 11px;
-  }
-}
-
 /* Khung rất hẹp: bớt chữ phụ, thu nhãn tab để không dính nhau */
 @media (max-width: 300px) {
   .app-header .chip,
@@ -2105,13 +2344,25 @@ button#fs-go {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ribbon .tab {
-    font-size: 10px;
-    letter-spacing: -0.2px;
+  .ps-sheet {
+    width: 48px;
+  }
+}
+
+/* Khung hẹp: thanh bên thu còn biểu tượng */
+@media (max-width: 300px) {
+  /* Thanh bên chỉ còn biểu tượng; rê chuột hiện tên, trình đọc màn hình vẫn đọc đủ */
+  .rail {
+    width: 44px;
+    margin-left: 4px;
+    padding-inline: 3px;
   }
 
-  /* Bảy tab không đủ chỗ cho chữ: chỉ tab đang chọn hiện nhãn, trình đọc màn hình vẫn đọc đủ */
-  .ribbon-tabs .tab[aria-selected="false"] .tab-label {
+  .rail .tab {
+    min-height: 40px;
+  }
+
+  .rail .tab-label {
     position: absolute;
     overflow: hidden;
     width: 1px;
@@ -2119,9 +2370,21 @@ button#fs-go {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
 
-  .ps-sheet {
-    width: 48px;
+/* Khung thấp: bỏ nhãn để bảy tab không bị thanh trạng thái che */
+@media (max-height: 520px) {
+  .rail .tab {
+    min-height: 36px;
+  }
+
+  .rail .tab-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2148,6 +2411,11 @@ button#fs-go {
   .tab-indicator,
   .seg-thumb {
     border: 2px solid Highlight;
+  }
+
+  .rail .tab-indicator::before,
+  .nv-sub li::before {
+    background: Highlight;
   }
 
   .ov-tick {

@@ -28,6 +28,7 @@ import { watchNotes } from "../ui/foldNotes";
 import { mountFeatureSearch } from "../ui/FeatureSearch";
 import { mountOverview } from "../ui/Overview";
 import type { Feature } from "../ui/overviewData";
+import { mountNavDrawer } from "../ui/NavDrawer";
 import { mountPageSpec } from "../ui/PageSpec";
 import { mountQuickActions, type QuickGroup } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
@@ -49,7 +50,7 @@ import { mountStandardSwitcher } from "../ui/StandardSwitcher";
 import { mountTabs, tabButtonId } from "../ui/Tabs";
 import { loadActiveSection, loadActiveTab, saveActiveSection, saveActiveTab } from "../ui/tabsLogic";
 
-/** Biểu tượng của các tab kiểu ribbon (nét vẽ SVG, khung 24×24). */
+/** Biểu tượng của các tab trên thanh bên (nét vẽ SVG, khung 24×24). */
 const ICONS = {
   home: ["M13 2 4 14h7l-1 8 9-12h-7z"],
   selection: ["M4 7V4h3", "M17 4h3v3", "M20 17v3h-3", "M7 20H4v-3", "M8 10h8", "M8 14h5"],
@@ -127,7 +128,7 @@ function need(id: string): HTMLElement {
 
 /**
  * Dựng toàn bộ giao diện TTA-Format: chuẩn văn bản (Nghị định 30 hay Hướng dẫn 05) chọn bằng nút gạt ở đầu trang; bảy
- * tab kiểu ribbon (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Theo dõi, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
+ * tab trên thanh bên (Nhanh, Soạn, Khối, Định dạng, Kiểm tra, Theo dõi, Cơ quan), mỗi tab có các mục con, mỗi lần hiện một mục; tab
  * Nhanh gom các việc hay làm, mỗi việc một lần bấm.
  */
 export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: ReviewSheetDeps["review"]; readOpen?: ComparePanelDeps["readOpen"]; readParts?: HangLoatDeps["readParts"]; readDoc?: TaskPanelDeps["readDoc"] } = {}): void {
@@ -488,14 +489,14 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   mountPageSetupPanel(pageEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs });
   mountFormatPanel(formatEl, { currentStandard: switcher.currentStandard, behavior: quick.behavior, styleSpecs: quick.styleSpecs });
 
-  // Thanh tab kiểu ribbon.
+  // Thanh tab dọc ở bên trái.
   const tabIds = ribbon.map((tab) => tab.id);
   const tabs = mountTabs(
     need("tabs"),
     ribbon.map((tab) => ({ id: tab.id, label: tab.label, panelId: `panel-${tab.id}`, icon: tab.icon })),
     loadActiveTab(store, tabIds),
     activate,
-    { className: "tabs ribbon-tabs" },
+    { className: "tabs rail-tabs", orientation: "vertical" },
   );
   function activate(id: string): void {
     const visible = tabIds.filter((tabId) => !need(`panel-${tabId}`).hidden);
@@ -512,6 +513,13 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     saveActiveTab(store, id);
   }
   activate(tabs.active());
+  mountNavDrawer(need("nav-toggle"), {
+    tabs: ribbon,
+    activeTab: () => tabs.active(),
+    activeSection: (tab) => loadActiveSection(store, tab.id, tab.sections.map((section) => section.id)),
+    standardName: () => `Chuẩn đang chọn: ${switcher.currentStandard().tabLabel}`,
+    onPick: (tabId, sectionId) => go(tabId, sectionId),
+  });
 
   // Chuẩn văn bản: nút gạt ở đầu trang, dùng chung cho mọi tab.
   const standardButtons = STANDARDS.map((standard) => {

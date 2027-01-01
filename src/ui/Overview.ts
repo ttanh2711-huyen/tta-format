@@ -61,6 +61,10 @@ export function mountOverview(container: HTMLElement, deps: OverviewDeps): { set
   const unit = create("span", { className: "ov-unit" });
   const hub = create("div", { className: "ov-hub" }, create("div", {}, value, outOf), unit);
   hub.setAttribute("aria-hidden", "true");
+  // Lõi vòng đo: đang kiểm thì xoay, đạt hết và không còn lỗi thì hiện dấu tích.
+  const spinner = create("span", { className: "ov-spin" });
+  const tickMark = svg("svg", { viewBox: "0 0 24 24", class: "ov-ok" }, svg("path", { d: "M5 12.5 10 17.5 19 7", pathLength: 1 }));
+  hub.prepend(spinner, tickMark);
   const gauge = create("div", { className: "ov-gauge" });
   gauge.append(dial, hub);
   gauge.setAttribute("role", "img");
@@ -72,7 +76,7 @@ export function mountOverview(container: HTMLElement, deps: OverviewDeps): { set
   const more = button("Xem chi tiết", deps.onShowIssues, { id: "ov-more", className: "ov-link", hidden: true });
   const main = card("ov-format", "Thể thức văn bản đang mở");
   main.hidden = false;
-  main.append(create("h2", { className: "ov-title", textContent: "Thể thức văn bản đang mở" }), gauge, note, create("div", { className: "ov-actions" }, check, quick), more);
+  main.append(create("h2", { className: "ov-title", textContent: "Thể thức văn bản đang mở" }), create("div", { className: "ov-stage" }, gauge), note, create("div", { className: "ov-actions" }, check, quick), more);
 
   const areas = card("ov-areas", "Chỗ cần sửa theo khu vực");
   const hosoCard = card("ov-dossiers", "Hồ sơ đang trình");
@@ -109,6 +113,8 @@ export function mountOverview(container: HTMLElement, deps: OverviewDeps): { set
     check.textContent = done ? "Kiểm tra lại" : "Kiểm tra";
     more.hidden = !done;
     main.dataset.state = state.kind;
+    const clean = Boolean(done && stats && stats.total > 0 && stats.pending === "" && done.issues.every((issue) => issue.severity !== "error"));
+    main.dataset.clean = String(clean);
     unit.textContent = stats && stats.total > 0 ? "mục đạt" : "chưa có số";
     gauge.setAttribute("aria-label", stats && stats.total > 0 ? `${stats.passed} trên ${stats.total} thành phần thể thức đạt` : "Chưa có kết quả kiểm tra thể thức");
     countTo(stats?.passed ?? 0, stats?.total ?? 0);
