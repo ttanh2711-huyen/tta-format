@@ -28,11 +28,11 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 
 ## 4. Dùng hằng ngày
 
-Đầu bảng TTA-Format có logo và nút gạt **NĐ 30 | HD 05** để chọn chuẩn đang dùng (Nghị định 30 hay Hướng dẫn 05). Toàn bộ giao diện đổi màu theo chuẩn: **xanh** cho Chính quyền (logo có dấu tích), **đỏ** cho Đảng (logo có ngôi sao); giao diện tối tự theo Office hoặc Windows. Dưới đó là thanh ribbon sáu tab theo trình tự công việc:
+Đầu bảng TTA-Format có logo và nút gạt **NĐ 30 | HD 05** để chọn chuẩn đang dùng (Nghị định 30 hay Hướng dẫn 05). Toàn bộ giao diện đổi màu theo chuẩn: **xanh** cho Chính quyền (logo có dấu tích), **đỏ** cho Đảng (logo có ngôi sao); giao diện tối tự theo Office hoặc Windows. Dưới đó là thanh ribbon bảy tab theo trình tự công việc:
 
 | Tab | Mục con |
 |---|---|
-| **Nhanh** | Việc hay làm, mỗi việc một lần bấm. *Chạy ngay* (sáu ô): Định dạng phần tô đen, Kiểm tra văn bản, Sửa nhanh, Thiết lập trang, Đánh số trang, Cài bộ style. *Mở mục* (các viên nhỏ): Tạo văn bản mới, Tạo mẫu, Khối đầu, Sửa khối đầu cũ, Khối cuối, Chỉnh toàn bộ, Hồ sơ cơ quan. Rê chuột lên ô để xem mô tả |
+| **Nhanh** | Đầu tab là tổng quan: vòng đo thể thức của văn bản đang mở (bấm **Kiểm tra** mới có số; sửa văn bản xong thì kiểm tra lại), nút **Sửa nhanh**, chỗ cần sửa theo khu vực, hồ sơ đang trình theo cấp, văn bản đến 8 tuần qua. Ô chưa có dữ liệu thì ẩn. *Chạy ngay* (bốn ô): Định dạng phần tô đen, Thiết lập trang, Đánh số trang, Cài bộ style. *Mở mục* (các viên nhỏ): Tạo văn bản mới, Tạo mẫu, Khối đầu, Sửa khối đầu cũ, Khối cuối, Chỉnh toàn bộ, Kho căn cứ, Phiếu trình, So bản gốc, Sổ văn bản, Trình duyệt, Cuộc họp, Nhiệm vụ, Hồ sơ TTHC, Tài liệu ISO, Tổng hợp báo cáo, Tạo hàng loạt, Tính hạn, Hồ sơ cơ quan. Ô **Tìm chức năng** ở đáy tab: gõ tên, có dấu hoặc không dấu. Rê chuột lên ô để xem mô tả |
 | **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (khung nội dung, bảng phân công, dấu khẩn, phụ lục, thông tin ISO), Căn cứ, Hàng loạt, Cuộc họp |
 | **Khối** | Khối đầu, Khối cuối |
 | **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
