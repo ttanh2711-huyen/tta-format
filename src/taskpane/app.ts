@@ -25,8 +25,11 @@ import { mountOldNamesPanel } from "../ui/OldNamesPanel";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
 import { watchBusy } from "../ui/busy";
 import { watchNotes } from "../ui/foldNotes";
+import { mountFeatureSearch } from "../ui/FeatureSearch";
+import { mountOverview } from "../ui/Overview";
+import type { Feature } from "../ui/overviewData";
 import { mountPageSpec } from "../ui/PageSpec";
-import { mountQuickActions } from "../ui/QuickActions";
+import { mountQuickActions, type QuickGroup } from "../ui/QuickActions";
 import { mountQuickOptions } from "../ui/QuickOptions";
 import { mountReportPanel, type ReportPanelDeps } from "../ui/ReportPanel";
 import { mountDossierPanel } from "../ui/DossierPanel";
@@ -171,15 +174,15 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   sampleButton.addEventListener("click", () => void onInsertSample());
   sampleEl.append(sampleButton);
 
-  // Tab "Nhanh": việc hay làm nhất, một lần bấm (đi tới đúng mục rồi bấm nút ở đó).
+  // Tab "Nhanh": tổng quan ở trên, rồi việc hay làm nhất, một lần bấm (đi tới đúng mục rồi bấm nút ở đó).
   const homeEl = element("div", "quick-actions");
-  mountQuickActions(homeEl, [
+  const overviewEl = element("div", "home-overview");
+  homeEl.append(overviewEl);
+  const quickGroups: QuickGroup[] = [
     {
       title: "Chạy ngay",
       kind: "tiles",
       actions: [
-        { id: "check", label: "Kiểm tra văn bản", hint: "Liệt kê lỗi theo nhóm", icon: ICONS.check, primary: true, onClick: () => go("check", "report", "rp-check") },
-        { id: "quick-fix", label: "Sửa nhanh", hint: "Chuẩn hoá cả văn bản, hoàn tác được", icon: ICONS.sparkle, onClick: () => go("check", "report", "rp-quick") },
         { id: "format-selection", label: "Định dạng phần tô đen", hint: "Bôi đen đoạn cần sửa rồi bấm", icon: ICONS.selection, onClick: () => go("format", "body", "fb-selection") },
         { id: "page", label: "Thiết lập trang", hint: "Khổ A4, lề theo chuẩn", icon: ICONS.page, onClick: () => go("format", "page", "ps-apply") },
         { id: "page-number", label: "Đánh số trang", hint: "Giữa lề trên, ẩn trang 1", icon: ICONS.pageNumber, onClick: () => go("format", "page", "ps-page-number") },
@@ -211,7 +214,10 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
         { id: "agency", label: "Hồ sơ cơ quan", hint: "Điền sẵn khối đầu, khối cuối", onClick: () => go("agency", "profiles") },
       ],
     },
-  ]);
+  ];
+  mountQuickActions(homeEl, quickGroups);
+  const specEl = element("div", "home-spec");
+  homeEl.append(specEl);
 
   // Bảy tab theo trình tự công việc: nhanh, soạn, khối đầu và cuối, định dạng, kiểm tra, theo dõi, cơ quan. Mỗi tab chia mục con
   // (chỉ hiện một mục mỗi lần) để hạn chế cuộn trang.
@@ -328,6 +334,20 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     sectionShowers.set(tab.id, showSection);
   }
 
+  // Ô tìm chức năng: việc chạy ngay, viên mở mục, rồi mọi mục của các tab chưa có trong hai nhóm đó.
+  const features: Feature[] = [
+    { label: "Kiểm tra văn bản", where: "Kiểm tra", hint: "Liệt kê lỗi theo nhóm", run: () => go("check", "report", "rp-check") },
+    { label: "Sửa nhanh", where: "Kiểm tra", hint: "Chuẩn hoá cả văn bản, hoàn tác được", run: () => go("check", "report", "rp-quick") },
+    ...quickGroups.flatMap((group) => group.actions.map((action) => ({ label: action.label, where: "", hint: action.hint, run: action.onClick }))),
+  ];
+  for (const tab of ribbon) {
+    for (const section of tab.sections) {
+      if (tab.id === "home" || features.some((feature) => feature.label === section.label)) continue;
+      features.push({ label: section.label, where: tab.label, run: () => go(tab.id, section.id) });
+    }
+  }
+  mountFeatureSearch(need("sec-home-actions"), features);
+
   /** Đi tới mục `sectionId` của tab `tabId`; có `clickId` thì bấm luôn nút đó để chạy ngay. */
   function go(tabId: string, sectionId: string, clickId?: string): void {
     activate(tabId);
@@ -344,7 +364,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     writeNoAsk: documentSupported ? writeDocumentNoAsk : undefined,
   });
   const quick = mountQuickOptions(quickEl, { currentStandard: switcher.currentStandard, store });
-  const pageSpec = mountPageSpec(homeEl, { currentStandard: switcher.currentStandard, values: quick.values, onEdit: () => go("format", "options") });
+  const pageSpec = mountPageSpec(specEl, { currentStandard: switcher.currentStandard, values: quick.values, onEdit: () => go("format", "options") });
   const header = mountHeaderForm(headerEl, { currentStandard: switcher.currentStandard, values: quick.values, store });
   const footer = mountFooterForm(footerEl, { currentStandard: switcher.currentStandard, values: quick.values, store });
   const wizard = mountNewDocWizard(wizardEl, {
@@ -367,6 +387,15 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   const extras = mountInsertPanel(extrasEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs });
   extrasEl.append(isoEl);
   const register = mountRegisterPanel(registerEl, { currentStandard: switcher.currentStandard, store, onChange: () => due.refresh() });
+  const overview = mountOverview(overviewEl, {
+    currentStandard: switcher.currentStandard,
+    store,
+    onCheck: () => document.getElementById("rp-check")?.click(),
+    onQuickFix: () => go("check", "report", "rp-quick"),
+    onShowIssues: () => go("check", "report"),
+    onDossiers: () => go("track", "dossiers"),
+    onRegister: () => go("track", "register"),
+  });
   const due = mountDueBanner(homeEl, { currentStandard: switcher.currentStandard, store, onOpen: (what) => go("track", what) });
   const dossierPanel = mountDossierPanel(dossierEl, { store, onChange: () => due.refresh() });
   const mergePanel = mountTongHopPanel(mergeEl, { store });
@@ -450,6 +479,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     pipelineContext: () => ({ profile: switcher.currentStandard(), values: quick.values(), specs: quick.styleSpecs(), localFormatting: quick.behavior().localFormatting }),
     check: options.check,
     ruleOptions,
+    onState: overview.setCheck,
   });
   const reviewSheet = mountReviewSheet(sheetEl, { currentStandard: switcher.currentStandard, ruleOptions, review: options.review });
   mountFixAllButton(fixAllEl, { currentStandard: switcher.currentStandard, values: quick.values, styleSpecs: quick.styleSpecs, behavior: quick.behavior });
@@ -477,6 +507,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     if (id === "home") {
       pageSpec.refresh();
       due.refresh();
+      overview.refresh();
     }
     saveActiveTab(store, id);
   }
@@ -522,6 +553,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     extras.refresh();
     register.refresh();
     due.refresh();
+    overview.refresh();
     basis.refresh();
     reviewSheet.refresh();
     settings.refresh();
