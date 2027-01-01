@@ -14,6 +14,8 @@ export interface TabsOptions {
   label?: string;
   /** Lớp CSS của thanh tab (mặc định "tabs"). */
   className?: string;
+  /** "vertical" cho thanh bên; mặc định ngang. */
+  orientation?: "vertical";
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -54,6 +56,7 @@ export function mountTabs(container: HTMLElement, tabs: readonly TabSpec[], init
   list.className = options.className ?? "tabs";
   list.setAttribute("role", "tablist");
   list.setAttribute("aria-label", options.label ?? "Chức năng của TTA-Format");
+  if (options.orientation) list.setAttribute("aria-orientation", options.orientation);
   const buttons = tabs.map((tab) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -75,7 +78,9 @@ export function mountTabs(container: HTMLElement, tabs: readonly TabSpec[], init
     const button = buttons[tabs.findIndex((tab) => tab.id === active)];
     if (!button || button.offsetWidth === 0) return;
     indicator.style.width = `${button.offsetWidth}px`;
-    indicator.style.transform = `translateX(${button.offsetLeft}px)`;
+    indicator.style.height = `${button.offsetHeight}px`;
+    // Đặt cả hai chiều: thanh bên chạy dọc, mục con nhiều thì xuống hàng.
+    indicator.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
     // Thanh cuộn ngang ở khung hẹp: tab đang chọn luôn nằm trọn trong khung, kèm một phần tab bên cạnh.
     const peek = 24;
     if (button.offsetLeft - peek < list.scrollLeft) list.scrollLeft = button.offsetLeft - peek;
