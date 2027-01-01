@@ -13,6 +13,7 @@ import { describeSnapshot, restoreSnapshot, takeSnapshot, type DocumentSnapshot 
 import { planPipeline, runPipeline, summarizeReport } from "../pipeline/runner";
 import { createFixAllRegistry, type FixAllContext } from "../pipeline/steps";
 import type { StandardProfile } from "../standards/types";
+import type { CheckState } from "./Overview";
 
 export interface ReportPanelDeps {
   currentStandard: () => StandardProfile;
@@ -20,6 +21,8 @@ export interface ReportPanelDeps {
   pipelineContext?: () => FixAllContext;
   /** Tuỳ chọn của bộ kiểm tra (danh sách tên cũ), đọc lại mỗi lần chạy. */
   ruleOptions?: () => RuleOptions;
+  /** Báo tình trạng mỗi lần kiểm tra cho màn Tổng quan ở tab Nhanh. */
+  onState?: (state: CheckState) => void;
   /** Đọc và kiểm tra tài liệu; bỏ trống thì đọc từ Word (bản xem trước giao diện truyền lỗi mẫu). */
   check?: (profile: StandardProfile) => Promise<{ doc: CheckDocument; issues: Issue[] }>;
   snapshots?: {
@@ -347,6 +350,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
     closePreview();
     exported.hidden = true;
     show("ok", "Đang đọc tài liệu…");
+    deps.onState?.({ kind: "checking" });
     try {
       const profile = deps.currentStandard();
       const { doc, issues } = await (deps.check ? deps.check(profile) : reviewDocument(profile, deps.ruleOptions?.()));
@@ -360,10 +364,12 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
       fixAll.textContent = `Sửa tất cả (${pending})`;
       fixAll.title = "Xem trước các thay đổi rồi mới áp dụng.";
       exportButton.hidden = false;
+      deps.onState?.({ kind: "done", compliance: complianceNow, issues, standardName: profile.name, at: new Date() });
       if (issues.length === 0) show("ok", `Không thấy lỗi theo chuẩn ${profile.name}.`);
       else show(counts.errors > 0 ? "error" : "warning", `Chuẩn ${profile.name}: ${counts.errors} lỗi, ${counts.warnings} cảnh báo.`);
     } catch (error) {
       show("error", `Không kiểm tra được: ${errorText(error)}`);
+      deps.onState?.({ kind: "error", message: errorText(error) });
     } finally {
       busy = false;
       check.disabled = false;
@@ -375,6 +381,7 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
   } else {
     check.disabled = quick.disabled = true;
     show("error", "Kiểm tra văn bản cần Word 2016 trở lên.");
+    deps.onState?.({ kind: "error", message: "cần Word 2016 trở lên." });
   }
 
   return {
@@ -386,7 +393,10 @@ export function mountReportPanel(container: HTMLElement, deps: ReportPanelDeps):
       exported.hidden = true;
       undoSnapshot = null;
       undo.hidden = true;
-      if (isReadDocumentSupported()) show("", "");
+      if (isReadDocumentSupported()) {
+        show("", "");
+        deps.onState?.({ kind: "idle" });
+      }
     },
   };
 }

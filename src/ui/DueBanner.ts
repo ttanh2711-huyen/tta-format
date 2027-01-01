@@ -24,9 +24,10 @@ export function mountDueBanner(container: HTMLElement, deps: { currentStandard: 
     box.hidden = all.length === 0;
     if (all.length === 0) return;
     box.className = overdue.length > 0 ? "due overdue" : "due";
-    const title = [overdue.length > 0 ? `${overdue.length} việc quá hạn` : "", soon.length > 0 ? `${soon.length}${overdue.length > 0 ? "" : " việc"} sắp đến hạn` : ""].filter(Boolean).join(", ");
+    const stat = (count: number, label: string, className: string): HTMLElement => create("div", { className: `due-stat ${className}` }, create("strong", { textContent: String(count) }), " ", create("span", { textContent: label }));
+    const stats = [overdue.length > 0 ? stat(overdue.length, "việc quá hạn", "late") : "", soon.length > 0 ? stat(soon.length, "việc sắp đến hạn", "near") : ""];
     box.replaceChildren(
-      create("strong", { textContent: title }),
+      create("div", { className: "due-stats" }, ...stats),
       create("ul", {}, ...all.slice(0, 3).map((e) => create("li", { textContent: `${e.name}: ${dueText(e, today)}` }))),
       create(
         "div",
