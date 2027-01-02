@@ -447,7 +447,8 @@ main {
 }
 
 .tab[aria-selected="true"] {
-  color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
 }
 
 .tab-icon {
@@ -466,24 +467,12 @@ main {
   top: 0;
   left: 0;
   z-index: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--accent);
   box-shadow: var(--shadow);
   pointer-events: none;
   transition: transform 0.32s var(--spring), width 0.32s var(--spring), height 0.32s var(--spring), background-color 0.35s var(--ease);
-}
-
-/* Vạch đánh dấu ở mép trái tab đang chọn */
-.rail .tab-indicator::before {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 2px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--accent);
 }
 
 /* ---------- Mục con của tab: viên thuốc trong rãnh lõm, nhiều mục thì xuống hàng, không phải cuộn ngang ---------- */
@@ -648,11 +637,11 @@ button.nv-sec:hover:not(:disabled) {
 
 button.nv-tab[aria-current="page"],
 button.nv-sec[aria-current="page"] {
-  border-color: var(--border-strong);
-  background: var(--surface);
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
-  color: var(--accent);
-  font-weight: 600;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  color: var(--accent-ink);
+  font-weight: 700;
 }
 
 /* Cành cây: đường dọc và chấm trước mỗi mục con */
@@ -2452,7 +2441,6 @@ button#fs-go {
     border: 2px solid Highlight;
   }
 
-  .rail .tab-indicator::before,
   .nv-sub li::before {
     background: Highlight;
   }
