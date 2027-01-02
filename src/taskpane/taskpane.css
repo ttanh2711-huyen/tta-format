@@ -95,6 +95,9 @@
   --raise: 5px 5px 12px var(--lo), -4px -4px 10px var(--hi);
   --shadow: 2px 2px 5px var(--lo), -2px -2px 5px var(--hi);
   --sink: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi);
+  /* Nút nổi khối như mặt đĩa của vòng đo, không viền tối; bóng đậm hơn đĩa cho dễ thấy */
+  --btn-face: linear-gradient(145deg, #ffffff, #eceef4);
+  --btn-raise: 4px 4px 10px rgba(88, 94, 124, 0.44), -3px -3px 8px #ffffff;
   /* Chuyển động: vào nhanh, dừng êm; phần lớn dưới 0,3 giây để không bắt người dùng chờ */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: var(--ease);
@@ -148,6 +151,8 @@
   --glass: rgba(34, 37, 43, 0.72);
   --glass-strong: rgba(34, 37, 43, 0.9);
   --rim: rgba(255, 255, 255, 0.14);
+  --btn-face: linear-gradient(145deg, #353a45, #272a32);
+  --btn-raise: 4px 4px 10px rgba(0, 0, 0, 0.68), -3px -3px 8px rgba(255, 255, 255, 0.07);
   --curve: rgba(141, 180, 255, 0.07);
   color-scheme: dark;
 }
@@ -389,7 +394,6 @@ main {
   min-height: 36px;
   margin: 0;
   padding: 0;
-  border-color: var(--border);
   border-radius: 14px;
 }
 
@@ -1146,10 +1150,10 @@ button {
   min-height: 34px;
   margin: 3px 6px 3px 0;
   padding: 6px 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--rim);
   border-radius: var(--r-control);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  background: var(--btn-face);
+  box-shadow: var(--btn-raise);
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -1158,7 +1162,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 button:active:not(:disabled) {
@@ -1607,15 +1611,12 @@ button.page-spec {
   width: 100%;
   margin: 18px 0 0;
   padding: 12px 16px;
-  border-color: var(--border);
   border-radius: var(--r-card);
-  box-shadow: var(--raise);
   text-align: left;
   font-weight: 400;
 }
 
 button.page-spec:hover:not(:disabled) {
-  border-color: var(--border-strong);
   background: var(--surface);
 }
 
@@ -1725,13 +1726,12 @@ button.qa-tile {
 }
 
 button.qa-tile:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  box-shadow: var(--raise);
+  border-color: var(--rim);
   transform: translateY(-1px);
 }
 
 button.qa-tile:active:not(:disabled) {
-  box-shadow: var(--shadow);
+  box-shadow: var(--sink);
   transform: scale(0.97);
 }
 
@@ -2448,6 +2448,10 @@ button#fs-go {
   :root {
     --border: var(--border-strong);
     --muted: var(--text);
+  }
+
+  button {
+    border-color: var(--border-strong);
   }
 }
 
