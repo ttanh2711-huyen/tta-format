@@ -35,7 +35,18 @@ const SAMPLE_ISSUES: Issue[] = [
   { ruleId: "footer.hoTen.bold", severity: "error", message: "Họ và tên người ký phải in đậm.", reference: "Phụ lục I", location: at(15, "Nguyễn Văn A"), fix: { kind: "font", index: 15, bold: true, label: "In đậm họ tên" } },
 ];
 
-const SAMPLE_REVIEW: { doc: CheckDocument; issues: Issue[] } = { doc: { pages: [], paragraphs: [{ index: 0, inTable: false, resolved: { kind: "paragraph", text: "Kết quả rất tốt." } }] }, issues: SAMPLE_ISSUES };
+// Vài đoạn mẫu để mục "Dọn chữ" và "Mục lục" có nội dung khi xem trước.
+const SAMPLE_PARAGRAPHS: ReadonlyArray<Partial<CheckDocument["paragraphs"][number]["resolved"]> & { text: string }> = [
+  { text: "I. TÌNH HÌNH CHUNG", bold: true },
+  { text: "Trong quý, đơn vị mẫu đã tổ chức kiểm tra hiện trạng các tuyến đê và ghi nhận" },
+  { text: "một số vị trí cần được gia cố trước mùa mưa lũ." },
+  { text: "" },
+  { text: "1. Công tác kiểm tra", bold: true },
+  { text: "\u00a7\u00acn v\u00de \u00ae\u00b7 ki\u00d3m tra.", legacyFonts: [".VnTime"], unicodeText: "Đơn vị đã kiểm tra." },
+  { text: "II. KẾT QUẢ THỰC HIỆN", bold: true },
+];
+
+const SAMPLE_REVIEW: { doc: CheckDocument; issues: Issue[] } = { doc: { pages: [], paragraphs: SAMPLE_PARAGRAPHS.map((resolved, index) => ({ index, inTable: false, resolved: { kind: "paragraph", ...resolved } })) }, issues: SAMPLE_ISSUES };
 
 const SAMPLE_TEMPLATE = "<w:document><w:body><w:p><w:r><w:t>Kính gửi: Ủy ban nhân dân {{Tên</w:t></w:r><w:r><w:t> xã}}</w:t></w:r></w:p><w:p><w:r><w:t>Đề nghị gửi báo cáo trước ngày {{Thời hạn}}.</w:t></w:r></w:p></w:body></w:document>";
 

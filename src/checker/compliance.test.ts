@@ -20,7 +20,7 @@ const build = (source: CheckDocument, profile: StandardProfile = ND30) => {
 const statusOf = (doc: CheckDocument, label: RegExp, profile: StandardProfile = ND30): RowStatus | undefined => build(doc, profile).rows.find((row) => label.test(row.label))?.status;
 
 /** Mã quy tắc về nội dung, không thuộc thể thức nên không có dòng trong bảng. */
-const CONTENT_RULES = /^(?:text\.(?:placeholder|spaces|date|tone|appendix|oldName)|number\.|table\.(?:tasks|width|repeatHeader)|basis\.library\.)/u;
+const CONTENT_RULES = /^(?:text\.(?:placeholder|spaces|date|tone|appendix|oldName)|number\.|table\.(?:tasks|width|repeatHeader)|basis\.library\.|spell\.)/u;
 
 /** Mọi mã quy tắc viết trong mã nguồn của bộ kiểm tra. */
 function ruleIdsInSource(): string[] {

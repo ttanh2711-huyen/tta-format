@@ -955,6 +955,45 @@ button.nv-sec[aria-current="page"] {
   color: var(--warn);
 }
 
+/* Danh sách chỗ đề xuất có ô chọn (Dọn chữ, Mục lục) */
+.pick-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-item {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 22%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.pick-item:last-child {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.cl-before {
+  margin: 2px 0;
+  color: var(--muted);
+}
+
+.cl-after {
+  margin-bottom: 4px;
+}
+
+.pick-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.pick-tools select {
+  width: auto;
+}
+
 /* ---------- Chữ phụ, thông báo ---------- */
 .note {
   margin: 4px 0;

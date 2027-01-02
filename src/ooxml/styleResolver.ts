@@ -1,3 +1,4 @@
+import { convertLegacy, legacyKind } from "../checker/legacyEncoding";
 import { readParagraph, type ParagraphModel } from "../rules/docModel";
 
 /**
@@ -62,7 +63,7 @@ export function styleNameOf(styleId: string, table: StyleTable): string | undefi
 
 const LINE_KEYS = ["lineMultiple", "lineExactPt", "lineAtLeastPt"] as const;
 /** Các khoá thuộc về chính đoạn, không phải định dạng kế thừa. */
-const OWN_KEYS = new Set(["kind", "text", "styleId", "floatingLinesMm", "borderBottom", "otherDrawing", "textColors", "sectionEnd", "autoAppendix", "boldLead", "boldInside", "italicMixed", "softBreak"]);
+const OWN_KEYS = new Set(["kind", "text", "styleId", "floatingLinesMm", "borderBottom", "otherDrawing", "textColors", "sectionEnd", "autoAppendix", "boldLead", "boldInside", "italicMixed", "softBreak", "breakLines", "legacyFonts", "unicodeText", "hasObject", "numbered"]);
 
 /** Gộp `over` lên `base`: khoá nào `over` có thì thắng; quy tắc giãn dòng là một nhóm loại trừ nhau. */
 function merge(base: ParagraphModel, over: ParagraphModel): ParagraphModel {
@@ -92,6 +93,11 @@ function chainOf(styleId: string | undefined, table: StyleTable): StyleEntry[] {
 export function resolveParagraph(paragraph: ParagraphModel, table: StyleTable): ParagraphModel {
   let effective: ParagraphModel = table.defaults;
   for (const entry of chainOf(paragraph.styleId, table)) effective = merge(effective, entry.props);
+  // Chữ không đặt phông riêng thì dùng phông của style: style dùng phông cũ thì cả đoạn cần chuyển mã.
+  const inherited = effective.fontName;
+  const oldStyle = paragraph.fontName === undefined && paragraph.legacyFonts === undefined && paragraph.text.trim() !== "" && legacyKind(inherited) !== undefined;
   effective = merge(effective, paragraph);
-  return { ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom, breakableSoHieu: paragraph.breakableSoHieu, keepNext: effective.keepNext, ...(paragraph.textColors ? { textColors: paragraph.textColors } : {}), ...(paragraph.sectionEnd ? { sectionEnd: paragraph.sectionEnd } : {}), ...(paragraph.autoAppendix ? { autoAppendix: true } : {}), ...(paragraph.otherDrawing ? { otherDrawing: true } : {}), ...(paragraph.boldLead ? { boldLead: paragraph.boldLead } : {}), ...(paragraph.boldInside ? { boldInside: true } : {}), ...(paragraph.italicMixed ? { italicMixed: true } : {}), ...(paragraph.softBreak ? { softBreak: true } : {}) } as ParagraphModel;
+  const legacyFonts = oldStyle ? [inherited!] : paragraph.legacyFonts;
+  const unicodeText = oldStyle ? convertLegacy(paragraph.text, inherited) : paragraph.unicodeText;
+  return { ...(legacyFonts ? { legacyFonts, unicodeText } : {}), ...(paragraph.breakLines ? { breakLines: paragraph.breakLines } : {}), ...(paragraph.hasObject ? { hasObject: true as const } : {}), ...(paragraph.numbered ? { numbered: true as const } : {}), ...effective, kind: "paragraph", text: paragraph.text, styleId: paragraph.styleId, floatingLinesMm: paragraph.floatingLinesMm, borderBottom: paragraph.borderBottom, breakableSoHieu: paragraph.breakableSoHieu, keepNext: effective.keepNext, ...(paragraph.textColors ? { textColors: paragraph.textColors } : {}), ...(paragraph.sectionEnd ? { sectionEnd: paragraph.sectionEnd } : {}), ...(paragraph.autoAppendix ? { autoAppendix: true } : {}), ...(paragraph.otherDrawing ? { otherDrawing: true } : {}), ...(paragraph.boldLead ? { boldLead: paragraph.boldLead } : {}), ...(paragraph.boldInside ? { boldInside: true } : {}), ...(paragraph.italicMixed ? { italicMixed: true } : {}), ...(paragraph.softBreak ? { softBreak: true } : {}) } as ParagraphModel;
 }

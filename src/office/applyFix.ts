@@ -1,5 +1,6 @@
 import type { Fix } from "../checker/types";
 import { rewriteKeepNext } from "../ooxml/keepNext";
+import { rewriteLegacy } from "../ooxml/legacyRewrite";
 import { rewriteTitleLine } from "../ooxml/lineShape";
 import { rewriteNoBreak } from "../ooxml/noBreak";
 import { stripBodySectPr } from "../ooxml/exactSpacing";
@@ -116,6 +117,8 @@ async function applyDocumentFixes(fixes: readonly Exclude<Fix, { kind: "pageNumb
         // Layout > Repeat Header Rows; cần WordApi 1.3.
         paragraph.parentTable.headerRowCount = fix.rows;
         applied += 1;
+      } else if (fix.kind === "legacy") {
+        rewrites.push({ index: fix.index, label: fix.label, rewrite: rewriteLegacy, unchangedNote: LEGACY_UNCHANGED });
       } else if (fix.kind === "noBreak" || fix.kind === "keepNext") {
         rewrites.push({ index: fix.index, label: fix.label, rewrite: fix.kind === "noBreak" ? rewriteNoBreak : rewriteKeepNext, unchangedNote: fix.kind === "noBreak" ? NO_BREAK_UNCHANGED : KEEP_NEXT_UNCHANGED });
       } else if (fix.kind === "titleLine") {
@@ -206,6 +209,7 @@ async function addParagraphs(context: Word.RequestContext, fixes: readonly Fix[]
   return done;
 }
 
+const LEGACY_UNCHANGED = "không chuyển mã được (không đọc được phông của đoạn); chuyển bằng công cụ chuyển mã của bộ gõ (Unikey, EVKey)";
 const NO_BREAK_UNCHANGED = 'không đổi được tự động (số hiệu bị chia qua nhiều đoạn chữ định dạng khác nhau); bôi đen dấu "-" rồi bấm Ctrl+Shift+-';
 const KEEP_NEXT_UNCHANGED = 'không đặt được tự động (đoạn đã có "Keep with next" hoặc không đọc được đoạn); đặt trong Paragraph > Line and Page Breaks';
 

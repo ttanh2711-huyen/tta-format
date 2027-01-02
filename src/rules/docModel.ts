@@ -3,6 +3,7 @@
  * Chỉ đọc định dạng trực tiếp (không giải style) và chỉ các phần tử cấp thân (bảng và đoạn); khối `w:sdt` bị bỏ qua.
  */
 
+import { convertLegacy, legacyKind } from "../checker/legacyEncoding";
 import { breakableSoHieu, foldNoBreak, NO_BREAK_HYPHEN } from "../ooxml/noBreak";
 
 export interface RunProps {
@@ -48,6 +49,16 @@ export interface ParagraphModel extends RunProps {
   italicMixed?: true;
   /** Đoạn có xuống dòng bằng Shift+Enter: nhiều dòng chữ nằm chung một đoạn. */
   softBreak?: true;
+  /** Chữ của từng dòng khi đoạn có xuống dòng bằng Shift+Enter. */
+  breakLines?: string[];
+  /** Phông cũ (TCVN3, VNI) đặt trên chữ của đoạn. */
+  legacyFonts?: string[];
+  /** Chữ của đoạn sau khi chuyển mã sang Unicode (chỉ có khi đoạn dùng phông cũ). */
+  unicodeText?: string;
+  /** Đoạn mang thứ không được xoá hay gộp: ngắt trang, ảnh, hộp chữ, đối tượng, trường, chú thích. */
+  hasObject?: true;
+  /** Đoạn đánh số hoặc gạch đầu dòng tự động của Word. */
+  numbered?: true;
   /** Đoạn có hình vẽ không đọc được là đường thẳng (ảnh, nhóm hình, hộp chữ…). */
   otherDrawing?: true;
   /** Số hiệu còn dấu gạch nối thường (Word có thể ngắt dòng ở giữa), ví dụ "30/2020/NĐ-CP"; không có nếu không có. */
@@ -264,11 +275,28 @@ export function readParagraph(raw: string): ParagraphModel {
   let runProps: string | undefined;
   const pieces: Array<{ text: string; bold: boolean; italic: boolean }> = [];
   const colors = new Set<string>();
+  const legacy = new Set<string>();
+  const rows: string[] = [""];
+  let unicode = "";
   for (const run of runs) {
-    const piece = [...run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>/g)]
-      .map((m) => (m[1] !== undefined ? decode(m[1]) : m[0].startsWith("<w:tab") ? "\t" : NO_BREAK_HYPHEN))
-      .join("");
-    const rPr = piece === "" ? "" : (/<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? "");
+    const own = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? "";
+    const font = readRunProps(own).fontName;
+    const old = legacyKind(font) !== undefined;
+    let piece = "";
+    for (const m of run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:noBreakHyphen\s*\/>|<w:softHyphen\s*\/>|<w:br(?![^>]*w:type="(?:page|column)")[^>]*>/g)) {
+      if (m[0].startsWith("<w:br")) {
+        rows.push("");
+        continue;
+      }
+      // Trong phông TCVN3, byte của chữ "ư" trùng mã gạch nối tùy chọn nên Word ghi thành <w:softHyphen/>.
+      if (m[0].startsWith("<w:softHyphen") && !old) continue;
+      const part = m[1] !== undefined ? decode(m[1]) : m[0].startsWith("<w:tab") ? "\t" : m[0].startsWith("<w:softHyphen") ? "\u00ad" : NO_BREAK_HYPHEN;
+      piece += part;
+      rows[rows.length - 1] += part;
+    }
+    if (old && piece.trim() !== "") legacy.add(font!);
+    unicode += convertLegacy(piece, font);
+    const rPr = piece === "" ? "" : own;
     if (piece !== "" && runProps === undefined) runProps = rPr;
     const color = piece.trim() === "" ? undefined : readRunProps(rPr).color;
     if (color !== undefined && !isBlack(color)) colors.add(color);
@@ -284,7 +312,16 @@ export function readParagraph(raw: string): ParagraphModel {
   const words = pieces.filter((piece) => /\p{L}/u.test(piece.text));
   if (words.length > 0 && !words[0].bold && words.some((piece) => piece.bold)) model.boldInside = true;
   if (words.some((piece) => piece.italic) && words.some((piece) => !piece.italic)) model.italicMixed = true;
-  if (runs.some((run) => /<w:br(?![^>]*w:type="(?:page|column)")[^>]*>/.test(run))) model.softBreak = true;
+  if (/<w:(?:br\b[^>]*w:type="(?:page|column)"|drawing\b|pict\b|object\b|instrText\b|fldSimple\b|fldChar\b|footnoteReference\b|endnoteReference\b|commentReference\b|sym\b|bookmarkStart\b(?![^>]*w:name="_))/.test(xml)) model.hasObject = true;
+  if (/<w:numPr>/.test(xml)) model.numbered = true;
+  if (rows.length > 1) {
+    model.softBreak = true;
+    model.breakLines = rows.map(foldNoBreak);
+  }
+  if (legacy.size > 0) {
+    model.legacyFonts = [...legacy];
+    model.unicodeText = foldNoBreak(unicode);
+  }
   Object.assign(model, readRunProps(runProps ?? markRPr));
   if (colors.size > 0) model.textColors = [...colors];
   return model;
@@ -411,7 +448,7 @@ function anonymizeText(text: string): string {
 
 function anonymizeParagraph(p: ParagraphModel): ParagraphModel {
   // Số hiệu là nội dung của người dùng: chỉ giữ số lượng, không giữ chữ.
-  return { ...p, text: anonymizeText(p.text), ...(p.breakableSoHieu ? { breakableSoHieu: p.breakableSoHieu.map(() => "[…]") } : {}) };
+  return { ...p, text: anonymizeText(p.text), ...(p.breakLines ? { breakLines: p.breakLines.map(anonymizeText) } : {}), ...(p.unicodeText !== undefined ? { unicodeText: anonymizeText(p.unicodeText) } : {}), ...(p.breakableSoHieu ? { breakableSoHieu: p.breakableSoHieu.map(() => "[…]") } : {}) };
 }
 
 /** Bản sao đã ẩn danh: giữ nguyên toàn bộ định dạng, chỉ chữ thể thức công khai và nhãn đầu dòng còn lại. */

@@ -161,12 +161,15 @@ function switchTone(word: string, toOld: boolean): string {
   return word.slice(0, -2) + next;
 }
 
-/** Một văn bản chỉ nên dùng một kiểu đặt dấu; báo các đoạn dùng kiểu ít gặp hơn. */
-export function checkToneStyle(doc: CheckDocument): Issue[] {
+/**
+ * Một văn bản chỉ nên dùng một kiểu đặt dấu. Không chọn kiểu thì báo các đoạn dùng kiểu ít gặp hơn; đã chọn ("old": hòa, ủy;
+ * "new": hoà, uỷ) thì báo mọi chỗ khác kiểu đã chọn, kể cả khi cả văn bản cùng một kiểu.
+ */
+export function checkToneStyle(doc: CheckDocument, _profile?: StandardProfile, style?: "old" | "new"): Issue[] {
   const uses = toneUses(doc);
   const oldCount = uses.filter((use) => use.old).length;
-  if (oldCount === 0 || oldCount === uses.length) return [];
-  const keepOld = oldCount * 2 >= uses.length;
+  if (!style && (oldCount === 0 || oldCount === uses.length)) return [];
+  const keepOld = style ? style === "old" : oldCount * 2 >= uses.length;
   const byParagraph = new Map<CheckParagraph, string[]>();
   for (const use of uses) if (use.old !== keepOld) byParagraph.set(use.p, [...(byParagraph.get(use.p) ?? []), use.word]);
   const sample = uses.find((use) => use.old === keepOld)?.word ?? "";
@@ -175,7 +178,9 @@ export function checkToneStyle(doc: CheckDocument): Issue[] {
     return paragraphIssue(p, {
       ruleId: "text.tone",
       severity: "warning",
-      message: `Văn bản dùng lẫn hai kiểu đặt dấu thanh: ở đây viết ${[...new Set(words)].map((word) => `"${word}"`).join(", ")}, phần lớn chỗ khác viết như "${sample}".`,
+      message: style
+        ? `Đã chọn kiểu đặt dấu "${keepOld ? "hòa, ủy" : "hoà, uỷ"}": ở đây viết ${[...new Set(words)].map((word) => `"${word}"`).join(", ")}.`
+        : `Văn bản dùng lẫn hai kiểu đặt dấu thanh: ở đây viết ${[...new Set(words)].map((word) => `"${word}"`).join(", ")}, phần lớn chỗ khác viết như "${sample}".`,
       reference: NOT_STANDARD,
       actual: edits[0].find,
       expected: edits[0].replacement,

@@ -1,5 +1,6 @@
 import type { StandardProfile } from "../standards/types";
 import { sectionOf } from "./documentModel";
+import { checkLegacyFonts, isLegacy, LEGACY_RULE } from "./legacyRules";
 import { checkPage } from "./pageRules";
 import { checkParagraphs } from "./paragraphRules";
 import type { CheckDocument, Issue } from "./types";
@@ -19,7 +20,11 @@ function order(issue: Issue): number {
 export function runChecks(doc: CheckDocument, profile: StandardProfile, extraRules: readonly Rule[] = []): Issue[] {
   const withTable = new Set((doc.tables ?? []).filter((table) => !table.bordersNone).map((table) => sectionOf(doc, table.firstParagraph)));
   const pageIssues = doc.pages.flatMap((page, index) => checkPage(page, index + 1, profile, withTable.has(index)));
-  const rest = [checkParagraphs, ...extraRules].flatMap((rule) => rule(doc, profile));
+  // Đoạn phông cũ: chữ đọc ra là mã nên chỉ giữ lỗi "chuyển mã", tránh cách sửa làm hỏng chữ.
+  const legacy = new Set(doc.paragraphs.filter(isLegacy).map((p) => p.index));
+  const rest = [checkLegacyFonts, checkParagraphs, ...extraRules]
+    .flatMap((rule) => rule(doc, profile))
+    .filter((issue) => issue.ruleId === LEGACY_RULE || issue.location.kind === "page" || !legacy.has(issue.location.index));
   return [...pageIssues, ...rest].sort((a, b) => order(a) - order(b));
 }
 

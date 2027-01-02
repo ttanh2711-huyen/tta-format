@@ -16,6 +16,9 @@ Nút gạt chuẩn **NĐ 30 | HD 05** ở đầu bảng; thanh bên bảy tab x�
 - Thiết lập trang, cài bộ style `ND30_*` / `HD05_*`, định dạng thân và bảng, đánh số trang.
 - Dựng khối đầu, khối cuối và tạo văn bản mới theo loại (registry loại văn bản, danh sách đánh số Điều/Khoản/Điểm tự động).
 - **Chỉnh toàn bộ** nhiều bước có xem trước và khôi phục bản trước.
+- **Dọn chữ**: chuyển phông cũ (.VnTime, VNI) sang Unicode; dọn xuống dòng mềm, đoạn bị ngắt, dòng trống, thụt đầu dòng bằng dấu cách; xem trước từng chỗ.
+- **Soát chính tả, gõ nhầm** (từ lặp, dấu câu, ngoặc, quy tắc âm tiết, dấu thanh, tên địa giới); không thay cho từ điển.
+- **Vừa 1 trang** trong giới hạn của chuẩn; **Mục lục** tự động từ Phần, Chương, Mục, Điều, khoản in đậm.
 - **Kiểm tra văn bản**: bộ quy tắc theo từng chuẩn, nút "Sửa" từng lỗi, "Sửa tất cả" có xem trước và hoàn tác, xuất báo cáo (.txt hoặc mở thành tệp Word), "Sửa nhanh" một nút (Chỉnh toàn bộ rồi Sửa tất cả); kiểm tra và sửa cả khối đầu, khối cuối; báo thành phần thể thức còn thiếu, số trang, chỗ chưa điền (`[…]`, `[TẠO]`, `[LÁCH]`), tên cơ quan cũ theo danh sách bạn nhập và các lỗi soát nội dung (dấu cách, ngày, số thứ tự, dấu thanh, phụ lục).
 - **Khung nội dung** cho tờ trình, báo cáo, kế hoạch và **bảng phân công nhiệm vụ**; chỗ chưa điền được báo khi kiểm tra.
 - **So bản gốc với bản sửa**: tô vàng phần thêm hoặc sửa, lập bảng tóm tắt thay đổi. Đọc tệp ngay trên máy.

@@ -35,8 +35,8 @@ Add-in nhớ bạn đã thêm: lần sau mở Word chỉ cần bấm nút trong 
 | **Nhanh** | Đầu tab là tổng quan: vòng đo thể thức của văn bản đang mở (bấm **Kiểm tra** mới có số; sửa văn bản xong thì kiểm tra lại), nút **Sửa nhanh**, chỗ cần sửa theo khu vực, hồ sơ đang trình theo cấp, văn bản đến 8 tuần qua. Ô chưa có dữ liệu thì ẩn. *Chạy ngay* (bốn ô): Định dạng phần tô đen, Thiết lập trang, Đánh số trang, Cài bộ style. *Mở mục* (các viên nhỏ): Tạo văn bản mới, Tạo mẫu, Khối đầu, Sửa khối đầu cũ, Khối cuối, Chỉnh toàn bộ, Kho căn cứ, Phiếu trình, So bản gốc, Sổ văn bản, Trình duyệt, Cuộc họp, Nhiệm vụ, Hồ sơ TTHC, Tài liệu ISO, Tổng hợp báo cáo, Tạo hàng loạt, Tính hạn, Hồ sơ cơ quan. Ô **Tìm chức năng** ở đáy tab: gõ tên, có dấu hoặc không dấu. Rê chuột lên ô để xem mô tả |
 | **Soạn** | Tạo mới, Tạo mẫu, Chèn thêm (khung nội dung, bảng phân công, dấu khẩn, phụ lục, thông tin ISO), Căn cứ, Hàng loạt, Cuộc họp |
 | **Khối** | Khối đầu, Khối cuối |
-| **Định dạng** | Nội dung, Trang và style, Tuỳ chọn |
-| **Kiểm tra** | Kiểm lỗi, Chỉnh toàn bộ, Phiếu trình, So bản, Tên cũ |
+| **Định dạng** | Nội dung, Trang và style, Vừa 1 trang, Mục lục, Tuỳ chọn |
+| **Kiểm tra** | Kiểm lỗi, Dọn chữ, Chỉnh toàn bộ, Phiếu trình, So bản, Tên cũ |
 | **Theo dõi** | Trình duyệt, Sổ văn bản, Nhiệm vụ, Hồ sơ TTHC, Tài liệu ISO, Tổng hợp, Tính hạn |
 | **Cơ quan** | Hồ sơ (cả xuất nhập cấu hình), Môi trường, Thử nghiệm |
 
@@ -57,6 +57,16 @@ Mỗi lần chỉ hiện một mục con nên ít phải cuộn; add-in nhớ ta
   - **Định dạng cả văn bản**: áp cho mọi đoạn chưa dùng style chuẩn.
   - Tài liệu chưa có bộ style thì add-in tự cài trước. Hoàn tác bằng Ctrl+Z.
 - **Kiểm tra văn bản**: liệt kê lỗi thể thức theo chuẩn đang chọn; "Sửa" từng lỗi hoặc "Sửa tất cả" có xem trước và hoàn tác; "Sửa nhanh" chạy Chỉnh toàn bộ rồi Sửa tất cả chỉ bằng một nút (hoàn tác được); "Xuất báo cáo" để lưu danh sách lỗi, mở được thành tệp Word.
+- **Dọn chữ** (tab Kiểm tra): dùng cho văn bản cũ hoặc dán từ PDF, web. Bấm **Rà văn bản**, xem từng chỗ, bỏ chọn chỗ không đúng rồi **Áp dụng**. Có **Hoàn tác**.
+  - Chữ phông cũ **.VnTime (TCVN3), VNI** được chuyển sang Unicode, Times New Roman. Đọc lại tên riêng và số liệu sau khi chuyển. Chữ ở đầu trang, chân trang, hộp chữ chưa được chuyển.
+  - Xuống dòng mềm (Shift+Enter), đoạn bị ngắt giữa câu, dòng trống thừa, thụt đầu dòng bằng dấu cách hoặc Tab, dấu cách thừa.
+  - **Vị trí dấu thanh**: chọn theo văn bản, kiểu cũ (hòa, thủy) hoặc kiểu mới (hoà, thuỷ).
+  - Khi văn bản còn phông cũ, các lệnh định dạng nội dung, bảng, khối đầu dừng lại và nhắc chuyển mã trước, để chữ không bị hỏng.
+- **Chính tả, gõ nhầm** (trong Kiểm tra văn bản, chỉ cảnh báo, **Sửa nhanh** bỏ qua): từ lặp, dấu câu dính chữ, ngoặc không khép, âm tiết sai quy tắc viết, dấu thanh đặt sai chữ, tên tỉnh trước sắp xếp, tên phường, xã của Cần Thơ thiếu hoặc sai dấu. Add-in **không** bắt được lỗi dùng sai từ ("sử lý", "bổ xung") vì chưa có danh sách từ từ nguồn chính thức.
+- **Vừa 1 trang** (tab Định dạng): khi văn bản chỉ tràn sang trang thứ hai. Add-in lần lượt thu khoảng cách đoạn, giãn dòng, lề, cỡ chữ nội dung trong mức chuẩn cho phép, dừng khi còn một trang; không đạt thì trả văn bản như cũ. Cần Microsoft 365 bản 2502 trở lên (đổi lề cần bản 2507).
+- **Mục lục** (tab Định dạng): **Dò đề mục**, chọn đề mục và cấp, đặt con trỏ vào một dòng trống rồi **Chèn mục lục tại con trỏ**. Số trang do Word tính; chưa hiện thì nhấp vào mục lục rồi bấm F9. Mục lục không phải thành phần thể thức của Nghị định 30, Hướng dẫn 05.
+- **Tờ trình của Đảng** (HD 05): báo "Kính gửi" phải là "Kính trình" (Hướng dẫn 05, Phần II, Mục I, tiểu mục 9.2.4).
+- **Lấy hồ sơ cơ quan từ văn bản** (tab Cơ quan, mục Hồ sơ): nút **Lấy từ văn bản đang mở** đọc tên cơ quan, địa danh, ký hiệu, người ký vào các ô; xem lại rồi mới lưu.
 - **Đường kẻ dưới trích yếu** (báo cáo, tờ trình, kế hoạch, quyết định và các văn bản có tên loại): add-in vẽ bằng Insert > Shapes > Line, dài bằng 1/2 dòng cuối của trích yếu.
   - Văn bản có sẵn: bấm **Kiểm tra**. Thiếu đường kẻ hoặc đường kẻ sai độ dài thì bấm **Sửa** ở lỗi "Đường kẻ dưới trích yếu".
   - Độ dài dòng chữ là ước tính. Sửa lại trích yếu sau khi kẻ thì kiểm tra lại.

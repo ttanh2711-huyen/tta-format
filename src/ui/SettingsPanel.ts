@@ -1,3 +1,6 @@
+import { agencyFromDocument } from "../checker/profileFromDocument";
+import type { CheckDocument } from "../checker/types";
+import { isReadDocumentSupported, readCheckDocument } from "../office/readDocument";
 import { exportConfig, importConfig } from "../settings/exportImport";
 import { defaultProfile, deleteProfile, listProfiles, saveProfile, setDefaultProfile, type AgencyProfile } from "../settings/profile";
 import { addTerm, changeTerm, CONGRESS_KEY, listCounters, listTerms, NO_TERM, periodLabel, removeCounter, removeTerm, setLastNumber, usesTerms } from "../settings/soVanBan";
@@ -17,6 +20,8 @@ export interface SettingsPanelDeps {
   onNumbering?: () => void;
   /** Gọi khi người dùng tải bản sao lưu về. */
   onBackup?: () => void;
+  /** Bản xem trước giao diện truyền tài liệu mẫu; bỏ trống thì đọc từ Word. */
+  readDocument?: () => Promise<CheckDocument>;
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Array<Node | string>): HTMLElementTagNameMap[K] {
@@ -62,6 +67,24 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
     element.addEventListener("click", onClick);
     return element;
   };
+
+  /** Mở ô sửa với nội dung đọc từ khối đầu, khối cuối của văn bản đang mở; chưa lưu gì. */
+  async function fromDocument(): Promise<void> {
+    try {
+      if (!deps.readDocument && !isReadDocumentSupported()) throw new Error("Word chưa hỗ trợ đọc tài liệu.");
+      const standard = deps.currentStandard();
+      const found = agencyFromDocument(await (deps.readDocument ?? readCheckDocument)(), standard);
+      if (found.issuerLines.length === 0) {
+        show("warning", "Không nhận ra tên cơ quan ban hành trong khối đầu (khối đầu phải nằm trong bảng). Hãy nhập tay.");
+        return;
+      }
+      editing = { draft: { label: found.issuerLines.join(" "), parent: found.parentLines.join("\n"), issuer: found.issuerLines.join("\n"), place: found.place, abbrs: found.abbrs, position: found.positionLines.join("\n"), signer: found.signerName } };
+      render();
+      show("ok", "Đã điền từ văn bản đang mở. Rà lại từng ô rồi bấm Lưu hồ sơ.");
+    } catch (error) {
+      show("error", `Không đọc được văn bản: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
 
   function applyDefault(): void {
     const profile = defaultProfile(deps.store, deps.currentStandard());
@@ -277,7 +300,7 @@ export function mountSettingsPanel(container: HTMLElement, deps: SettingsPanelDe
       body.append(button("Thêm hồ sơ", () => {
         editing = { draft: emptyDraft() };
         render();
-      }, { id: "sp-add" }));
+      }, { id: "sp-add" }), " ", button("Lấy từ văn bản đang mở", () => void fromDocument(), { id: "sp-from-doc" }));
     }
     body.append(create("details", { id: "sp-book-group" }, create("summary", { textContent: "Sổ số văn bản" }), numberBook(standard)));
     body.append(create("details", { id: "sp-transfer-group" }, create("summary", { textContent: "Xuất, nhập cấu hình" }), transfer()));

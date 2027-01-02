@@ -4,6 +4,7 @@ import { recipientKey } from "../rules/reportRecipients";
 import type { StandardProfile } from "../standards/types";
 import { insertHeaderBlock, type InsertResult } from "./insertHeader";
 import { readCheckDocument } from "./readDocument";
+import { assertNoLegacy } from "./legacyGuard";
 
 /** Chỉ đọc: nội dung khối đầu cũ đã tách và chuẩn hoá, kèm vùng sẽ xoá. */
 export async function previewHeaderRebuild(profile: StandardProfile): Promise<HeaderRebuildPlan | { error: string }> {
@@ -22,6 +23,7 @@ export async function rebuildHeader(profile: StandardProfile, bodyXml: string, n
   const clean = (s: string): string => s.replace(/\s+/g, " ").trim();
   const expected = doc.paragraphs.slice(0, plan.end + 1).map((p) => clean(p.resolved.text));
   await Word.run(async (context) => {
+    await assertNoLegacy(context, context.document.body);
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/text,items/tableNestingLevel");
     await context.sync();

@@ -4,6 +4,7 @@ import { buildStyleSpecs, type StyleSpec } from "../ooxml/styleSpecs";
 import type { StandardProfile } from "../standards/types";
 import { planFormatBody, summarizeFormat, type ParagraphInfo, type SkippedCounts } from "./paragraphClassifier";
 import { CENTERED_ROLES } from "./paragraphRoles";
+import { assertNoLegacy } from "./legacyGuard";
 
 export type FormatScope = "selection" | "document";
 /** keep: giữ định dạng cục bộ (đậm, nghiêng, căn lề…); clear: xoá định dạng cục bộ để theo đúng style. */
@@ -138,6 +139,7 @@ export async function formatBody(profile: StandardProfile, options: FormatBodyOp
     scope.load("items/text,items/style,items/styleBuiltIn,items/tableNestingLevel,items/isListItem");
     await context.sync();
     if (selected && selection.text.trim() === "") throw new Error(NO_SELECTION);
+    await assertNoLegacy(context, selected ? selection : context.document.body);
     if (style?.isNullObject) {
       throw new StyleMissingError(`Chưa có style ${styleName}. Bấm "Cài bộ style" trước.`);
     }
