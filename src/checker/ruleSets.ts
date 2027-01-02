@@ -55,18 +55,20 @@ export interface RuleOptions {
   oldNames?: readonly OldName[];
   /** Kho căn cứ để đối chiếu căn cứ trong văn bản. */
   bases?: readonly LegalBasis[];
+  /** Kiểu đặt dấu thanh đã chọn; bỏ trống thì theo kiểu dùng nhiều hơn trong văn bản. */
+  toneStyle?: "old" | "new";
 }
 
 /** Thành phần còn thiếu và soát nội dung trước khi trình, dùng cho cả hai chuẩn. */
 export function reviewRules(options: RuleOptions = {}): Rule[] {
-  return [checkMissingComponents, checkPageNumber, checkTextColor, checkAppendices, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, checkToneStyle, checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
+  return [checkMissingComponents, checkPageNumber, checkTextColor, checkAppendices, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, (doc, profile) => checkToneStyle(doc, profile, options.toneStyle), checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
 }
 
 /**
  * Cách sửa theo suy đoán, hoặc đổi số mà nội dung có thể đang nhắc tới: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ["text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line", "header.coQuanChuQuan.bold", "header.so.type", "footer.noiNhan.nhuTren", "footer.noiNhan.luu", "title.trichYeu.mark", "body.italic", "body.bold"].includes(ruleId);
+export const needsReview = (ruleId: string): boolean => ["font.legacy", "text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line", "header.coQuanChuQuan.bold", "header.so.type", "footer.noiNhan.nhuTren", "footer.noiNhan.luu", "title.trichYeu.mark", "body.italic", "body.bold"].includes(ruleId);
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {

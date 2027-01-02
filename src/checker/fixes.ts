@@ -111,6 +111,8 @@ export function applyFix(doc: CheckDocument, fix: Fix): CheckDocument {
           return { ...p, resolved: { ...r, breakableSoHieu: undefined } };
         case "titleLine":
           return { ...p, resolved: { ...r, floatingLinesMm: [Math.round(fix.lengthMm * 10) / 10] } };
+        case "legacy":
+          return { ...p, resolved: { ...r, text: r.unicodeText ?? r.text, fontName: "Times New Roman", legacyFonts: undefined, unicodeText: undefined } };
         case "keepNext":
           return { ...p, resolved: { ...r, keepNext: true } };
       }

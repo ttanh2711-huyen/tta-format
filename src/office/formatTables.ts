@@ -1,5 +1,6 @@
 import type { StandardProfile } from "../standards/types";
 import { classifyTable, type TableKind } from "./paragraphClassifier";
+import { assertNoLegacy } from "./legacyGuard";
 
 export interface TableSurvey {
   data: number;
@@ -74,6 +75,7 @@ export async function formatTables(profile: StandardProfile, localFormatting: "k
     if (result.styleMissing) {
       throw new Error(`Chưa có style ${styleName}. Bước cài style phải chạy trước.`);
     }
+    await assertNoLegacy(context, context.document.body);
     const canResetFont = Office.context.requirements.isSetSupported("WordApiDesktop", "1.3");
     const canResetParagraph = Office.context.requirements.isSetSupported("WordApiDesktop", "1.4");
     for (const { paragraphs } of tables) {

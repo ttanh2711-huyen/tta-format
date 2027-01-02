@@ -63,7 +63,7 @@ export const ROWS: readonly RowSpec[] = [
   {
     label: "Khổ giấy, lề trang, phông chữ, màu chữ",
     at: ["Mục I.1 đến I.4", "Mục IV.1 đến IV.4"],
-    rules: ["page.paper", "page.orientation", "page.margin", "page.headerDistance", "font.name", "font.color", "table.font"],
+    rules: ["page.paper", "page.orientation", "page.margin", "page.headerDistance", "font.name", "font.color", "font.legacy", "table.font"],
     checked: "khổ A4, bốn lề, phông Times New Roman, chữ màu đen",
     presence: ({ doc }) => known(doc.pages.length),
     absent: "Word không trả về thông số trang.",

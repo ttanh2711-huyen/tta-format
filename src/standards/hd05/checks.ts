@@ -1,4 +1,5 @@
 import { checkDate, checkTitleParagraph, DATE_PATTERN, matchTitle, pad2, paragraphIssue, replaceFix, toTitleCase } from "../../checker/common";
+import { docTypeOf, locateComponents } from "../../checker/componentMap";
 import type { CheckDocument, CheckParagraph, Fix, Issue } from "../../checker/types";
 import { findAcademicTitle, stripAcademicTitles } from "../../ooxml/footerBlock";
 import { TIEU_NGU } from "../../ooxml/headerBlock";
@@ -385,7 +386,18 @@ function checkFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
   return issues;
 }
 
+/** Tờ trình ghi "Kính trình", không ghi "Kính gửi" (HD 05, Phần II, Mục I, tiểu mục 9.2.4). */
+function checkSubmissionHeading(doc: CheckDocument, profile: StandardProfile): Issue[] {
+  const found = locateComponents(doc, profile);
+  const label = found.kinhGui;
+  if (!label || docTypeOf(found.typeTitle, profile)?.id !== "to-trinh") return [];
+  const wrong = /^\s*(Kính\s+gửi)/u.exec(label.resolved.text)?.[1];
+  if (wrong === undefined) return [];
+  const expected = wrong === wrong.toUpperCase() ? "KÍNH TRÌNH" : "Kính trình";
+  return [paragraphIssue(label, { ruleId: "header.kinhGui.toTrinh", severity: "error", message: 'Tờ trình của Đảng ghi "Kính trình", không ghi "Kính gửi".', reference: "HD 05, Phần II, Mục I, tiểu mục 9.2.4", actual: wrong, expected, fix: { kind: "edits", index: label.index, edits: [{ find: wrong, replacement: expected }], label: `Đổi thành "${expected}"` } })];
+}
+
 /** Quy tắc khối đầu, tiêu đề và khối cuối của chuẩn Đảng, dùng làm `extraRules` của engine. */
 export function checkPartyHeaderFooter(doc: CheckDocument, profile: StandardProfile): Issue[] {
-  return [...checkHeader(doc, profile), ...checkRecipientMarks(doc), ...checkTitleBlock(doc, profile), ...checkFooter(doc, profile), ...checkPartyExtras(doc, profile)];
+  return [...checkHeader(doc, profile), ...checkSubmissionHeading(doc, profile), ...checkRecipientMarks(doc), ...checkTitleBlock(doc, profile), ...checkFooter(doc, profile), ...checkPartyExtras(doc, profile)];
 }

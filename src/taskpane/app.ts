@@ -2,6 +2,7 @@ import { insertSampleParagraph } from "../office/insertSample";
 import { isDocumentStandardSupported, readDocumentSnapshot, writeDocumentNoAsk, writeDocumentStandard } from "../office/documentStandard";
 import { browserStore } from "../settings/storage";
 import { listOldNames } from "../settings/tenCu";
+import { toneChoice } from "../settings/toneStyle";
 import { listBases } from "../settings/canCu";
 import type { RuleOptions } from "../checker/ruleSets";
 import { STANDARDS } from "../standards";
@@ -21,6 +22,7 @@ import { mountBasisLibrary } from "../ui/BasisLibrary";
 import { mountDueBanner } from "../ui/DueBanner";
 import { mountReviewSheet, type ReviewSheetDeps } from "../ui/ReviewSheetPanel";
 import { mountComparePanel, type ComparePanelDeps } from "../ui/ComparePanel";
+import { mountCleanupPanel } from "../ui/CleanupPanel";
 import { mountOldNamesPanel } from "../ui/OldNamesPanel";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
 import { watchBusy } from "../ui/busy";
@@ -154,6 +156,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   const sheetEl = element("div", "review-sheet");
   const compareEl = element("div", "compare-panel");
   const oldNamesEl = element("div", "old-names");
+  const cleanupEl = element("div", "cleanup");
   const isoEl = element("div", "iso-panel");
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
@@ -263,6 +266,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
       icon: ICONS.check,
       sections: [
         { id: "report", label: "Kiểm lỗi", content: reportEl },
+        { id: "cleanup", label: "Dọn chữ", content: cleanupEl },
         { id: "fixall", label: "Chỉnh toàn bộ", content: fixAllEl },
         { id: "sheet", label: "Phiếu trình", content: sheetEl },
         { id: "compare", label: "So bản", content: compareEl },
@@ -445,9 +449,11 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
       header.refresh();
     },
   });
+  const readSample = options.check;
   const settings = mountSettingsPanel(settingsEl, {
     currentStandard: switcher.currentStandard,
     store,
+    ...(readSample ? { readDocument: async () => (await readSample(switcher.currentStandard())).doc } : {}),
     useProfile: (agency) => {
       header.applyAgency(agency);
       footer.applyAgency(agency);
@@ -460,6 +466,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
       wizard.refresh();
       register.refresh();
       oldNames.refresh();
+      cleanup.refresh();
       basis.refresh();
       dossierPanel.refresh();
       mergePanel.refresh();
@@ -474,7 +481,16 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   });
   const oldNames = mountOldNamesPanel(oldNamesEl, store);
   mountComparePanel(compareEl, { readOpen: options.readOpen });
-  const ruleOptions = (): RuleOptions => ({ oldNames: listOldNames(store), bases: listBases(store) });
+  const review = options.check;
+  const cleanup = mountCleanupPanel(cleanupEl, {
+    currentStandard: switcher.currentStandard,
+    store,
+    ...(review ? { read: async () => (await review(switcher.currentStandard())).doc } : {}),
+  });
+  const ruleOptions = (): RuleOptions => {
+    const tone = toneChoice(store);
+    return { oldNames: listOldNames(store), bases: listBases(store), ...(tone === "auto" ? {} : { toneStyle: tone }) };
+  };
   const report = mountReportPanel(reportEl, {
     currentStandard: switcher.currentStandard,
     pipelineContext: () => ({ profile: switcher.currentStandard(), values: quick.values(), specs: quick.styleSpecs(), localFormatting: quick.behavior().localFormatting }),
@@ -553,6 +569,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   switcher.onChange(() => {
     rebuild.refresh();
     report.refresh();
+    cleanup.refresh();
     quick.refresh();
     pageSpec.refresh();
     header.refresh();

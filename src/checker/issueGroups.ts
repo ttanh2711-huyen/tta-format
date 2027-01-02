@@ -57,6 +57,8 @@ const TITLES: Readonly<Record<string, string>> = {
   "page.number.double": "Số trang có ở cả hai lề",
   "page.number.format": "Căn giữa và cỡ chữ của số trang",
   "page.number.first": "Số trang hiện ở trang thứ nhất",
+  "font.legacy": "Phông cũ (.VnTime, VNI) chưa chuyển mã",
+  "header.kinhGui.toTrinh": "Tờ trình của Đảng ghi Kính trình",
   "text.placeholder": "Chỗ chưa điền, chưa xử lý",
   "text.spaces": "Dấu cách thừa",
   "text.date": "Ngày tháng không có trong lịch",

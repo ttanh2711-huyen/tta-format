@@ -1,5 +1,6 @@
 import { mmToPt } from "../standards/units";
 import { findPageSetupMismatches, targetForSection, type PageSetupSettings, type SectionTarget } from "./pageSetupPlan";
+import { assertNoLegacy } from "./legacyGuard";
 
 export interface ApplyOptions {
   /** Đặt phông mặc định (style Normal) thành tên này; bỏ qua nếu không truyền. */
@@ -29,6 +30,7 @@ async function setDefaultFont(context: Word.RequestContext, fontName: string): P
     if (normal.isNullObject) {
       return "Chưa đặt phông mặc định: không tìm thấy style Normal.";
     }
+    await assertNoLegacy(context, context.document.body);
     normal.font.name = fontName;
     await context.sync();
     normal.font.load("name");

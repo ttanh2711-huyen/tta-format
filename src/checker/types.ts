@@ -21,6 +21,8 @@ export type Fix =
   | { kind: "exact"; index: number; pt: number; label: string }
   /** Đổi dấu "-" trong các số hiệu của đoạn (30/2020/NĐ-CP…) thành gạch nối không ngắt (Ctrl+Shift+-); ghi lại đoạn bằng OOXML. */
   | { kind: "noBreak"; index: number; label: string }
+  /** Chuyển mã chữ phông cũ (TCVN3, VNI) của đoạn sang Unicode; ghi lại đoạn bằng OOXML. */
+  | { kind: "legacy"; index: number; label: string }
   /** Đặt "Keep with next" cho đoạn (đoạn cùng trang với đoạn liền sau); ghi lại đoạn bằng OOXML. */
   | { kind: "keepNext"; index: number; label: string }
   /** Vẽ lại đường kẻ dưới trích yếu bằng đường thẳng (Shapes > Line) dài `lengthMm`, neo ở đoạn `index`; ghi lại đoạn bằng OOXML. */
