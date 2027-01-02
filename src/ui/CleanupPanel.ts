@@ -83,12 +83,14 @@ export function mountCleanupPanel(container: HTMLElement, deps: CleanupPanelDeps
         const rows = boxes.map(({ item, box }) =>
           create(
             "li",
-            {},
-            create("label", {}, box, ` Đoạn ${item.index + 1}: `, create("span", { className: "cl-before", textContent: item.before }), " → ", create("strong", { textContent: item.after })),
+            { className: "pick-item" },
+            create("label", {}, box, ` Đoạn ${item.index + 1}`),
+            create("div", { className: "cl-before", textContent: item.before }),
+            create("div", { className: "cl-after" }, "→ ", create("strong", { textContent: item.after })),
             button("Xem", () => void selectParagraph(item.index).catch((error: unknown) => message.show("warning", errorText(error)))),
           ),
         );
-        return [create("div", { className: "hf-box" }, create("p", {}, create("strong", { textContent: `${CLEANUP_LABEL[kind]} (${group.length})` })), all, create("ul", {}, ...rows))];
+        return [create("div", { className: "hf-box" }, create("p", {}, create("strong", { textContent: `${CLEANUP_LABEL[kind]} (${group.length})` })), all, create("ul", { className: "pick-list" }, ...rows))];
       }),
     );
     count();

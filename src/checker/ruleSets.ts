@@ -31,6 +31,7 @@ import { checkPlaceholders } from "./placeholderRules";
 import { basisLibraryRule } from "./basisLibraryRules";
 import { checkCutoff, checkProseTotals, checkTotals, checkUnits } from "./numberRules";
 import { checkTaskTables } from "./taskRules";
+import { checkSpelling } from "./spellRules";
 import type { LegalBasis } from "../settings/canCu";
 import { isoDay } from "../settings/ngay";
 
@@ -61,14 +62,14 @@ export interface RuleOptions {
 
 /** Thành phần còn thiếu và soát nội dung trước khi trình, dùng cho cả hai chuẩn. */
 export function reviewRules(options: RuleOptions = {}): Rule[] {
-  return [checkMissingComponents, checkPageNumber, checkTextColor, checkAppendices, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, (doc, profile) => checkToneStyle(doc, profile, options.toneStyle), checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
+  return [checkMissingComponents, checkPageNumber, checkTextColor, checkAppendices, checkPlaceholders, checkSpaces, checkImpossibleDates, checkNumberSequence, (doc, profile) => checkToneStyle(doc, profile, options.toneStyle), checkMissingAppendix, oldNamesRule(options.oldNames ?? []), checkTotals, checkUnits, checkCutoff, checkProseTotals, checkTaskTables, checkSpelling, basisLibraryRule(options.bases ?? [], isoDay(new Date()))];
 }
 
 /**
  * Cách sửa theo suy đoán, hoặc đổi số mà nội dung có thể đang nhắc tới: chỉ chạy khi người dùng bấm "Sửa" hoặc đã xem trước ở "Sửa tất cả"; "Sửa nhanh"
  * và "Chỉnh toàn bộ" bỏ qua.
  */
-export const needsReview = (ruleId: string): boolean => ["font.legacy", "text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line", "header.coQuanChuQuan.bold", "header.so.type", "footer.noiNhan.nhuTren", "footer.noiNhan.luu", "title.trichYeu.mark", "body.italic", "body.bold"].includes(ruleId);
+export const needsReview = (ruleId: string): boolean => ["font.legacy", "text.oldName", "text.tone", "header.place", "appendix.number", "page.number.appendix", "structure.heading.number", "structure.khoan.title", "structure.title.mark", "structure.title.line", "header.coQuanChuQuan.bold", "header.so.type", "footer.noiNhan.nhuTren", "footer.noiNhan.luu", "title.trichYeu.mark", "body.italic", "body.bold"].includes(ruleId) || ruleId.startsWith("spell.");
 
 /** Mọi quy tắc của chuẩn: thể thức khối đầu, khối cuối, các quy tắc gợi ý, thành phần còn thiếu và soát nội dung. */
 export function allRules(profile: StandardProfile, options: RuleOptions = {}): Rule[] {

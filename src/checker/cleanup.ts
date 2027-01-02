@@ -55,7 +55,7 @@ const filled = (p: CheckParagraph): boolean => textOf(p).trim() !== "";
 const positioned = (p: CheckParagraph): boolean => p.resolved.align === "center" || p.resolved.align === "right";
 
 /** Vùng nội dung: sau khối đầu (kể cả "Kính gửi") và trước khối "Nơi nhận" gõ ngoài bảng. */
-function bodyRange(doc: CheckDocument, profile: StandardProfile): { start: number; end: number } {
+export function bodyRange(doc: CheckDocument, profile: StandardProfile): { start: number; end: number } {
   const found = locateComponents(doc, profile);
   const head = [found.title, found.tieuNgu, found.so, found.date, found.typeTitle, found.kinhGui, ...found.letterSubject, ...found.subject, ...found.kinhGuiNames];
   const last = doc.paragraphs.length === 0 ? 0 : doc.paragraphs[doc.paragraphs.length - 1].index;

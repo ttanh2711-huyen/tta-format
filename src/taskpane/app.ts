@@ -23,6 +23,8 @@ import { mountDueBanner } from "../ui/DueBanner";
 import { mountReviewSheet, type ReviewSheetDeps } from "../ui/ReviewSheetPanel";
 import { mountComparePanel, type ComparePanelDeps } from "../ui/ComparePanel";
 import { mountCleanupPanel } from "../ui/CleanupPanel";
+import { mountTocPanel } from "../ui/TocPanel";
+import { mountFitPagePanel } from "../ui/FitPagePanel";
 import { mountOldNamesPanel } from "../ui/OldNamesPanel";
 import { mountPageSetupPanel } from "../ui/PageSetupPanel";
 import { watchBusy } from "../ui/busy";
@@ -157,6 +159,8 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
   const compareEl = element("div", "compare-panel");
   const oldNamesEl = element("div", "old-names");
   const cleanupEl = element("div", "cleanup");
+  const tocEl = element("div", "toc");
+  const fitEl = element("div", "fit");
   const isoEl = element("div", "iso-panel");
   const templateEl = element("div", "template-maker");
   const rebuildEl = element("div", "header-rebuild");
@@ -257,6 +261,8 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
       sections: [
         { id: "body", label: "Nội dung", content: formatEl },
         { id: "page", label: "Trang, style", content: pageEl },
+        { id: "fit", label: "Vừa 1 trang", content: fitEl },
+        { id: "toc", label: "Mục lục", content: tocEl },
         { id: "options", label: "Tuỳ chọn", content: quickEl },
       ],
     },
@@ -487,6 +493,8 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     store,
     ...(review ? { read: async () => (await review(switcher.currentStandard())).doc } : {}),
   });
+  mountTocPanel(tocEl, review ? { read: async () => (await review(switcher.currentStandard())).doc } : {});
+  const fitPage = mountFitPagePanel(fitEl, { currentStandard: switcher.currentStandard });
   const ruleOptions = (): RuleOptions => {
     const tone = toneChoice(store);
     return { oldNames: listOldNames(store), bases: listBases(store), ...(tone === "auto" ? {} : { toneStyle: tone }) };
@@ -570,6 +578,7 @@ export function mountApp(options: { check?: ReportPanelDeps["check"]; review?: R
     rebuild.refresh();
     report.refresh();
     cleanup.refresh();
+    fitPage.refresh();
     quick.refresh();
     pageSpec.refresh();
     header.refresh();

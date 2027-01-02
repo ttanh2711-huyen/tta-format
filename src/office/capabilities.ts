@@ -25,8 +25,10 @@ export interface Feature {
 const WORD_API_1_1: Requirement = { set: "WordApi", version: "1.1", build: "2016 trở lên" };
 const WORD_API_1_3: Requirement = { set: "WordApi", version: "1.3", build: "2016 trở lên" };
 const WORD_API_1_4: Requirement = { set: "WordApi", version: "1.4", build: "2208" };
+const WORD_API_1_5: Requirement = { set: "WordApi", version: "1.5", build: "2302" };
 const WORD_API_1_6: Requirement = { set: "WordApi", version: "1.6", build: "2308" };
 const DESKTOP_1_1: Requirement = { set: "WordApiDesktop", version: "1.1", build: "2408" };
+const DESKTOP_1_2: Requirement = { set: "WordApiDesktop", version: "1.2", build: "2502" };
 const DESKTOP_1_3: Requirement = { set: "WordApiDesktop", version: "1.3", build: "2507" };
 const DESKTOP_1_4: Requirement = { set: "WordApiDesktop", version: "1.4", build: "2508" };
 
@@ -39,6 +41,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "insertBlocks", label: "Chèn khối đầu, khối cuối, dấu khẩn, phụ lục", requires: [WORD_API_1_3], optional: [WORD_API_1_4, DESKTOP_1_3] },
   { id: "tableLayout", label: "Trình bày bảng (lặp hàng tiêu đề, không cắt đôi hàng)", requires: [WORD_API_1_3], optional: [WORD_API_1_6, DESKTOP_1_1] },
   { id: "createDocument", label: "Tạo văn bản mới", requires: [WORD_API_1_3], optional: [WORD_API_1_6, DESKTOP_1_3] },
+  { id: "toc", label: "Mục lục", requires: [WORD_API_1_3], optional: [WORD_API_1_5] },
+  { id: "fitPage", label: "Thu gọn cho vừa một trang", requires: [DESKTOP_1_2] },
   { id: "documentStandard", label: "Ghi và đọc chuẩn của tài liệu", requires: [WORD_API_1_3] },
 ];
 
