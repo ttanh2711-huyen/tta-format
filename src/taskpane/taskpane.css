@@ -115,7 +115,13 @@
   --accent: #b3171c;
   --accent-strong: #8f1217;
   --accent-soft: #f7e1e0;
-  --curve: rgba(179, 23, 28, 0.06);
+  --curve: rgba(218, 37, 29, 0.07);
+  /* Mảng màu (ô đang chọn, nút chính, logo) đỏ tươi như quốc kỳ, chữ trắng; chữ và nét đỏ vẫn theo --accent cho dễ đọc */
+  --fill: #da251d;
+  --fill-ink: #ffffff;
+  --fill-strong: #b3171c;
+  /* Ô kính mờ đặc hơn để chữ trắng trên nền đỏ tươi còn đọc rõ */
+  --glass-fill: 94%;
 }
 
 /* Giao diện tối: theo giao diện Office hoặc Windows (app.ts đặt data-theme), không có công tắc riêng */
@@ -150,7 +156,7 @@
   --accent: #ff9d97;
   --accent-strong: #ffbab5;
   --accent-soft: #3d2224;
-  --curve: rgba(255, 157, 151, 0.07);
+  --curve: rgba(218, 37, 29, 0.14);
   --accent-ink: #2b0b0d;
 }
 
@@ -230,22 +236,22 @@ main {
 }
 
 .logo-bg {
-  fill: var(--accent);
+  fill: var(--fill, var(--accent));
   transition: fill 0.35s var(--ease);
 }
 
 .logo-page {
-  fill: var(--accent-ink);
+  fill: var(--fill-ink, var(--accent-ink));
 }
 
 .logo-fold {
-  fill: var(--accent);
+  fill: var(--fill, var(--accent));
   opacity: 0.3;
 }
 
 .logo-ink,
 .logo-star {
-  fill: var(--accent);
+  fill: var(--fill, var(--accent));
 }
 
 .logo-check {
@@ -323,7 +329,7 @@ main {
 .seg button[aria-pressed="true"]:hover:not(:disabled) {
   background: transparent;
   box-shadow: none;
-  color: var(--accent-ink);
+  color: var(--fill-ink, var(--accent-ink));
 }
 
 .seg-thumb {
@@ -332,7 +338,7 @@ main {
   bottom: 3px;
   left: 0;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--fill, var(--accent));
   pointer-events: none;
 }
 
@@ -447,7 +453,7 @@ main {
 }
 
 .tab[aria-selected="true"] {
-  color: var(--accent-ink);
+  color: var(--fill-ink, var(--accent-ink));
   font-weight: 700;
 }
 
@@ -467,9 +473,9 @@ main {
   top: 0;
   left: 0;
   z-index: 0;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--fill, var(--accent));
   border-radius: 14px;
-  background: var(--accent);
+  background: var(--fill, var(--accent));
   box-shadow: var(--shadow);
   pointer-events: none;
   transition: transform 0.32s var(--spring), width 0.32s var(--spring), height 0.32s var(--spring), background-color 0.35s var(--ease);
@@ -637,10 +643,10 @@ button.nv-sec:hover:not(:disabled) {
 
 button.nv-tab[aria-current="page"],
 button.nv-sec[aria-current="page"] {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--fill, var(--accent));
+  background: var(--fill, var(--accent));
   box-shadow: var(--shadow);
-  color: var(--accent-ink);
+  color: var(--fill-ink, var(--accent-ink));
   font-weight: 700;
 }
 
@@ -673,10 +679,10 @@ button.nv-sec[aria-current="page"] {
 button.nv-tab[aria-current="page"],
 button.nv-sec[aria-current="page"] {
   border: 1px solid rgba(255, 255, 255, 0.5);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 45%), color-mix(in srgb, var(--accent) 84%, transparent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 45%), color-mix(in srgb, var(--fill, var(--accent)) var(--glass-fill, 84%), transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.5);
   backdrop-filter: blur(10px) saturate(1.5);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -6px var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -6px var(--fill, var(--accent));
 }
 
 /* Máy không hỗ trợ làm mờ, hoặc người dùng giảm độ trong suốt: nền đặc */
@@ -699,7 +705,7 @@ button.nv-sec[aria-current="page"] {
   .tab-indicator,
   button.nv-tab[aria-current="page"],
   button.nv-sec[aria-current="page"] {
-    background: var(--accent);
+    background: var(--fill, var(--accent));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1179,9 +1185,9 @@ button[aria-pressed="true"] {
 #rp-check,
 #rp-apply,
 .btn-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--fill, var(--accent));
+  background: var(--fill, var(--accent));
+  color: var(--fill-ink, var(--accent-ink));
 }
 
 #nw-create:hover:not(:disabled),
@@ -1189,7 +1195,7 @@ button[aria-pressed="true"] {
 #rp-check:hover:not(:disabled),
 #rp-apply:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--fill-strong, var(--accent-strong));
 }
 
 #nw-create:disabled,
@@ -1652,7 +1658,7 @@ button.page-spec:hover:not(:disabled) {
 }
 
 .ps-head {
-  fill: var(--accent);
+  fill: var(--fill, var(--accent));
 }
 
 .ps-title {
@@ -1736,14 +1742,14 @@ button.qa-tile:active:not(:disabled) {
 }
 
 button.qa-tile.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--fill, var(--accent));
+  background: var(--fill, var(--accent));
+  color: var(--fill-ink, var(--accent-ink));
 }
 
 button.qa-tile.primary:hover:not(:disabled) {
-  border-color: var(--accent-strong);
-  background: var(--accent-strong);
+  border-color: var(--fill-strong, var(--accent-strong));
+  background: var(--fill-strong, var(--accent-strong));
 }
 
 .qa-icon {
@@ -2011,7 +2017,7 @@ label.ov-switch-label {
 }
 
 .ov-switch:checked::before {
-  background: var(--accent);
+  background: var(--fill, var(--accent));
   transform: translateX(18px);
 }
 
@@ -2049,7 +2055,7 @@ label.ov-switch-label {
 }
 
 .ov-bars li.top .ov-fill {
-  background: var(--accent);
+  background: var(--fill, var(--accent));
 }
 
 .ov-bars .ov-count {
@@ -2098,7 +2104,7 @@ label.ov-switch-label {
 }
 
 .returned .ov-capsule-fill {
-  background: var(--accent);
+  background: var(--fill, var(--accent));
 }
 
 .ov-columns .ov-name {
@@ -2129,7 +2135,7 @@ label.ov-switch-label {
 }
 
 .ov-area {
-  fill: var(--accent);
+  fill: var(--fill, var(--accent));
   opacity: 0.1;
 }
 
@@ -2256,10 +2262,10 @@ button#fs-go {
   height: 36px;
   margin: 0;
   padding: 0;
-  border-color: var(--accent);
+  border-color: var(--fill, var(--accent));
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--fill, var(--accent));
+  color: var(--fill-ink, var(--accent-ink));
 }
 
 .fs-icon {
