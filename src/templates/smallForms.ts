@@ -1,5 +1,6 @@
 import type { AssembleInput } from "../ooxml/documentAssembler";
 import { BODY_MARKER } from "../ooxml/documentAssembler";
+import { mmToTwips } from "../ooxml/flatOpc";
 import { buildFooterBlock } from "../ooxml/footerBlock";
 import { buildHeaderBlock, escapeXml, textParagraph } from "../ooxml/headerBlock";
 import { styleIdFromName } from "../ooxml/styleXml";
@@ -16,9 +17,11 @@ import { buildTitleBody } from "../ooxml/titleBlock";
 /** Một dòng của mẫu ở Phụ lục III; `{coQuan}` được thay bằng tên cơ quan ban hành. */
 export interface FormLine {
   text: string;
-  /** Con trỏ đặt ở cuối dòng này sau khi tạo (mỗi mẫu đúng một dòng). */
-  cursor?: true;
+  /** Con trỏ đặt ở dòng này sau khi tạo (mỗi mẫu đúng một dòng): cuối dòng, hoặc "start" thì đầu dòng. */
+  cursor?: true | "start";
   center?: true;
+  /** Thụt trái (mm) để các dòng danh sách thẳng hàng như mẫu. */
+  leftMm?: number;
 }
 
 export interface SmallForm {
@@ -72,9 +75,9 @@ export const SMALL_FORMS: readonly SmallForm[] = [
   { docTypeId: "cong-dien", fields: ["Kính gửi:", "Nội dung:"], closing: "", source: `Mẫu 1.6, ${VERIFIED}`,
     nd30Lines: [
       { text: "{coQuan} điện:", center: true },
-      { text: "- [tên cơ quan, tổ chức nhận điện…];", center: true },
-      { text: "- [tên cơ quan, tổ chức nhận điện…].", center: true },
-      { text: "", cursor: true },
+      { text: "- [Tên cơ quan, tổ chức nhận điện…];", leftMm: 55 },
+      { text: "- [Tên cơ quan, tổ chức nhận điện…].", leftMm: 55 },
+      { text: "[Nội dung điện…]./.", cursor: "start" },
     ],
   },
   { docTypeId: "giay-nghi-phep", fields: ["Cấp cho ông (bà):", "Chức vụ:", "Đơn vị công tác:", "Được nghỉ phép từ ngày … đến ngày …:", "Nơi nghỉ phép:"], closing: "", source: `Mẫu 1.10, ${VERIFIED}`,
@@ -84,7 +87,7 @@ export const SMALL_FORMS: readonly SmallForm[] = [
       { text: "Xét Đơn đề nghị nghỉ phép ngày […] của ông (bà) […], {coQuan} cấp cho:" },
       { text: "Ông (bà): ", cursor: true },
       { text: "Chức vụ: " },
-      { text: "Được nghỉ phép trong thời gian […] kể từ ngày […] đến hết ngày […] tại […]" },
+      { text: "Được nghỉ phép trong thời gian […] kể từ ngày […] đến hết ngày […] tại […]." },
       { text: "Số ngày nghỉ phép nêu trên được tính vào thời gian [nghỉ hằng năm có lương hoặc nghỉ không hưởng lương…]./." },
     ],
   },
@@ -183,11 +186,12 @@ export function buildSmallFormBody(form: SmallForm, stylePrefix: string): string
 export function buildNd30FormLines(lines: readonly FormLine[], issuer: string, stylePrefix: string): string {
   const style = styleIdFromName(`${stylePrefix}NoiDung`);
   return lines
-    .map(({ text, cursor, center }) => {
-      const layout = center ? '<w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>' : "";
+    .map(({ text, cursor, center, leftMm }) => {
+      const layout = center ? '<w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>' : leftMm === undefined ? "" : `<w:ind w:left="${mmToTwips(leftMm)}" w:firstLine="0"/><w:jc w:val="left"/>`;
       const words = text.replace("{coQuan}", issuer.replace(/\s+/g, " ").trim());
       const run = words === "" ? "" : `<w:r><w:t xml:space="preserve">${escapeXml(words)}</w:t></w:r>`;
-      return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${layout}</w:pPr>${run}${cursor ? `<w:r><w:t>${BODY_MARKER}</w:t></w:r>` : ""}</w:p>`;
+      const mark = cursor ? `<w:r><w:t>${BODY_MARKER}</w:t></w:r>` : "";
+      return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${layout}</w:pPr>${cursor === "start" ? mark + run : run + mark}</w:p>`;
     })
     .join("");
 }

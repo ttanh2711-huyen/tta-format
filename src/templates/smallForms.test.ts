@@ -90,12 +90,16 @@ describe("giấy tờ và mẫu nhỏ", () => {
     const lines = full("cong-dien", "Công điện");
     expect(lines[2]).toBe("Văn phòng điện:");
     expect(lines.join(" ")).not.toContain("Kính gửi");
+    // Nơi nhận điện thẳng hàng, nội dung kết thúc bằng "./." như mẫu.
+    expect(lines[3]).toBe("- [Tên cơ quan, tổ chức nhận điện…];");
+    expect(lines[5]).toBe("[Nội dung điện…]./.");
   });
 
   it("giấy nghỉ phép đúng Mẫu 1.10: câu xét đơn, thời gian, phần xác nhận nơi nghỉ dưới khối ký", () => {
     const lines = full("giay-nghi-phep", "Giấy nghỉ phép");
     expect(lines).not.toContain("Về việc tham dự hội nghị");
     expect(lines[1]).toBe("Xét Đơn đề nghị nghỉ phép ngày […] của ông (bà) […], Văn phòng cấp cho:");
+    expect(lines).toContain("Được nghỉ phép trong thời gian […] kể từ ngày […] đến hết ngày […] tại […].");
     expect(lines.slice(-3)).toEqual(["Xác nhận của cơ quan (tổ chức) hoặc chính quyền địa phương nơi nghỉ phép (nếu cần)", "(Chữ ký, dấu)", "Họ và tên"]);
   });
 
