@@ -84,6 +84,12 @@ describe("tương phản màu của giao diện (WCAG AA 4,5:1 cho chữ thườ
     });
   });
 
+  it("mảng màu đỏ cờ của chuẩn Đảng đủ tương phản với chữ trắng", () => {
+    const party = block(':root[data-standard="hd05"]');
+    expect(pick(party, "fill")).toBe("#da251d");
+    for (const name of ["fill", "fill-strong"]) expect(ratio(pick(party, "fill-ink"), pick(party, name))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("CSS không có màu chữ viết cứng ngoài biến", () => {
     const hard = [...css.matchAll(/(?<![-\w])color:\s*(#[0-9a-fA-F]{3,6})/g)].map((m) => m[1]);
     expect(hard).toEqual([]);
